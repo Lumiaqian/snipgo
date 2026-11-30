@@ -114,6 +114,9 @@ func execute(ctx context.Context, cmd string, args []string, version string, exp
 	}
 	switch cmd {
 	case "help", "version", "status":
+		if cmd == "help" && slices.Equal(paths, []string{"template"}) {
+			return fields{"command": "template", "theme": templateThemeHelp}, nil
+		}
 		if cmd == "help" && slices.Equal(paths, []string{"record"}) {
 			return fields{"command": "record", "audio": recordAudioHelp}, nil
 		}
@@ -122,7 +125,7 @@ func execute(ctx context.Context, cmd string, args []string, version string, exp
 		}
 		switch cmd {
 		case "help":
-			return fields{"commands": commands, "record_audio": recordAudioHelp}, nil
+			return fields{"commands": commands, "record_audio": recordAudioHelp, "template_theme": templateThemeHelp}, nil
 		case "status":
 			dir, err := os.UserConfigDir()
 			if err != nil {
@@ -159,9 +162,10 @@ func execute(ctx context.Context, cmd string, args []string, version string, exp
 			}
 			var entries []fields
 			for _, m := range beautify.AllTemplates() {
-				var themes []string
-				for _, t := range beautify.TemplateThemes(m.Kind) {
-					themes = append(themes, t.Name)
+				studio := beautify.TemplateThemes(m.Kind)
+				themes := make([]string, len(studio))
+				for i := range themes {
+					themes[i] = studio[agentapi.StudioThemeIndex(m.Kind, i)].Name
 				}
 				entries = append(entries, fields{"kind": beautify.TemplateKindKey(m.Kind), "name": m.Name, "themes": themes})
 			}
@@ -202,5 +206,7 @@ func execute(ctx context.Context, cmd string, args []string, version string, exp
 	}
 	return agentapi.ProcessImage(ctx, paths, agentapi.ImageOptions{Command: cmd, Out: out, Format: format, Style: style, Kind: kind, Padding: padding, Mode: mode, Title: title, Caption: caption, Date: date, Theme: theme, Trim: trim, Threshold: threshold, Ratio: ratio, Limit: limit, Scale: scale})
 }
+
+const templateThemeHelp = "--theme 使用 template --list --json 返回的从 0 开始的主题序号。review 保留旧版顺序：0 问题、1 待评审、2 已修复、3 说明。省略 --theme 时使用 0。"
 
 const recordAudioHelp = "默认静音。--window 配合 --system-audio 仅录制目标应用的音频，可能包含该应用其他窗口或标签页的声音。无法确认隔离时，在采集前报错。--rect 配合 --system-audio 录制系统音频。Agent 不可开启麦克风。GIF 无音轨，请使用 MP4 验证声音。"
