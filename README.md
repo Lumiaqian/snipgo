@@ -26,9 +26,9 @@
 SnipGo 主程序基于纯 Go（`CGO_ENABLED=0` + [`MyGo`](https://mygo.egoist.dev/docs) + [`mygo-ui-sdk`](https://github.com/Lumiaqian/mygo-ui-sdk) + `purego`）原生调用 macOS **ScreenCaptureKit**、**Vision**、**CoreGraphics** 与 **AppKit**，并通过随包内置的独立 Swift 助手 `SnipGoVideo` 完成选区与单窗视频采集。菜单栏常驻、全流程本地离线处理、无主窗口干扰，兼顾 **Snipaste** 的高效工作流与 **Shottr / CleanShot X** 的精致体验，同时提供面向脚本与 AI Coding Agent 的统一命令行接口（`snipgo --json`）与内置 `Agent Skill`。
 
 <p align="center">
-  <img src="docs/images/template-studio.png" width="880" alt="SnipGo 套模板工作台：左侧实时预览终端代码模板，右侧可切换 10 套样式、纸色风格、标题配文、日期水印与边距" />
+  <img src="docs/images/template-studio.png" width="880" alt="SnipGo 套模板工作台：左侧实时预览终端代码模板，右侧可切换 6 套样式、纸色风格、标题配文、日期水印与边距" />
   <br />
-  <sub><strong>SnipGo Studio 套模板工作台</strong> · macOS Liquid Glass 原生界面，10 套实用模板所见即所得预览与 PNG 拖拽出图</sub>
+  <sub><strong>SnipGo Studio 套模板工作台</strong> · macOS Liquid Glass 原生界面，6 套实用模板所见即所得预览与 PNG 拖拽出图</sub>
 </p>
 
 ---
@@ -57,15 +57,15 @@ SnipGo 主程序基于纯 Go（`CGO_ENABLED=0` + [`MyGo`](https://mygo.egoist.de
 </p>
 
 ### 3. 套模板工作台（`B` · SnipGo Studio）
-选区、悬浮贴图或历史卡片均可一键直达，内置 **10 套实用分享与归档模板**（每套含 3~4 组纸色/画框风格）：
+选区、悬浮贴图或历史卡片均可一键直达，内置 **6 套实用分享与归档模板**（每套含 4 组配色）：
 
 | 模板 | 视觉与版式特点 | 模板 | 视觉与版式特点 |
 |---|---|---|---|
-| **手账便签** | 和纸胶带、横线信纸、标题配文与拟真折角 | **终端代码** | 仿真 macOS 终端顶栏、深浅多主题底色与状态底栏 |
-| **拍立得** | 相纸内凹边框、宽底留白、配文与日期印记 | **35mm胶片** | 上下齿孔胶片边框、负片/暖色片帧号与说明文字 |
-| **浏览器框** | 点阵展示底板、macOS 交通灯与自定义网址栏 | **评审工单** | UI/PR 走查清单框、`BUG`/`FIX`/`REVIEW` 徽标与尺寸脚注 |
-| **分享卡片** | 标签胶囊、粗体大标题与左竖线引用批注块 | **邮戳明信片** | 航空邮戳波纹、齿孔邮票装饰、横格线与寄语印章 |
-| **复古小票** | 热敏纸锯齿撕边、虚线分隔与确定性条形码 | **幻灯分栏** | 16:9 演示幻灯片左右分栏，要点与截图同框呈现 |
+| **光影画布** | 渐变背景与玻璃画框 | **刊物卡片** | 刊物标题、日期与引用配文 |
+| **原生窗口** | 三色窗口按钮与独立注脚 | **发布分栏** | 左侧标题与右侧悬浮截图 |
+| **终端展台** | 等宽标题与底部状态栏 | **评审工单** | 状态徽标、评审意见与截图尺寸 |
+
+工作室首先展示「待评审」。CLI 与 Agent 沿用旧版评审序号：0 问题、1 待评审、2 已修复、3 说明。运行 `snipgo template --list --json` 可查询脚本使用的顺序。
 
 - 工作台采用 **macOS 26/27 原生 Liquid Glass 液态玻璃** 与深/浅外观自适应配色，支持标题配文、日期水印、紧凑/标准/宽幅边距调节，所有偏好**自动持久化跨重启记忆**；底部提供 **原生 PNG 文件拖出手柄** 与复制 / 贴图 / 保存（`⌘S` 快存 / `⇧⌘S` 另存为）一键导出。
 
@@ -256,7 +256,7 @@ SnipGo 内置统一命令行工具 `snipgo` 与 Agent Skill（[`skills/snipgo/SK
 | [`internal/videocap`](internal/videocap) / [`internal/recordaudio`](internal/recordaudio) / [`internal/recordsess`](internal/recordsess) / [`internal/gifenc`](internal/gifenc) | 独立 Swift 录屏助手 `SnipGoVideo`、音频路由与隔离策略、选区录制会话状态与零 FFmpeg 原生 2-Pass GIF 编码器 |
 | [`internal/session`](internal/session) | 截图核心状态机（`Idle → Capturing → Selecting → Adjusting`）、窗口命中、图元点选二次编辑与动作编排 |
 | [`internal/annotate`](internal/annotate) | 10 种矢量与像素标注图元、命中选中与端点编辑、多步撤销/重做栈以及 Retina 抗锯齿栅格化渲染 |
-| [`internal/beautify`](internal/beautify) | 10 套实用模板引擎（`RenderTemplate`）、`HEX / RGB / OKLCH / Tailwind` 色值转换、多色卡与代码便签卡合成 |
+| [`internal/beautify`](internal/beautify) | 6 套实用模板引擎（`RenderTemplate`）、`HEX / RGB / OKLCH / Tailwind` 色值转换、多色卡与代码便签卡合成 |
 | [`internal/vision`](internal/vision) | macOS `Vision.framework` 离线中英混排 OCR、二维表格重建（Markdown / TSV）、主体前景抠图、敏感凭证检测与二维码解析 |
 | [`internal/pinops`](internal/pinops) | 贴图逐像素 Diff 热力图、Before/After 拉帘合成、8px 边缘磁吸对齐与多贴图横纵向拼接 |
 | [`internal/scrollcap`](internal/scrollcap) | 滚动长截图增量拼接引擎：固定头尾栏与右侧滚动条剥离、纹理带匹配与接缝羽化融合 |

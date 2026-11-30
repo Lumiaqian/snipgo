@@ -44,6 +44,7 @@ type Settings struct {
 	// ColorFormat 为默认开发者取色格式（"hex" / "rgb" / "oklch" / "tailwind"）。
 	ColorFormat string `json:"color_format,omitempty"`
 	// 套模板工作台记忆偏好（上次使用的模板、主题色、留白、是否隐藏日期水印）。
+	TemplateVersion  int    `json:"template_version,omitempty"`
 	TemplateKind     string `json:"template_kind,omitempty"`
 	TemplateTheme    int    `json:"template_theme,omitempty"`
 	TemplatePadding  string `json:"template_padding,omitempty"`
@@ -79,7 +80,8 @@ func Default(defaultPicturesDir string) Settings {
 		GlassLevel:          "regular",
 		AccentColor:         "system",
 		ColorFormat:         "hex",
-		TemplateKind:        "sticky_note",
+		TemplateVersion:     2,
+		TemplateKind:        "backdrop",
 		TemplatePadding:     "normal",
 	}
 }
@@ -141,12 +143,16 @@ func (s *Settings) Normalize(defaultPicturesDir string) {
 	default:
 		s.ColorFormat = "hex"
 	}
+	if s.TemplateVersion < 2 && strings.EqualFold(strings.TrimSpace(s.TemplateKind), "review") && (s.TemplateTheme == 0 || s.TemplateTheme == 1) {
+		s.TemplateTheme = 1 - s.TemplateTheme
+	}
+	s.TemplateVersion = max(2, s.TemplateVersion)
 	if k, ok := beautify.ParseTemplateKind(s.TemplateKind); ok {
 		s.TemplateKind = beautify.TemplateKindKey(k)
 	} else {
-		s.TemplateKind = "sticky_note"
+		s.TemplateKind = "backdrop"
 	}
-	if s.TemplateTheme < 0 {
+	if s.TemplateTheme < 0 || s.TemplateTheme >= 4 {
 		s.TemplateTheme = 0
 	}
 	s.TemplatePadding = beautify.TemplatePaddingKey(beautify.ParseTemplatePadding(s.TemplatePadding))
@@ -180,6 +186,7 @@ func LoadChecked(baseDir, defaultPicturesDir string) (Settings, error) {
 		return cfg, nil
 	}
 	loaded := cfg
+	loaded.TemplateVersion = 0
 	if err := json.Unmarshal(data, &loaded); err != nil {
 		bad := fmt.Sprintf("%s.bad-%s", path, time.Now().Format("20060102-150405"))
 		if rerr := os.Rename(path, bad); rerr != nil {

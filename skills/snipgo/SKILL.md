@@ -8,7 +8,7 @@ Run `snipgo status --json` and check `data.tier1_ready`. The user can install th
 - Read text with `snipgo ocr input.png --format markdown --json`. Read table_markdown or table_tsv when has_table is true.
 - Before sharing an image, run `snipgo redact input.png --out safe.png --json`. Review the output image before sharing. OCR-based redaction can miss sensitive content.
 - Isolate a subject with `snipgo cutout input.png --trim-pad 0 --out subject.png --json`.
-- List template keys and theme names with `snipgo template --list --json`, then run `snipgo template input.png --kind browser --theme 0 --out card.png --json`.
+- List template keys and theme names with `snipgo template --list --json`, then run `snipgo template input.png --kind window --theme 0 --out card.png --json`. For `review`, indices retain their published meanings: 0 issue, 1 pending review, 2 fixed, 3 note.
 - Compare screenshots with `snipgo diff before.png after.png --out diff.png --max-diff-percent 0.1 --json`.
 - Convert a local movie with `snipgo gif clip.mp4 --width 960 --fps 15 --out clip.gif --json`.
 

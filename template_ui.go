@@ -406,7 +406,7 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 					sidebar.Children(func() {
 						col := ui.Column(c).Gap(6)
 						col.Children(func() {
-							// A. 模板网格（2列×5行，全部 10 套模板一屏直达）
+							// A. 模板网格（2列×3行，全部 6 套模板一屏直达）
 							sectionTitle(c, "模板样式")
 							metas := beautify.AllTemplates()
 							tplGroup := behaviors.RadioGroup(c.Key("tpl-kind-group"), behaviors.RadioGroupOptions{
@@ -648,26 +648,18 @@ func (a *app) paintTemplateChoiceCard(c *ui.Context, group behaviors.RadioGroupP
 
 func templateIconFor(k beautify.TemplateKind) *ui.SVG {
 	switch k {
-	case beautify.TemplatePolaroid:
-		return iconPolaroid
-	case beautify.TemplateBrowser:
+	case beautify.TemplateWindow:
 		return iconBrowser
 	case beautify.TemplateEditorial:
 		return iconEditorial
-	case beautify.TemplateReceipt:
-		return iconReceipt
 	case beautify.TemplateTerminal:
 		return iconTerminal
-	case beautify.TemplateFilm:
-		return iconFilm
 	case beautify.TemplateReview:
 		return iconReview
-	case beautify.TemplatePostcard:
-		return iconPostcard
-	case beautify.TemplateSlide:
+	case beautify.TemplateSpotlight:
 		return iconSlide
 	default:
-		return iconStickyNote
+		return iconPolaroid
 	}
 }
 

@@ -507,7 +507,7 @@ func TestVisualVerifyEveryFeature(t *testing.T) {
 	draw.Draw(sheet10, cb1.Add(image.Pt(20, max(pb1.Dy(), pb2.Dy())+40)), chromeCard, cb1.Min, draw.Over)
 	savePNGFile(t, filepath.Join(dir, "verify_10_color_palette_and_chrome_card.png"), sheet10)
 
-	// 图 11：套模板全部 10 套主题卡片 5×2 全景展示
+	// 图 11：套模板全部 6 套主题卡片 3×2 全景展示
 	type tplCase struct {
 		kind    beautify.TemplateKind
 		theme   int
@@ -515,19 +515,15 @@ func TestVisualVerifyEveryFeature(t *testing.T) {
 		caption string
 	}
 	tplCases := []tplCase{
-		{beautify.TemplateStickyNote, 0, "接口联调记录", "红色标注区已脱敏，确认合并前复核"},
-		{beautify.TemplatePolaroid, 0, "UI 走查定格", "对齐像素栅格 · Retina @2x"},
-		{beautify.TemplateBrowser, 0, "https://snipgo.dev/docs", ""},
-		{beautify.TemplateEditorial, 0, "SnipGo 套模板", "支持 10 套高颜值实用模板与 PNG 直接拖出"},
-		{beautify.TemplateReceipt, 0, "SNIPGO STUDIO", "ZERO-CGO · VISION OCR · NATIVE"},
+		{beautify.TemplateBackdrop, 0, "接口联调记录", "红色标注区已脱敏，确认合并前复核"},
+		{beautify.TemplateWindow, 0, "https://snipgo.dev/docs", ""},
+		{beautify.TemplateEditorial, 0, "SnipGo 套模板", "支持 6 套高颜值实用模板与 PNG 直接拖出"},
 		{beautify.TemplateTerminal, 0, "zsh — snipgo studio", "go test -race ./...  ✓ passed 14 pkgs"},
-		{beautify.TemplateFilm, 0, "KODAK 400 · FRAME 24A", "35mm Contact Sheet · Natural Grain"},
 		{beautify.TemplateReview, 0, "ISSUE #408 · 排版走查", "高分屏文字清晰 · 建议放大细节对齐像素"},
-		{beautify.TemplatePostcard, 0, "SHANGHAI · AIR MAIL", "Greeting from SnipGo Studio · 2026"},
-		{beautify.TemplateSlide, 0, "SnipGo 26 液态玻璃", "原生态透明选区、离线 AI 抠图与结构化识图一步直达"},
+		{beautify.TemplateSpotlight, 0, "SnipGo 26 液态玻璃", "原生态透明选区、离线 AI 抠图与结构化识图一步直达"},
 	}
 	const (
-		galCols = 5
+		galCols = 3
 		galRows = 2
 		cellW   = 380
 		cellH   = 340
@@ -537,27 +533,36 @@ func TestVisualVerifyEveryFeature(t *testing.T) {
 	galH := galRows*cellH + (galRows+1)*galGap
 	sheet11 := image.NewNRGBA(image.Rect(0, 0, galW, galH))
 	draw.Draw(sheet11, sheet11.Bounds(), image.NewUniform(color.NRGBA{R: 16, G: 18, B: 24, A: 255}), image.Point{}, draw.Src)
-	for idx, tc := range tplCases {
-		cardImg := beautify.RenderTemplate(cropped, 1.45, beautify.TemplateOptions{
-			Kind:     tc.kind,
-			Theme:    tc.theme,
-			Title:    tc.title,
-			Caption:  tc.caption,
-			ShowDate: true,
-			Padding:  beautify.PadNormal,
-		})
-		if cardImg == nil {
-			continue
+	lightShot := image.NewNRGBA(cropped.Bounds())
+	copy(lightShot.Pix, cropped.Pix)
+	for i := 0; i < len(lightShot.Pix); i += 4 {
+		for c := 0; c < 3; c++ {
+			lightShot.Pix[i+c] = 255 - lightShot.Pix[i+c]
 		}
-		fitImg := fitImageBilinear(cardImg, cellW-16, cellH-16)
-		col := idx % galCols
-		row := idx / galCols
-		cx := galGap + col*(cellW+galGap) + (cellW-fitImg.Bounds().Dx())/2
-		cy := galGap + row*(cellH+galGap) + (cellH-fitImg.Bounds().Dy())/2
-		draw.Draw(sheet11, fitImg.Bounds().Add(image.Pt(cx, cy)), fitImg, fitImg.Bounds().Min, draw.Over)
 	}
-	savePNGFile(t, filepath.Join(dir, "verify_11_templates_gallery.png"), sheet11)
+	for label, shot := range map[string]*image.NRGBA{"dark": cropped, "light": lightShot} {
+		for idx, tc := range tplCases {
+			cardImg := beautify.RenderTemplate(shot, 1.45, beautify.TemplateOptions{
+				Kind:     tc.kind,
+				Theme:    tc.theme,
+				Title:    tc.title,
+				Caption:  tc.caption,
+				ShowDate: true,
+				Padding:  beautify.PadNormal,
+			})
+			if cardImg == nil {
+				continue
+			}
+			fitImg := fitImageBilinear(cardImg, cellW-16, cellH-16)
+			col := idx % galCols
+			row := idx / galCols
+			cx := galGap + col*(cellW+galGap) + (cellW-fitImg.Bounds().Dx())/2
+			cy := galGap + row*(cellH+galGap) + (cellH-fitImg.Bounds().Dy())/2
+			draw.Draw(sheet11, fitImg.Bounds().Add(image.Pt(cx, cy)), fitImg, fitImg.Bounds().Min, draw.Over)
+		}
+		savePNGFile(t, filepath.Join(dir, "verify_11_templates_gallery_"+label+".png"), sheet11)
 
+	}
 	// 图 12：套模板工作台（paintTemplateView）940×656 @2x 浅色与深色 Liquid Glass 双外观渲染预览
 	tplPrevSrc, tplFactor := downscaleForPreview(cropped, 620)
 	tw := &templateWindow{
@@ -608,7 +613,7 @@ func TestVisualVerifyEveryFeature(t *testing.T) {
 		Size:    4920000,
 		Notes: "### 核心亮点\n" +
 			"- 全新 macOS 26/27 Liquid Glass 自适应浅色与深色液态玻璃外观，支持清透/标准/浓磨砂与主题色自定义\n" +
-			"- 套模板工作台精选 10 套实用样式，涵盖终端代码、35mm 胶片、评审工单与幻灯分栏\n" +
+			"- 套模板工作台精选 6 套实用样式，涵盖终端代码、刊物卡片、评审工单与幻灯分栏\n" +
 			"- 全浮窗采用 macOS 左上角红灯关闭（⌘W / Esc）与 ⌘Q 原生快捷习惯，内置签名自动更新",
 	}
 	uAvail := &updateManager{

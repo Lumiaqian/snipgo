@@ -250,7 +250,7 @@ func TestTemplatePrefsPersistenceAndLoad(t *testing.T) {
 	dir := t.TempDir()
 	a := &app{userDataDir: dir, cfg: config.Default(dir)}
 	want := beautify.TemplateOptions{
-		Kind:     beautify.TemplatePostcard,
+		Kind:     beautify.TemplateBackdrop,
 		Theme:    2,
 		Padding:  beautify.PadWide,
 		ShowDate: false,

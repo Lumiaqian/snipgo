@@ -11,16 +11,12 @@ import (
 type TemplateKind int
 
 const (
-	TemplateStickyNote TemplateKind = iota // 手账便签（和纸胶带 + 纸线 + 日期 + 折角）
-	TemplatePolaroid                       // 拍立得相纸（宽底留白 + 手写感配文 + 日期）
-	TemplateBrowser                        // 浏览器样机（红黄绿顶栏 + 网址胶囊 + 微点阵画布）
-	TemplateEditorial                      // 社媒分享卡（栏目徽章 + 大标题 + 引用竖线备注）
-	TemplateReceipt                        // 复古热敏小票（上下锯齿撕边 + 虚线 + 条形码）
-	TemplateTerminal                       // 终端代码窗（macOS 顶栏 + 等宽标题 + 状态底栏）
-	TemplateFilm                           // 35mm 电影胶片（上下镂空齿孔 + 胶片印记）
-	TemplateReview                         // 评审工单卡（状态徽章 + 角标准星 + 结论栏）
-	TemplatePostcard                       // 邮戳明信片（锯齿邮票 + 圆形邮戳波浪线）
-	TemplateSlide                          // 幻灯片分栏（Keynote 左文右图宽幅版式）
+	TemplateBackdrop TemplateKind = iota
+	TemplateWindow
+	TemplateTerminal
+	TemplateEditorial
+	TemplateSpotlight
+	TemplateReview
 	templateCount
 )
 
@@ -60,10 +56,10 @@ type TemplateOptions struct {
 	Padding  TemplatePadding
 }
 
-// DefaultTemplateOptions 返回默认手账便签模板配置。
+// DefaultTemplateOptions 返回默认光影画布模板配置。
 func DefaultTemplateOptions() TemplateOptions {
 	return TemplateOptions{
-		Kind:     TemplateStickyNote,
+		Kind:     TemplateBackdrop,
 		Theme:    0,
 		ShowDate: true,
 		Padding:  PadNormal,
@@ -73,76 +69,12 @@ func DefaultTemplateOptions() TemplateOptions {
 // AllTemplates 返回全部 6 套内置模板的元数据。
 func AllTemplates() []TemplateMeta {
 	return []TemplateMeta{
-		{
-			Kind:               TemplateStickyNote,
-			Name:               "手账便签",
-			ShortDesc:          "和纸胶带 · 折角便签",
-			TitlePlaceholder:   "便签抬头（可选，如：设计走查）",
-			CaptionPlaceholder: "底部备注 / 待办事项（可选）",
-		},
-		{
-			Kind:               TemplatePolaroid,
-			Name:               "拍立得",
-			ShortDesc:          "相纸窄框 · 宽底留白",
-			TitlePlaceholder:   "副标签（可选）",
-			CaptionPlaceholder: "相纸底部配文（可选）",
-		},
-		{
-			Kind:               TemplateBrowser,
-			Name:               "浏览器框",
-			ShortDesc:          "仿真网址栏 · 点阵底",
-			TitlePlaceholder:   "地址栏网址（如 snipgo.app）",
-			CaptionPlaceholder: "网页说明脚注（可选）",
-		},
-		{
-			Kind:               TemplateEditorial,
-			Name:               "分享卡片",
-			ShortDesc:          "大标题 · 引用批注",
-			TitlePlaceholder:   "主标题（如：新功能上线）",
-			CaptionPlaceholder: "引用批注 / 核心亮点",
-		},
-		{
-			Kind:               TemplateReceipt,
-			Name:               "复古小票",
-			ShortDesc:          "锯齿撕边 · 编码条码",
-			TitlePlaceholder:   "小票抬头（如 SNIPGO MEMO）",
-			CaptionPlaceholder: "底部摘要（如：共 1 项已完成）",
-		},
-		{
-			Kind:               TemplateTerminal,
-			Name:               "终端代码",
-			ShortDesc:          "终端顶栏 · 状态底条",
-			TitlePlaceholder:   "命令标题（如 zsh — ~/snipgo）",
-			CaptionPlaceholder: "底部状态备注（可选）",
-		},
-		{
-			Kind:               TemplateFilm,
-			Name:               "35mm胶片",
-			ShortDesc:          "胶片齿孔 · 复古边码",
-			TitlePlaceholder:   "胶卷型号 / 抬头（可选）",
-			CaptionPlaceholder: "底边片名 / 拍摄备注（可选）",
-		},
-		{
-			Kind:               TemplateReview,
-			Name:               "评审工单",
-			ShortDesc:          "状态徽章 · 工程角标",
-			TitlePlaceholder:   "评审标题（如 PR #42 走查）",
-			CaptionPlaceholder: "结论或修改意见",
-		},
-		{
-			Kind:               TemplatePostcard,
-			Name:               "邮戳明信片",
-			ShortDesc:          "锯齿邮票 · 圆形邮戳",
-			TitlePlaceholder:   "明信片抬头（可选）",
-			CaptionPlaceholder: "手写感寄语 / 备注",
-		},
-		{
-			Kind:               TemplateSlide,
-			Name:               "幻灯分栏",
-			ShortDesc:          "左文右图 · Keynote风",
-			TitlePlaceholder:   "幻灯片主标题",
-			CaptionPlaceholder: "核心要点与功能说明",
-		},
+		{TemplateBackdrop, "光影画布", "渐变画布 · 玻璃画框", "标题（可选）", "配文（可选）"},
+		{TemplateWindow, "原生窗口", "窗口顶栏 · 独立注脚", "标题（可选）", "配文（可选）"},
+		{TemplateTerminal, "终端展台", "终端窗口 · 状态栏", "标题（可选）", "配文（可选）"},
+		{TemplateEditorial, "刊物卡片", "刊物标题 · 引用配文", "标题（可选）", "配文（可选）"},
+		{TemplateSpotlight, "发布分栏", "发布标题 · 双栏展示", "标题（可选）", "配文（可选）"},
+		{TemplateReview, "评审工单", "状态标记 · 评审意见", "标题（可选）", "配文（可选）"},
 	}
 }
 
@@ -159,82 +91,58 @@ func TemplateMetaByKind(k TemplateKind) TemplateMeta {
 // TemplateThemes 返回指定模板的可选配色方案。
 func TemplateThemes(k TemplateKind) []TemplateTheme {
 	switch k {
-	case TemplateStickyNote:
+	case TemplateBackdrop:
 		return []TemplateTheme{
-			{Name: "暖黄便利贴", Preview: color.NRGBA{R: 255, G: 245, B: 196, A: 255}, Accent: color.NRGBA{R: 235, G: 158, B: 52, A: 255}},
-			{Name: "樱花粉纸", Preview: color.NRGBA{R: 255, G: 234, B: 240, A: 255}, Accent: color.NRGBA{R: 228, G: 96, B: 132, A: 255}},
-			{Name: "薄荷淡绿", Preview: color.NRGBA{R: 228, G: 248, B: 236, A: 255}, Accent: color.NRGBA{R: 42, G: 168, B: 112, A: 255}},
-			{Name: "雾蓝手账", Preview: color.NRGBA{R: 230, G: 241, B: 255, A: 255}, Accent: color.NRGBA{R: 58, G: 132, B: 230, A: 255}},
+			{"极光暮蓝", color.NRGBA{25, 33, 57, 255}, color.NRGBA{12, 16, 28, 255}},
+			{"晨曦暖杏", color.NRGBA{233, 187, 161, 255}, color.NRGBA{116, 93, 80, 255}},
+			{"冰川雾青", color.NRGBA{187, 222, 215, 255}, color.NRGBA{93, 111, 107, 255}},
+			{"石墨极简", color.NRGBA{67, 67, 73, 255}, color.NRGBA{33, 33, 36, 255}},
 		}
-	case TemplatePolaroid:
+	case TemplateWindow:
 		return []TemplateTheme{
-			{Name: "经典白框", Preview: color.NRGBA{R: 251, G: 251, B: 248, A: 255}, Accent: color.NRGBA{R: 48, G: 50, B: 56, A: 255}},
-			{Name: "奶油复古", Preview: color.NRGBA{R: 245, G: 237, B: 222, A: 255}, Accent: color.NRGBA{R: 132, G: 96, B: 62, A: 255}},
-			{Name: "暗黑胶片", Preview: color.NRGBA{R: 34, G: 36, B: 42, A: 255}, Accent: color.NRGBA{R: 226, G: 230, B: 238, A: 255}},
-		}
-	case TemplateBrowser:
-		return []TemplateTheme{
-			{Name: "浅色画布", Preview: color.NRGBA{R: 244, G: 246, B: 250, A: 255}, Accent: color.NRGBA{R: 10, G: 132, B: 255, A: 255}},
-			{Name: "深色夜览", Preview: color.NRGBA{R: 32, G: 35, B: 44, A: 255}, Accent: color.NRGBA{R: 96, G: 176, B: 255, A: 255}},
-			{Name: "柔蓝展台", Preview: color.NRGBA{R: 222, G: 234, B: 248, A: 255}, Accent: color.NRGBA{R: 37, G: 99, B: 235, A: 255}},
-		}
-	case TemplateEditorial:
-		return []TemplateTheme{
-			{Name: "象牙刊物", Preview: color.NRGBA{R: 250, G: 246, B: 239, A: 255}, Accent: color.NRGBA{R: 212, G: 84, B: 52, A: 255}},
-			{Name: "克莱因白", Preview: color.NRGBA{R: 255, G: 255, B: 255, A: 255}, Accent: color.NRGBA{R: 18, G: 84, B: 230, A: 255}},
-			{Name: "暗夜特辑", Preview: color.NRGBA{R: 24, G: 26, B: 34, A: 255}, Accent: color.NRGBA{R: 56, G: 189, B: 248, A: 255}},
-		}
-	case TemplateReceipt:
-		return []TemplateTheme{
-			{Name: "热敏白纸", Preview: color.NRGBA{R: 251, G: 249, B: 243, A: 255}, Accent: color.NRGBA{R: 36, G: 36, B: 40, A: 255}},
-			{Name: "牛皮票根", Preview: color.NRGBA{R: 242, G: 232, B: 210, A: 255}, Accent: color.NRGBA{R: 72, G: 52, B: 34, A: 255}},
-			{Name: "暗夜清单", Preview: color.NRGBA{R: 32, G: 34, B: 40, A: 255}, Accent: color.NRGBA{R: 228, G: 232, B: 240, A: 255}},
+			{"明净白窗", color.NRGBA{218, 228, 237, 255}, color.NRGBA{109, 114, 118, 255}},
+			{"暗夜磨砂", color.NRGBA{52, 57, 71, 255}, color.NRGBA{26, 28, 35, 255}},
+			{"暖砂画廊", color.NRGBA{230, 217, 200, 255}, color.NRGBA{115, 108, 100, 255}},
+			{"极光深窗", color.NRGBA{52, 66, 117, 255}, color.NRGBA{26, 33, 58, 255}},
 		}
 	case TemplateTerminal:
 		return []TemplateTheme{
-			{Name: "深邃暗夜", Preview: color.NRGBA{R: 24, G: 27, B: 36, A: 255}, Accent: color.NRGBA{R: 56, G: 189, B: 248, A: 255}},
-			{Name: "暖岩黑", Preview: color.NRGBA{R: 36, G: 33, B: 31, A: 255}, Accent: color.NRGBA{R: 249, G: 115, B: 22, A: 255}},
-			{Name: "翠绿极客", Preview: color.NRGBA{R: 13, G: 25, B: 21, A: 255}, Accent: color.NRGBA{R: 52, G: 211, B: 153, A: 255}},
-			{Name: "浅灰终端", Preview: color.NRGBA{R: 246, G: 247, B: 250, A: 255}, Accent: color.NRGBA{R: 10, G: 132, B: 255, A: 255}},
+			{"Ray暗夜紫", color.NRGBA{73, 65, 102, 255}, color.NRGBA{36, 32, 51, 255}},
+			{"暖岩黑曜", color.NRGBA{88, 67, 61, 255}, color.NRGBA{44, 33, 30, 255}},
+			{"翡翠极客", color.NRGBA{40, 77, 67, 255}, color.NRGBA{20, 38, 33, 255}},
+			{"清透浅灰", color.NRGBA{219, 226, 232, 255}, color.NRGBA{109, 113, 116, 255}},
 		}
-	case TemplateFilm:
+	case TemplateEditorial:
 		return []TemplateTheme{
-			{Name: "柯达暖黑", Preview: color.NRGBA{R: 24, G: 22, B: 20, A: 255}, Accent: color.NRGBA{R: 238, G: 162, B: 68, A: 255}},
-			{Name: "富士青绿", Preview: color.NRGBA{R: 20, G: 24, B: 23, A: 255}, Accent: color.NRGBA{R: 72, G: 208, B: 154, A: 255}},
-			{Name: "银盐黑白", Preview: color.NRGBA{R: 22, G: 23, B: 26, A: 255}, Accent: color.NRGBA{R: 214, G: 218, B: 226, A: 255}},
+			{"象牙刊物", color.NRGBA{233, 229, 222, 255}, color.NRGBA{116, 114, 111, 255}},
+			{"瑞士白纸", color.NRGBA{244, 244, 244, 255}, color.NRGBA{122, 122, 122, 255}},
+			{"曜石特辑", color.NRGBA{62, 64, 67, 255}, color.NRGBA{31, 32, 33, 255}},
+			{"鼠尾草绿", color.NRGBA{202, 210, 192, 255}, color.NRGBA{101, 105, 96, 255}},
+		}
+	case TemplateSpotlight:
+		return []TemplateTheme{
+			{"深海极光", color.NRGBA{37, 57, 97, 255}, color.NRGBA{18, 28, 48, 255}},
+			{"极简纯净", color.NRGBA{239, 239, 239, 255}, color.NRGBA{119, 119, 119, 255}},
+			{"落日余晖", color.NRGBA{220, 147, 126, 255}, color.NRGBA{110, 73, 63, 255}},
+			{"暗夜石墨", color.NRGBA{56, 58, 66, 255}, color.NRGBA{28, 29, 33, 255}},
 		}
 	case TemplateReview:
 		return []TemplateTheme{
-			{Name: "故障红", Preview: color.NRGBA{R: 255, G: 245, B: 245, A: 255}, Accent: color.NRGBA{R: 239, G: 68, B: 68, A: 255}},
-			{Name: "待评审", Preview: color.NRGBA{R: 255, G: 250, B: 240, A: 255}, Accent: color.NRGBA{R: 245, G: 158, B: 11, A: 255}},
-			{Name: "已修复", Preview: color.NRGBA{R: 240, G: 253, B: 246, A: 255}, Accent: color.NRGBA{R: 16, G: 185, B: 129, A: 255}},
-			{Name: "说明蓝", Preview: color.NRGBA{R: 242, G: 247, B: 255, A: 255}, Accent: color.NRGBA{R: 10, G: 132, B: 255, A: 255}},
+			{"待评审", color.NRGBA{232, 205, 145, 255}, color.NRGBA{116, 102, 72, 255}},
+			{"问题", color.NRGBA{224, 171, 171, 255}, color.NRGBA{112, 85, 85, 255}},
+			{"已修复", color.NRGBA{169, 215, 188, 255}, color.NRGBA{84, 107, 94, 255}},
+			{"说明", color.NRGBA{169, 197, 223, 255}, color.NRGBA{84, 98, 111, 255}},
 		}
-	case TemplatePostcard:
-		return []TemplateTheme{
-			{Name: "牛皮纸", Preview: color.NRGBA{R: 242, G: 228, B: 204, A: 255}, Accent: color.NRGBA{R: 184, G: 74, B: 56, A: 255}},
-			{Name: "象牙白", Preview: color.NRGBA{R: 250, G: 247, B: 240, A: 255}, Accent: color.NRGBA{R: 42, G: 92, B: 168, A: 255}},
-			{Name: "雾蓝卡纸", Preview: color.NRGBA{R: 237, G: 243, B: 250, A: 255}, Accent: color.NRGBA{R: 59, G: 75, B: 160, A: 255}},
-			{Name: "樱花粉", Preview: color.NRGBA{R: 253, G: 241, B: 245, A: 255}, Accent: color.NRGBA{R: 204, G: 82, B: 116, A: 255}},
-		}
-	case TemplateSlide:
-		return []TemplateTheme{
-			{Name: "深海蓝", Preview: color.NRGBA{R: 20, G: 32, B: 62, A: 255}, Accent: color.NRGBA{R: 56, G: 189, B: 248, A: 255}},
-			{Name: "极简白", Preview: color.NRGBA{R: 248, G: 250, B: 252, A: 255}, Accent: color.NRGBA{R: 10, G: 132, B: 255, A: 255}},
-			{Name: "暖米灰", Preview: color.NRGBA{R: 242, G: 239, B: 233, A: 255}, Accent: color.NRGBA{R: 217, G: 119, B: 6, A: 255}},
-			{Name: "曜石黑", Preview: color.NRGBA{R: 20, G: 22, B: 28, A: 255}, Accent: color.NRGBA{R: 168, G: 85, B: 247, A: 255}},
-		}
-	default:
-		return nil
 	}
+	return nil
 }
 
 func padFactor(p TemplatePadding) float64 {
 	switch p {
 	case PadCompact:
-		return 0.72
+		return 0.68
 	case PadWide:
-		return 1.38
+		return 1.32
 	default:
 		return 1.0
 	}
@@ -253,55 +161,39 @@ func resolveDate(opts TemplateOptions) string {
 // TemplateKindKey 返回可序列化的模板标识键，用于配置持久化。
 func TemplateKindKey(k TemplateKind) string {
 	switch k {
-	case TemplatePolaroid:
-		return "polaroid"
-	case TemplateBrowser:
-		return "browser"
-	case TemplateEditorial:
-		return "editorial"
-	case TemplateReceipt:
-		return "receipt"
+	case TemplateBackdrop:
+		return "backdrop"
+	case TemplateWindow:
+		return "window"
 	case TemplateTerminal:
 		return "terminal"
-	case TemplateFilm:
-		return "film"
+	case TemplateEditorial:
+		return "editorial"
+	case TemplateSpotlight:
+		return "spotlight"
 	case TemplateReview:
 		return "review"
-	case TemplatePostcard:
-		return "postcard"
-	case TemplateSlide:
-		return "slide"
-	default:
-		return "sticky_note"
 	}
+	return "backdrop"
 }
 
 // ParseTemplateKind 将序列化键解析为 TemplateKind；不认识时返回 false。
 func ParseTemplateKind(s string) (TemplateKind, bool) {
 	switch strings.ToLower(strings.TrimSpace(s)) {
-	case "sticky_note":
-		return TemplateStickyNote, true
-	case "polaroid":
-		return TemplatePolaroid, true
-	case "browser":
-		return TemplateBrowser, true
-	case "editorial":
-		return TemplateEditorial, true
-	case "receipt":
-		return TemplateReceipt, true
+	case "backdrop", "polaroid", "receipt", "film", "postcard":
+		return TemplateBackdrop, true
+	case "window", "browser":
+		return TemplateWindow, true
 	case "terminal":
 		return TemplateTerminal, true
-	case "film":
-		return TemplateFilm, true
+	case "editorial", "sticky_note":
+		return TemplateEditorial, true
+	case "spotlight", "slide":
+		return TemplateSpotlight, true
 	case "review":
 		return TemplateReview, true
-	case "postcard":
-		return TemplatePostcard, true
-	case "slide":
-		return TemplateSlide, true
-	default:
-		return TemplateStickyNote, false
 	}
+	return TemplateBackdrop, false
 }
 
 // TemplatePaddingKey 返回可序列化的留白尺寸标识键。
@@ -343,26 +235,22 @@ func RenderTemplate(src *image.NRGBA, scale float64, opts TemplateOptions) *imag
 	}
 	opts.Theme = themeIdx
 
+	render := renderBackdrop
 	switch opts.Kind {
-	case TemplatePolaroid:
-		return renderPolaroidTemplate(src, scale, opts)
-	case TemplateBrowser:
-		return renderBrowserTemplate(src, scale, opts)
-	case TemplateEditorial:
-		return renderEditorialTemplate(src, scale, opts)
-	case TemplateReceipt:
-		return renderReceiptTemplate(src, scale, opts)
+	case TemplateWindow:
+		render = renderWindow
 	case TemplateTerminal:
-		return renderTerminalTemplate(src, scale, opts)
-	case TemplateFilm:
-		return renderFilmTemplate(src, scale, opts)
+		render = renderTerminal
+	case TemplateEditorial:
+		render = renderEditorial
+	case TemplateSpotlight:
+		render = renderSpotlight
 	case TemplateReview:
-		return renderReviewTemplate(src, scale, opts)
-	case TemplatePostcard:
-		return renderPostcardTemplate(src, scale, opts)
-	case TemplateSlide:
-		return renderSlideTemplate(src, scale, opts)
-	default:
-		return renderStickyNoteTemplate(src, scale, opts)
+		render = renderReview
+	case TemplateBackdrop:
+		if opts.Theme == 1 {
+			render = renderBackdropWarm
+		}
 	}
+	return render(src, scale, padFactor(opts.Padding), opts.Title, opts.Caption, resolveDate(opts), opts.Theme)
 }

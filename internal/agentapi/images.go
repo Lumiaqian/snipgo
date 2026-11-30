@@ -26,6 +26,15 @@ type ImageOptions struct {
 	Ratio, Limit, Scale                                              float64
 }
 
+// StudioThemeIndex translates a published CLI/Agent theme number into the
+// studio display order. Review historically listed Issue before Pending.
+func StudioThemeIndex(kind beautify.TemplateKind, index int) int {
+	if kind == beautify.TemplateReview && (index == 0 || index == 1) {
+		return 1 - index
+	}
+	return index
+}
+
 func ProcessImage(ctx context.Context, paths []string, opts ImageOptions) (map[string]any, error) {
 	if len(paths) == 0 || (opts.Command == "diff" && len(paths) != 2) {
 		return nil, ErrInvalidArgs
@@ -72,7 +81,7 @@ func ProcessImage(ctx context.Context, paths []string, opts ImageOptions) (map[s
 		if !ok || opts.Theme < 0 || opts.Theme >= len(beautify.TemplateThemes(k)) || !(opts.Scale > 0 && opts.Scale <= 4) || !slices.Contains([]string{"normal", "compact", "wide"}, opts.Padding) {
 			return nil, ErrInvalidArgs
 		}
-		img = beautify.RenderTemplate(img, opts.Scale, beautify.TemplateOptions{Kind: k, Theme: opts.Theme, Title: opts.Title, Caption: opts.Caption, Padding: beautify.ParseTemplatePadding(opts.Padding), ShowDate: opts.Date})
+		img = beautify.RenderTemplate(img, opts.Scale, beautify.TemplateOptions{Kind: k, Theme: StudioThemeIndex(k, opts.Theme), Title: opts.Title, Caption: opts.Caption, Padding: beautify.ParseTemplatePadding(opts.Padding), ShowDate: opts.Date})
 	case "diff":
 		if opts.Threshold < 0 || opts.Threshold > 255 || !(opts.Ratio >= 0 && opts.Ratio <= 1) || !(opts.Limit >= 0 && opts.Limit <= 100) || opts.Mode != "split" && opts.Mode != "heatmap" {
 			return nil, ErrInvalidArgs
