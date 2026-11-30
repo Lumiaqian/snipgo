@@ -346,7 +346,7 @@ func TestAgentReadyTemplateStudio(t *testing.T) {
 	opts := uitest.AuditOptions{
 		RequiredLabels: []string{"拖出PNG"},
 		RequiredInteractive: []string{
-			"关闭模板工作台", "手账便签", "拍立得", "浏览器框",
+			"关闭模板工作台", "光影画布", "原生窗口", "终端展台", "刊物卡片", "发布分栏", "评审工单",
 			"卡片标题", "卡片配文", "显示日期水印",
 			"紧凑", "标准", "宽幅",
 			"保存 PNG", "贴图", "复制成图",
@@ -356,15 +356,15 @@ func TestAgentReadyTemplateStudio(t *testing.T) {
 	uitest.AssertAgentReady(t, tt, opts)
 	uitest.AssertThemeParity(t, tt, opts)
 
-	if err := tt.Click("拍立得"); err != nil {
-		t.Fatalf("click 拍立得: %v", err)
+	if err := tt.Click("原生窗口"); err != nil {
+		t.Fatalf("click 原生窗口: %v", err)
 	}
 	tt.Frame()
-	if tw.opts.Kind != beautify.TemplatePolaroid {
-		t.Fatalf("expected TemplatePolaroid, got %v", tw.opts.Kind)
+	if tw.opts.Kind != beautify.TemplateWindow {
+		t.Fatalf("expected TemplateWindow, got %v", tw.opts.Kind)
 	}
-	if info, ok := tt.Access("拍立得"); !ok || info.Role != ui.RoleRadio || !info.Checked {
-		t.Fatalf("拍立得 access info=%+v ok=%v, want checked RoleRadio", info, ok)
+	if info, ok := tt.Access("原生窗口"); !ok || info.Role != ui.RoleRadio || !info.Checked {
+		t.Fatalf("原生窗口 access info=%+v ok=%v, want checked RoleRadio", info, ok)
 	}
 }
 

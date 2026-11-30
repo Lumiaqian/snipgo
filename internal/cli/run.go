@@ -74,7 +74,7 @@ func execute(ctx context.Context, cmd string, args []string, version string, exp
 		f.IntVar(&trim, "trim-pad", -1, "")
 	case "template":
 		f.BoolVar(&list, "list", false, "")
-		f.StringVar(&kind, "kind", "sticky_note", "")
+		f.StringVar(&kind, "kind", "backdrop", "")
 		f.StringVar(&padding, "padding", "normal", "")
 		f.IntVar(&theme, "theme", 0, "")
 		f.StringVar(&title, "title", "", "")
