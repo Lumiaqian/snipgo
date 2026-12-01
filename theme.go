@@ -479,6 +479,14 @@ func liquidGlassCapsule(c *ui.Context, el ui.Element, radius float32, native boo
 	return el
 }
 
+func floatingCapsule(c *ui.Context, row ui.Element, radius float32, rim ui.Color) ui.Element {
+	if c.Preferences().ReduceTransparency || !c.Vibrancy() {
+		return liquidGlassCapsule(c, row, radius, false).Border(1, rim)
+	}
+	p := uiPalette(c)
+	return row.Radius(radius).Border(1, rim).Background(panelSurfaceWash(getActiveTheme().GlassLevel, p.Dark))
+}
+
 // liquidGlassGroup 将相邻操作胶囊包裹在 macOS 26 风格的融合液态玻璃组内。
 func liquidGlassGroup(c *ui.Context, radius, gap float32, fn func(add func(ui.Element) ui.Element)) {
 	if c.Preferences().ReduceTransparency || c.Vibrancy() {
