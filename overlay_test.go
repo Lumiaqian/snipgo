@@ -465,9 +465,9 @@ func TestToolbarFullWidthWindowStaysInBoundsSingleRow(t *testing.T) {
 			t.Fatalf("button %q out of screen bounds: %+v", lbl, r)
 		}
 		if baseY < 0 {
-			baseY = r.Y
-		} else if r.Y != baseY {
-			t.Fatalf("button %q wrapped off horizontal row: y=%v want %v", lbl, r.Y, baseY)
+			baseY = r.Y + r.H/2
+		} else if r.Y+r.H/2 != baseY {
+			t.Fatalf("button %q wrapped off horizontal row: y=%v want %v", lbl, r.Y+r.H/2, baseY)
 		}
 	}
 

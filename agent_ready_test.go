@@ -63,19 +63,7 @@ func TestUITestPilotOverlayToolbarAgentReady(t *testing.T) {
 	tt.ClickAt(500, 300)
 	tt.Frame()
 
-	if dir := os.Getenv("SNIPGO_PREVIEW_DIR"); dir != "" {
-		for _, dark := range []bool{false, true} {
-			tt.SetDark(dark)
-			tt.Advance(time.Second)
-			tt.Frame()
-			name := "toolbar-light.png"
-			if dark {
-				name = "toolbar-dark.png"
-			}
-			savePNGFile(t, filepath.Join(dir, name), tt.Image())
-		}
-		tt.SetDark(false)
-	}
+	walkThemes(t, tt, "toolbar")
 	// Click 放大 to activate loupe tool and open the style sub-toolbar.
 	if err := tt.Click("放大"); err != nil {
 		t.Fatalf("click 放大: %v", err)
@@ -204,7 +192,7 @@ func TestAgentReadySettingsAllTabs(t *testing.T) {
 	// Tab 0: 外观与主题
 	tab0Opts := uitest.AuditOptions{
 		RequiredInteractive: []string{
-			"关闭设置", "外观与主题", "全局快捷键", "通用与更新",
+			"外观与主题", "全局快捷键", "通用与更新",
 			"跟随系统", "浅色", "深色", "清透", "标准", "浓磨砂",
 			"自动", "海湾蓝", "恢复默认", "完成",
 		},
@@ -230,7 +218,7 @@ func TestAgentReadySettingsAllTabs(t *testing.T) {
 	tt.Frame()
 	tab1Opts := uitest.AuditOptions{
 		RequiredInteractive: []string{
-			"关闭设置", "重置区域截图快捷键", "录制区域截图", "录制截图识图 (OCR)", "录制屏幕取色器", "恢复默认", "完成",
+			"重置区域截图快捷键", "录制区域截图", "录制截图识图 (OCR)", "录制屏幕取色器", "恢复默认", "完成",
 		},
 		RequireFocusable: true,
 	}
@@ -240,7 +228,7 @@ func TestAgentReadySettingsAllTabs(t *testing.T) {
 	sw.recordingID = "snip"
 	tt.Frame()
 	recOpts := uitest.AuditOptions{
-		RequiredInteractive: []string{"关闭设置", "录制区域截图快捷键", "完成"},
+		RequiredInteractive: []string{"录制区域截图快捷键", "完成"},
 		RequireFocusable:    true,
 	}
 	uitest.AssertAgentReady(t, tt, recOpts)
@@ -251,7 +239,6 @@ func TestAgentReadySettingsAllTabs(t *testing.T) {
 	tt.Frame()
 	tab2Opts := uitest.AuditOptions{
 		RequiredInteractive: []string{
-			"关闭设置",
 			"按 ⌘S 免弹窗一键快存到默认文件夹（⇧⌘S 另存为）",
 			"保存 PNG 文件时自动同时复制图像到剪贴板",
 			"登录 macOS 时自动启动 SnipGo",
@@ -292,6 +279,7 @@ func TestGeneralSettingsFirstScreen(t *testing.T) {
 	a := &app{cfg: cfg, picturesDir: dir, userDataDir: dir}
 	openGeneral := func(height int) *ui.Tester {
 		sw := &settingsWindow{draft: cfg}
+		sw.draft.QuickSaveDir = "/Pictures/SnipGo"
 		tt := ui.NewTester(func(c *ui.Context) { a.paintSettingsView(c, sw) }, 500, height)
 		tt.Frame()
 		if err := tt.Click("通用与更新"); err != nil {
@@ -301,19 +289,15 @@ func TestGeneralSettingsFirstScreen(t *testing.T) {
 		tt.Frame()
 		return tt
 	}
-	if settingsWinW != 500 || settingsWinH != 488 {
-		t.Fatal("default settings window size changed")
+
+	viewport, full := openGeneral(settingsWinH), openGeneral(900)
+	if err := uitest.CheckFirstScreen(viewport, full, ui.Rect{W: 500, H: settingsWinH}, ui.RoleRadio, "3 秒", "5 秒", "10 秒", "HEX", "RGB", "OKLCH", "Tailwind"); err != nil {
+		t.Fatal(err)
 	}
-	viewport, full := openGeneral(488), openGeneral(900)
-	for _, label := range []string{"3 秒", "5 秒", "10 秒", "HEX", "RGB", "OKLCH", "Tailwind"} {
-		got, ok := viewport.AccessByRole(ui.RoleRadio, label)
-		want, found := full.AccessByRole(ui.RoleRadio, label)
-		if !ok || !found || got.Disabled || !got.Focusable || got.Offscreen || got.Bounds.W <= 0 || got.Bounds.H <= 0 || got.Bounds != want.Bounds {
-			t.Errorf("%s visible=%+v full=%+v", label, got.Bounds, want.Bounds)
-		} else {
-			t.Logf("%s full target %+v", label, got.Bounds)
-		}
+	if err := uitest.CheckFirstScreen(viewport, full, ui.Rect{W: settingsWinW, H: settingsWinH}, ui.RoleButton, "检查更新"); err != nil {
+		t.Fatal(err)
 	}
+	walkThemes(t, viewport, "settings")
 	if dir := os.Getenv("SNIPGO_PREVIEW_DIR"); dir != "" {
 		savePNGFile(t, filepath.Join(dir, "settings-general-first-screen.png"), viewport.Image())
 	}
@@ -342,11 +326,12 @@ func TestAgentReadyTemplateStudio(t *testing.T) {
 	tt := ui.NewTester(func(c *ui.Context) {
 		a.paintTemplateView(c, tw)
 	}, templateWinW, templateWinH)
+	walkThemes(t, tt, "template")
 
 	opts := uitest.AuditOptions{
 		RequiredLabels: []string{"拖出PNG"},
 		RequiredInteractive: []string{
-			"关闭模板工作台", "光影画布", "原生窗口", "终端展台", "刊物卡片", "发布分栏", "评审工单",
+			"光影画布", "原生窗口", "终端展台", "刊物卡片", "发布分栏", "评审工单",
 			"卡片标题", "卡片配文", "显示日期水印",
 			"紧凑", "标准", "宽幅",
 			"保存 PNG", "贴图", "复制成图",
@@ -378,8 +363,8 @@ func TestAgentReadyHistoryPanel(t *testing.T) {
 			a.paintHistoryView(c, hw)
 		}, historyWinW, historyWinH)
 		opts := uitest.AuditOptions{
-			RequiredInteractive: []string{"关闭历史"},
-			RequireFocusable:    true,
+			RequiredLabels:   []string{"最近截图历史（0）"},
+			RequireFocusable: true,
 		}
 		uitest.AssertAgentReady(t, tt, opts)
 		uitest.AssertThemeParity(t, tt, opts)
@@ -397,9 +382,10 @@ func TestAgentReadyHistoryPanel(t *testing.T) {
 		tt := ui.NewTester(func(c *ui.Context) {
 			a.paintHistoryView(c, hw)
 		}, historyWinW, historyWinH)
+		walkThemes(t, tt, "history")
 		opts := uitest.AuditOptions{
 			RequiredInteractive: []string{
-				"关闭历史", "清空全部",
+				"清空全部",
 				"历史截图 1", "复制历史 1", "贴图历史 1", "保存历史 1", "套模板历史 1", "识图历史 1", "删除历史 1",
 				"历史截图 2", "复制历史 2", "贴图历史 2", "保存历史 2", "套模板历史 2", "识图历史 2", "删除历史 2",
 			},
@@ -442,7 +428,7 @@ func TestAgentReadyOCRPanel(t *testing.T) {
 
 		opts := uitest.AuditOptions{
 			RequiredInteractive: []string{
-				"关闭识图", "纯文本", "Markdown", "表格 TSV", "表格", "源码",
+				"纯文本", "Markdown", "表格 TSV", "表格", "源码",
 				"打开链接 1", "复制链接 1", "打开链接 2", "复制链接 2",
 				"单元格 1-1：项目", "单元格 2-2：通过", "单元格 3-2：通过",
 				"重新识图", "贴为便签", "复制 Markdown",
@@ -466,7 +452,7 @@ func TestAgentReadyOCRPanel(t *testing.T) {
 			a.paintOCRView(c, ow)
 		}, ocrWinW, ocrWinH)
 		opts := uitest.AuditOptions{
-			RequiredInteractive: []string{"关闭识图", "识图文本", "重新识图", "贴为便签", "复制全文"},
+			RequiredInteractive: []string{"识图文本", "重新识图", "贴为便签", "复制全文"},
 			RequireFocusable:    true,
 		}
 		uitest.AssertAgentReady(t, tt, opts)
@@ -474,7 +460,7 @@ func TestAgentReadyOCRPanel(t *testing.T) {
 		ow.loading = true
 		tt.Frame()
 		uitest.AssertAgentReady(t, tt, uitest.AuditOptions{
-			RequiredInteractive: []string{"关闭识图", "重新识图"},
+			RequiredInteractive: []string{"重新识图"},
 			RequireFocusable:    true,
 		})
 	})
@@ -644,7 +630,7 @@ func TestAgentReadyScrollUpdateCountdown(t *testing.T) {
 		}, updateWinW, updateWinH)
 
 		availOpts := uitest.AuditOptions{
-			RequiredInteractive: []string{"关闭更新窗口", "跳过", "稍后", "发布页", "立即更新"},
+			RequiredInteractive: []string{"跳过", "稍后", "发布页", "立即更新"},
 			RequireFocusable:    true,
 		}
 		uitest.AssertAgentReady(t, tt, availOpts)
@@ -654,14 +640,14 @@ func TestAgentReadyScrollUpdateCountdown(t *testing.T) {
 		u.stagedVersion = "0.1.9"
 		tt.Frame()
 		uitest.AssertAgentReady(t, tt, uitest.AuditOptions{
-			RequiredInteractive: []string{"关闭更新窗口", "下次启动生效", "立即重启应用"},
+			RequiredInteractive: []string{"下次启动生效", "立即重启应用"},
 			RequireFocusable:    true,
 		})
 
 		u.state = updUpToDate
 		tt.Frame()
 		uitest.AssertAgentReady(t, tt, uitest.AuditOptions{
-			RequiredInteractive: []string{"关闭更新窗口", "GitHub 发布页", "好"},
+			RequiredInteractive: []string{"GitHub 发布页", "好"},
 			RequireFocusable:    true,
 		})
 
@@ -669,7 +655,7 @@ func TestAgentReadyScrollUpdateCountdown(t *testing.T) {
 		u.errMsg = "网络超时"
 		tt.Frame()
 		uitest.AssertAgentReady(t, tt, uitest.AuditOptions{
-			RequiredInteractive: []string{"关闭更新窗口", "手动下载", "重新检查"},
+			RequiredInteractive: []string{"手动下载", "重新检查"},
 			RequireFocusable:    true,
 		})
 	})
@@ -712,5 +698,47 @@ func TestAppAndBundleLocaleUseSimplifiedChinese(t *testing.T) {
 	}
 	if cfg.MacOS.InfoPlist.Region != "zh-Hans" || !slices.Contains(cfg.MacOS.InfoPlist.Localizations, "zh-Hans") {
 		t.Fatalf("mygo.json macos.infoPlist localization = (%q, %v), want zh-Hans", cfg.MacOS.InfoPlist.Region, cfg.MacOS.InfoPlist.Localizations)
+	}
+}
+
+func walkThemes(t *testing.T, tt *ui.Tester, stem string) {
+	t.Helper()
+	dir := os.Getenv("SNIPGO_PREVIEW_DIR")
+	if dir == "" {
+		return
+	}
+	if stem != "toolbar" {
+		tt.SetTitleBar(ui.TitleBar{Height: 46, Left: 76, Bottom: 30})
+	}
+	if err := uitest.SaveThemeSnapshots(tt, dir, stem, false); err != nil {
+		t.Fatal(err)
+	}
+	tt.SetPreferences(ui.Preferences{ReduceTransparency: true, TextScale: 1})
+	tt.SetDark(false)
+	tt.Advance(time.Second)
+	tt.Frame()
+	savePNGFile(t, filepath.Join(dir, stem+"-reduced.png"), tt.Image())
+	tt.SetPreferences(ui.Preferences{TextScale: 1})
+}
+
+func TestPanelDisplayPreferences(t *testing.T) {
+	var got palette
+	var font float32
+	enter := panelEnterState{enabled: true}
+	tt := ui.NewTesterWith(func(c *ui.Context) {
+		got = uiPalette(c)
+		font = textSize(c, 12)
+		liquidPanelEnter(c, contentPanel(c, nil), &enter).Children(func() {
+			paintPanelHeader(c, nil, "Native header", nil)
+		})
+	}, 500, 200, ui.TesterOptions{Preferences: ui.Preferences{ReduceTransparency: true, HighContrast: true, ReduceMotion: true, TextScale: 1.5}})
+	tt.SetTitleBar(ui.TitleBar{Height: 46, Left: 76})
+	tt.Frame()
+	title, ok := tt.Access("Native header")
+	if !ok || title.Bounds.X < 76 {
+		t.Fatalf("title under traffic lights: %+v", title)
+	}
+	if got.CardBg.A != 255 || got.TextMuted != got.Text || font != 18 || enter.started {
+		t.Fatalf("display preferences: card alpha %d, font %v, animated %v", got.CardBg.A, font, enter.started)
 	}
 }

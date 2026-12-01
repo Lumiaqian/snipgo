@@ -481,21 +481,19 @@ func (a *app) openUpdateWindow() {
 	u.enter = panelEnterState{enabled: true}
 	pos := a.placeCenteredPanel(updateWinW, updateWinH)
 	u.win = mygo.NewWindow(mygo.WindowOptions{
-		Title:           "SnipGo 软件更新",
-		Width:           updateWinW,
-		Height:          updateWinH,
-		X:               pos.X,
-		Y:               pos.Y,
-		Frameless:       true,
-		Transparent:     true,
-		Vibrancy:        vibrancyForGlassLevel(a.cfg.GlassLevel),
-		CornerRadius:    panelCornerRadius,
-		Panel:           false,
-		AlwaysOnTop:     true,
-		DisableMinimize: true,
-		DisableMaximize: true,
-		MinWidth:        440,
-		MinHeight:       360,
+		Title:                "SnipGo 软件更新",
+		Width:                updateWinW,
+		Height:               updateWinH,
+		X:                    pos.X,
+		Y:                    pos.Y,
+		TitleBarStyle:        mygo.TitleBarHiddenInset,
+		TrafficLightPosition: &mygo.Point{X: 16, Y: 16},
+
+		Panel:       false,
+		AlwaysOnTop: true,
+
+		MinWidth:  440,
+		MinHeight: 360,
 		Content: ui.View(func(c *ui.Context) {
 			a.paintUpdateView(c, u)
 		}),
@@ -505,7 +503,7 @@ func (a *app) openUpdateWindow() {
 			u.win = nil
 		}
 	})
-	applyWindowTheme(u.win, themeStateFromConfig(a.cfg))
+	applyContentTheme(u.win, themeStateFromConfig(a.cfg))
 	if mygo.App.IsReady() {
 		mygo.App.Focus()
 	}
@@ -529,15 +527,11 @@ func (a *app) paintUpdateView(c *ui.Context, u *updateManager) {
 		}
 
 		p := uiPalette(c)
-		card := liquidPanelEnter(liquidGlassPanel(c, ui.Column(c)), &u.enter)
+		card := liquidPanelEnter(c, contentPanel(c, u.win), &u.enter)
 
 		card.Children(func() {
 			// 1. 顶部无框拖拽标题栏（状态徽标右对齐）
-			paintPanelHeader(c, iconUpdate, "SnipGo 软件更新", "关闭更新窗口", "关闭 (⌘W / Esc)", func() {
-				if u.win != nil {
-					a.closeUpdateWindow()
-				}
-			}, func() {
+			paintPanelHeader(c, iconUpdate, "SnipGo 软件更新", func() {
 				switch u.state {
 				case updReady:
 					statusBadgePill(c, "✓ 更新就绪", true)
@@ -588,8 +582,8 @@ func (a *app) paintUpdateHero(c *ui.Context, p palette, u *updateManager) {
 		}
 
 		ui.Column(c).Grow(1).Gap(3).Children(func() {
-			ui.Text(c, headline).FontSize(15).FontWeight(600).NoWrap().MaxLines(1).Ellipsis("…").TextColor(p.Text)
-			ui.Text(c, sub).FontSize(12).FontFeatures("tnum").MaxLines(2).TextColor(p.TextSecondary)
+			ui.Text(c, headline).FontSize(textSize(c, 15)).FontWeight(600).NoWrap().MaxLines(1).Ellipsis("…").TextColor(p.Text)
+			ui.Text(c, sub).FontSize(textSize(c, 12)).FontFeatures("tnum").MaxLines(2).TextColor(p.TextSecondary)
 		})
 	})
 }
@@ -641,7 +635,7 @@ func (a *app) paintUpdateBody(c *ui.Context, p palette, u *updateManager) {
 			sc := ui.Scroll(c).Fill().Padding(12, 14).ScrollbarInsets(8, 0, 8)
 			sc.Children(func() {
 				ui.Column(c).Gap(6).Children(func() {
-					ui.Text(c, "更新日志").FontSize(11).FontWeight(600).TextColor(p.TextMuted)
+					ui.Text(c, "更新日志").FontSize(textSize(c, 11)).FontWeight(600).TextColor(p.TextMuted)
 					for i, ln := range parseReleaseNoteLines(notesText) {
 						cKey := c.Key(9000 + i)
 						switch ln.kind {
@@ -650,7 +644,7 @@ func (a *app) paintUpdateBody(c *ui.Context, p palette, u *updateManager) {
 						case noteBullet:
 							ui.Row(cKey).Gap(6).AlignItems(ui.Start).Children(func() {
 								ui.Box(c).Size(5, 5).Radius(2.5).Margin(6, 0, 0, 0).Shrink(0).Background(p.Accent)
-								ui.Text(c, ln.text).FontSize(12).LineHeight(1.45).Grow(1).TextColor(p.Text)
+								ui.Text(c, ln.text).FontSize(textSize(c, 12)).LineHeight(1.45).Grow(1).TextColor(p.Text)
 							})
 						default:
 							ui.Text(cKey, ln.text).FontSize(12).LineHeight(1.45).TextColor(p.TextSecondary)
@@ -697,10 +691,10 @@ func (a *app) paintUpdateBody(c *ui.Context, p palette, u *updateManager) {
 			}
 
 			ui.Row(c).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, stageLabel).FontSize(12.5).FontWeight(500).FontFeatures("tnum").TextColor(p.Text)
+				ui.Text(c, stageLabel).FontSize(textSize(c, 12.5)).FontWeight(500).FontFeatures("tnum").TextColor(p.Text)
 				ui.Spacer(c)
 				if rightLabel != "" {
-					ui.Text(c, rightLabel).FontSize(12.5).FontWeight(600).FontFeatures("tnum").TextColor(p.ActiveText).
+					ui.Text(c, rightLabel).FontSize(textSize(c, 12.5)).FontWeight(600).FontFeatures("tnum").TextColor(p.ActiveText).
 						ContentTransition(ui.ContentTransition{Numeric: true})
 				}
 			})
@@ -734,7 +728,7 @@ func (a *app) paintUpdateBody(c *ui.Context, p palette, u *updateManager) {
 				Background(p.BadgeSuccessBg).Border(1, p.BadgeSuccessBd).
 				Children(func() {
 					ui.Icon(c, iconCheck).FontSize(13.5).TextColor(p.BadgeSuccessFg)
-					ui.Text(c, "Ed25519 签名与安装包校验已通过").FontSize(12).FontWeight(600).TextColor(p.BadgeSuccessFg)
+					ui.Text(c, "Ed25519 签名与安装包校验已通过").FontSize(textSize(c, 12)).FontWeight(600).TextColor(p.BadgeSuccessFg)
 				})
 			ui.Text(c, "新版 SnipGo 已准备就绪，点击下方「立即重启应用」即可完成替换并重新打开。").
 				FontSize(12.5).LineHeight(1.5).TextColor(p.Text)
@@ -772,13 +766,13 @@ func (a *app) paintUpdateBody(c *ui.Context, p palette, u *updateManager) {
 						ui.Icon(c, ic).FontSize(20).TextColor(col)
 					})
 			}
-			ui.Text(c, headline).FontSize(13).FontWeight(600).TextColor(p.Text)
+			ui.Text(c, headline).FontSize(textSize(c, 13)).FontWeight(600).TextColor(p.Text)
 			if sub != "" {
 				subCol := p.TextMuted
 				if u.state == updError {
 					subCol = ui.RGB(235, 68, 60)
 				}
-				ui.Text(c, sub).FontSize(11.5).LineHeight(1.45).TextColor(subCol)
+				ui.Text(c, sub).FontSize(textSize(c, 11.5)).LineHeight(1.45).TextColor(subCol)
 			}
 			if !u.lastChecked.IsZero() {
 				ui.Text(c, "上次检查时间："+u.lastChecked.Format("15:04:05")).
@@ -828,7 +822,7 @@ func (a *app) paintUpdateFooter(c *ui.Context, p palette, u *updateManager) {
 			}
 
 		case updDownloading, updVerifying, updExtracting:
-			ui.Text(c, "更新包通过 Ed25519 验签完成后才会生效").FontSize(11).TextColor(p.TextMuted)
+			ui.Text(c, "更新包通过 Ed25519 验签完成后才会生效").FontSize(textSize(c, 11)).TextColor(p.TextMuted)
 			ui.Spacer(c)
 			if u.state == updDownloading {
 				if actionPillBtn(c, iconClose, "取消下载", "中止本次下载", false, true) {
@@ -864,7 +858,7 @@ func (a *app) paintUpdateFooter(c *ui.Context, p palette, u *updateManager) {
 			}
 
 		default: // updChecking / updIdle
-			ui.Text(c, "正在连接 GitHub Releases…").FontSize(11).TextColor(p.TextMuted)
+			ui.Text(c, "正在连接 GitHub Releases…").FontSize(textSize(c, 11)).TextColor(p.TextMuted)
 			ui.Spacer(c)
 			if miniPillBtn(c, nil, "取消", false) {
 				a.cancelUpdateOp()

@@ -120,21 +120,19 @@ func (a *app) openTemplateWindow(img *image.NRGBA, anchor image.Rectangle) {
 
 	pos := a.placeCenteredPanel(templateWinW, templateWinH)
 	tw.win = mygo.NewWindow(mygo.WindowOptions{
-		Title:           "SnipGo 套模板",
-		Width:           templateWinW,
-		Height:          templateWinH,
-		X:               pos.X,
-		Y:               pos.Y,
-		Frameless:       true,
-		Transparent:     true,
-		Vibrancy:        vibrancyForGlassLevel(a.cfg.GlassLevel),
-		CornerRadius:    panelCornerRadius,
-		Panel:           false,
-		AlwaysOnTop:     true,
-		DisableMinimize: true,
-		DisableMaximize: true,
-		MinWidth:        800,
-		MinHeight:       540,
+		Title:                "SnipGo 套模板",
+		Width:                templateWinW,
+		Height:               templateWinH,
+		X:                    pos.X,
+		Y:                    pos.Y,
+		TitleBarStyle:        mygo.TitleBarHiddenInset,
+		TrafficLightPosition: &mygo.Point{X: 16, Y: 16},
+
+		Panel:       false,
+		AlwaysOnTop: true,
+
+		MinWidth:  800,
+		MinHeight: 540,
 		Content: ui.View(func(c *ui.Context) {
 			a.paintTemplateView(c, tw)
 		}),
@@ -144,7 +142,7 @@ func (a *app) openTemplateWindow(img *image.NRGBA, anchor image.Rectangle) {
 			a.tplWin = nil
 		}
 	})
-	applyWindowTheme(tw.win, themeStateFromConfig(a.cfg))
+	applyContentTheme(tw.win, themeStateFromConfig(a.cfg))
 	if mygo.App.IsReady() {
 		mygo.App.Focus()
 	}
@@ -324,15 +322,11 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 		}
 
 		p := uiPalette(c)
-		root := liquidPanelEnter(liquidGlassPanel(c, ui.Column(c)), &tw.enter)
+		root := liquidPanelEnter(c, contentPanel(c, tw.win), &tw.enter)
 
 		root.Children(func() {
 			// 1. 顶部无框拖拽标题栏（右侧轻量状态徽标）
-			paintPanelHeader(c, iconTemplate, "SnipGo 套模板", "关闭模板工作台", "关闭 (⌘W / Esc)", func() {
-				if tw.win != nil {
-					a.closeTemplateWindow()
-				}
-			}, func() {
+			paintPanelHeader(c, iconTemplate, "SnipGo 套模板", func() {
 				badge := tw.badge.Text(tw.statusBadge)
 				if tw.exporting {
 					badge = "正在导出…"
@@ -350,7 +344,7 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 				stage := ui.Box(c).
 					Grow(1).
 					FillHeight().
-					Radius(cardCornerRadius).
+					Radius(concentricRadius(windowRadius(tw.win), 16, 6)).
 					Clip().
 					Background(p.StageBg).
 					Border(1, p.CardBorder).
@@ -395,7 +389,7 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 						13,
 						false,
 					).Children(func() {
-						ui.Text(c, estInfo).FontSize(11).FontWeight(500).FontFeatures("tnum").NoWrap().TextColor(p.Text)
+						ui.Text(c, estInfo).FontSize(textSize(c, 11)).FontWeight(500).FontFeatures("tnum").NoWrap().TextColor(p.Text)
 					})
 				})
 
@@ -436,7 +430,7 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 								themeRow.Children(func() {
 									sectionTitle(c, "纸色风格")
 									ui.Spacer(c)
-									ui.Text(c, themes[curIdx].Name).FontSize(11).FontWeight(500).TextColor(p.ActiveText)
+									ui.Text(c, themes[curIdx].Name).FontSize(textSize(c, 11)).FontWeight(500).TextColor(p.ActiveText)
 								})
 								themeGroup := behaviors.RadioGroup(c.Key("tpl-theme-group"), behaviors.RadioGroupOptions{
 									Label: "纸色风格",
@@ -462,7 +456,7 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 										} else if active || btn.Hovered() {
 											targetScale = 1.07
 										}
-										if sc := btn.AnimateTo("tpl-sw-sc", targetScale, springPop); sc != 1.0 {
+										if sc := btn.AnimateTo("tpl-sw-sc", targetScale, springPop); sc != 1.0 && !c.Preferences().ReduceMotion {
 											btn.Scale(sc, sc)
 										}
 										bdTarget := p.SubtleBorder
@@ -491,7 +485,7 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 							txtCard := liquidCard(c, ui.Column(c).Padding(8, 11).Gap(5))
 							txtCard.Children(func() {
 								ui.Column(c).Gap(2).Children(func() {
-									ui.Text(c, "标题").FontSize(10.5).FontWeight(500).TextColor(p.TextMuted)
+									ui.Text(c, "标题").FontSize(textSize(c, 10.5)).FontWeight(500).TextColor(p.TextMuted)
 									baseTextInput(c.Key("tpl-title"), &tw.opts.Title).
 										Label("卡片标题").
 										Height(27).
@@ -501,7 +495,7 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 								})
 
 								ui.Column(c).Gap(2).Children(func() {
-									ui.Text(c, "配文").FontSize(10.5).FontWeight(500).TextColor(p.TextMuted)
+									ui.Text(c, "配文").FontSize(textSize(c, 10.5)).FontWeight(500).TextColor(p.TextMuted)
 									baseTextInput(c.Key("tpl-caption"), &tw.opts.Caption).
 										Label("卡片配文").
 										Height(27).
@@ -535,7 +529,7 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 								}
 								padVals := []beautify.TemplatePadding{beautify.PadCompact, beautify.PadNormal, beautify.PadWide}
 								ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {
-									ui.Text(c, "边距").FontSize(12).TextColor(p.TextSecondary)
+									ui.Text(c, "边距").FontSize(textSize(c, 12)).TextColor(p.TextSecondary)
 									ui.Spacer(c)
 									if picked := liquidSegmented(c, "tpl-pad", padSel, []string{"紧凑", "标准", "宽幅"}); picked >= 0 {
 										tw.opts.Padding = padVals[picked]
@@ -565,7 +559,7 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 				})
 				dragChip.Children(func() {
 					ui.Icon(c, iconDragFile).FontSize(13.5).TextColor(p.Accent)
-					ui.Text(c, "拖出 PNG").FontSize(11.5).FontWeight(500).NoWrap().TextColor(p.Text)
+					ui.Text(c, "拖出 PNG").FontSize(textSize(c, 11.5)).FontWeight(500).NoWrap().TextColor(p.Text)
 				})
 
 				ui.Spacer(c)
@@ -601,7 +595,7 @@ func (a *app) paintTemplateChoiceCard(c *ui.Context, group behaviors.RadioGroupP
 	if btn.Pressed() {
 		targetScale = 0.965
 	}
-	if sc := btn.AnimateTo("tpl-card-sc", targetScale, springPop); sc != 1.0 {
+	if sc := btn.AnimateTo("tpl-card-sc", targetScale, springPop); sc != 1.0 && !c.Preferences().ReduceMotion {
 		btn.Scale(sc, sc)
 	}
 	if !active {
@@ -637,7 +631,7 @@ func (a *app) paintTemplateChoiceCard(c *ui.Context, group behaviors.RadioGroupP
 		}
 		ui.Row(c).FillWidth().Padding(0, 9).Gap(6).AlignItems(ui.Center).ZIndex(1).Children(func() {
 			ui.Icon(c, ic).FontSize(14).Shrink(0).TextColor(icCol)
-			ui.Text(c, meta.Name).FontSize(11.5).FontWeight(600).NoWrap().MaxLines(1).Ellipsis("…").Grow(1).TextColor(titleCol)
+			ui.Text(c, meta.Name).FontSize(textSize(c, 11.5)).FontWeight(600).NoWrap().MaxLines(1).Ellipsis("…").Grow(1).TextColor(titleCol)
 		})
 	})
 	if btn.Clicked() {

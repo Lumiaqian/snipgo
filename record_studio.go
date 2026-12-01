@@ -61,12 +61,12 @@ func (a *app) openRecordStudio(r *regionRecording) {
 			(bounds.Dx()-780)/2),
 		Y: bounds.Min.Y + max(0,
 			(bounds.Dy()-580)/2),
-		Frameless:    true,
-		Transparent:  true,
-		AlwaysOnTop:  true,
-		Vibrancy:     vibrancyForGlassLevel(a.cfg.GlassLevel),
-		CornerRadius: panelCornerRadius,
-		Content:      ui.View(func(c *ui.Context) { a.paintRecordStudio(c, s) }),
+		TitleBarStyle:        mygo.TitleBarHiddenInset,
+		TrafficLightPosition: &mygo.Point{X: 16, Y: 16},
+
+		AlwaysOnTop: true,
+
+		Content: ui.View(func(c *ui.Context) { a.paintRecordStudio(c, s) }),
 	})
 	a.recStudio = s
 	s.win.OnClosed(func() {
@@ -89,7 +89,7 @@ func (a *app) openRecordStudio(r *regionRecording) {
 		dir := filepath.Dir(s.source)
 		time.AfterFunc(24*time.Hour, func() { os.RemoveAll(dir) })
 	})
-	applyWindowTheme(s.win, themeStateFromConfig(a.cfg))
+	applyContentTheme(s.win, themeStateFromConfig(a.cfg))
 	s.win.Focus()
 }
 
@@ -144,7 +144,7 @@ func (a *app) paintRecordStudio(c *ui.Context, s *recordStudio) {
 		if s.format == 1 {
 			ext = "GIF"
 		}
-		liquidPanelEnter(liquidGlassPanel(c, ui.Column(c)), &s.enter).Padding(16).Gap(8).Children(func() {
+		liquidPanelEnter(c, contentPanel(c, s.win), &s.enter).Padding(16).Gap(8).Children(func() {
 			s.paintHeader(c, ext)
 			s.paintStage(c)
 			s.paintTrim(c)
@@ -160,7 +160,7 @@ func (a *app) paintRecordStudio(c *ui.Context, s *recordStudio) {
 func (s *recordStudio) paintHeader(c *ui.Context, ext string) {
 	p := uiPalette(c)
 	busy := s.cancel != nil
-	paintPanelHeader(c, iconRecord, "SnipGo 录屏", "关闭录屏预览", "关闭 (Esc)", func() { s.win.Close() }, func() {
+	paintPanelHeader(c, iconRecord, "SnipGo 录屏", func() {
 		label := s.status
 		if busy {
 			label = fmt.Sprintf("正在生成 %s · %d%%", ext, s.progress)
@@ -179,7 +179,7 @@ func (s *recordStudio) paintHeader(c *ui.Context, ext string) {
 		if feedback := s.badge.Text(""); feedback != "" && !busy {
 			statusBadgePill(c, feedback, true)
 		} else if s.status != "" && !busy {
-			ui.Row(c).Radius(12).Padding(4, 10).Background(ui.RGBA(240, 155, 50, .16)).Children(func() { ui.Text(c, label).FontSize(11.5).MaxLines(1).Ellipsis("…").TextColor(p.Text) })
+			ui.Row(c).Radius(12).Padding(4, 10).Background(ui.RGBA(240, 155, 50, .16)).Children(func() { ui.Text(c, label).FontSize(textSize(c, 11.5)).MaxLines(1).Ellipsis("…").TextColor(p.Text) })
 		} else {
 			statusBadgePill(c, label, !busy && s.output != "")
 		}
@@ -188,7 +188,7 @@ func (s *recordStudio) paintHeader(c *ui.Context, ext string) {
 
 func (s *recordStudio) paintStage(c *ui.Context) {
 	p := uiPalette(c)
-	ui.Box(c).FillWidth().Grow(1).Radius(cardCornerRadius).Border(1, p.CardBorder).Background(p.StageBg).Padding(12).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+	ui.Box(c).FillWidth().Grow(1).Radius(concentricRadius(windowRadius(s.win), 16, 6)).Border(1, p.CardBorder).Background(p.StageBg).Padding(12).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
 		if s.player != nil {
 			ui.Video(c, s.player).Fit(ui.Contain).Fill()
 			if s.player.Ready() {
@@ -201,7 +201,7 @@ func (s *recordStudio) paintStage(c *ui.Context) {
 					s.player.Seek(time.Duration(s.start * float64(time.Second)))
 				}
 				ui.Row(c).Absolute().Right(16).Bottom(16).Padding(3, 7).Radius(9).Background(ui.RGBA(0, 0, 0, .6)).IgnoreInput(true).Children(func() {
-					ui.Text(c, fmt.Sprintf("%.1f / %.1fs", s.player.Position().Seconds(), s.duration)).FontFeatures("tnum").FontSize(11).TextColor(ui.RGB(255, 255, 255))
+					ui.Text(c, fmt.Sprintf("%.1f / %.1fs", s.player.Position().Seconds(), s.duration)).FontFeatures("tnum").FontSize(textSize(c, 11)).TextColor(ui.RGB(255, 255, 255))
 				})
 			}
 			c.After(100 * time.Millisecond)
@@ -211,7 +211,7 @@ func (s *recordStudio) paintStage(c *ui.Context) {
 			if s.player == nil && s.status != "" {
 				label = "预览不可用"
 			}
-			ui.Box(c).Absolute().Fill().AlignItems(ui.Center).Justify(ui.Center).IgnoreInput(true).Children(func() { ui.Text(c, label).FontSize(12).TextColor(p.TextMuted) })
+			ui.Box(c).Absolute().Fill().AlignItems(ui.Center).Justify(ui.Center).IgnoreInput(true).Children(func() { ui.Text(c, label).FontSize(textSize(c, 12)).TextColor(p.TextMuted) })
 		}
 	})
 }
@@ -258,7 +258,7 @@ func (s *recordStudio) paintTrim(c *ui.Context) {
 				s.player.Play()
 			}
 		}
-		ui.Text(c, fmt.Sprintf("%.1f–%.1fs", s.start, s.end)).FontFeatures("tnum").FontSize(12).NoWrap()
+		ui.Text(c, fmt.Sprintf("%.1f–%.1fs", s.start, s.end)).FontFeatures("tnum").FontSize(textSize(c, 12)).NoWrap()
 		statusBadgePill(c, fmt.Sprintf("%.1fs", s.end-s.start), false)
 		if (s.start != 0 || s.end != s.duration) && miniPillBtn(c, nil, "重置", false) && !busy {
 			s.start = 0
@@ -272,7 +272,7 @@ func (s *recordStudio) paintConfig(c *ui.Context) {
 	p := uiPalette(c)
 	busy := s.cancel != nil
 	recordEditCard(c, ui.Row(c).AlignItems(ui.Center).Padding(8, 12).Gap(8), busy).Children(func() {
-		label := func(v string) { ui.Text(c, v).FontSize(11.5).TextColor(p.TextMuted).NoWrap() }
+		label := func(v string) { ui.Text(c, v).FontSize(textSize(c, 11.5)).TextColor(p.TextMuted).NoWrap() }
 		label("格式")
 		width, rate, size, mute := s.width, s.rate, s.size, s.mute
 		format := recordingSegment(c, "录屏格式", s.format, []string{"MP4", "GIF"})
@@ -318,7 +318,7 @@ func (a *app) paintRecordFooter(c *ui.Context, s *recordStudio, ext string) {
 		}
 		drag.Children(func() {
 			ui.Icon(c, iconDragFile).FontSize(14).TextColor(p.Accent)
-			ui.Text(c, label).FontSize(12).NoWrap()
+			ui.Text(c, label).FontSize(textSize(c, 12)).NoWrap()
 		})
 		ui.Spacer(c)
 		if busy {
