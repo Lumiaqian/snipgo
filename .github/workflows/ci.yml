@@ -79,6 +79,11 @@ jobs:
           VERSION="$(jq -r '.version' mygo.json)"
           go tool mygo build -platform "darwin/arm64,darwin/amd64,darwin/universal"
 
+          for app in build/darwin-*/*.app; do
+            test -s "$app/Contents/Resources/Assets.car"
+            test -s "$app/Contents/Resources/AppIcon.icns"
+          done
+
           mkdir -p dist
           cp "build/darwin-arm64/snipgo-${VERSION}-arm64.dmg" "dist/SnipGo-${VERSION}-AppleSilicon-arm64.dmg"
           cp "build/darwin-amd64/snipgo-${VERSION}-amd64.dmg" "dist/SnipGo-${VERSION}-Intel-amd64.dmg"

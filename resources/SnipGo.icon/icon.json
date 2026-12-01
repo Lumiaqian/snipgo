@@ -1,0 +1,28 @@
+{
+  "fill": {
+    "solid": "display-p3:0.042,0.085,0.145,1.000"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "Capture.svg",
+          "name": "Capture"
+        }
+      ]
+    },
+    {
+      "layers": [
+        {
+          "image-name": "Selection.svg",
+          "name": "Selection"
+        }
+      ]
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}
