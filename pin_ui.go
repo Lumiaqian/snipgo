@@ -8,6 +8,7 @@ import (
 	"snipgo/internal/pinops"
 
 	"github.com/Lumiaqian/mygo-ui-sdk/behaviors"
+	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
@@ -26,7 +27,7 @@ func (a *app) recognizePin(p *pinWin) {
 }
 
 func (a *app) paintPinHoverBar(c *ui.Context, p *pinWin) {
-	pal := uiPalette(c)
+	pal := tahoe.CurrentPalette(c)
 	tb := behaviors.Toolbar(c.Key("pin-hover-toolbar"), behaviors.ToolbarOptions{
 		Label: "贴图工具栏",
 	})
@@ -60,7 +61,7 @@ func (a *app) paintPinHoverBar(c *ui.Context, p *pinWin) {
 				return tempPNGDragData(p.exportPNG(), "SnipGo-Pin")
 			})
 			if dragBtn.Hovered() {
-				liquidSecondaryChrome(c, dragBtn, true, 12)
+				tahoe.SecondaryChrome(c, dragBtn, true, 12)
 			}
 			dragBtn.Children(func() {
 				ui.Icon(c, iconDragFile).FontSize(13.5).TextColor(pal.Accent)
@@ -109,7 +110,7 @@ func (a *app) paintPinHoverBar(c *ui.Context, p *pinWin) {
 }
 
 func (a *app) paintCollapsedPill(c *ui.Context, p *pinWin) {
-	pal := uiPalette(c)
+	pal := tahoe.CurrentPalette(c)
 	pill := liquidGlassCapsule(
 		c,
 		ui.Row(c).

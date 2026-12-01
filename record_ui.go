@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Lumiaqian/mygo-ui-sdk/behaviors"
+	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
@@ -288,7 +289,7 @@ func paintRecordCountdown(c *ui.Context, cd *recordCountdown) {
 	withAppTheme(c, func() {
 		remaining := max(1, int(math.Ceil(time.Until(cd.deadline).Seconds())))
 		c.After(100 * time.Millisecond)
-		floatingCapsule(c, ui.Row(c).Fill().PaddingX(12).Gap(5).AlignItems(ui.Center), 21, uiPalette(c).ActiveBorder).Children(func() {
+		tahoe.FloatingCapsule(c, ui.Row(c).Fill().PaddingX(12).Gap(5).AlignItems(ui.Center), 21, tahoe.CurrentPalette(c).ActiveBorder).Children(func() {
 			ui.Icon(c, iconRecord).FontSize(15).TextColor(ui.RGB(236, 64, 56))
 			ui.Text(c, fmt.Sprint(remaining)).FontWeight(700).FontFeatures("tnum").ContentTransition(ui.ContentTransition{Numeric: true, Down: true})
 			label := "秒后开始录屏"
@@ -326,7 +327,7 @@ func (a *app) paintRecording(c *ui.Context, r *regionRecording) {
 	withAppTheme(c, func() {
 		c.After(time.Second)
 		bar := behaviors.Toolbar(c.Key("record-controls"), behaviors.ToolbarOptions{Label: "录制控制"})
-		floatingCapsule(c, bar.Root.Fill().PaddingX(12).AlignItems(ui.Center).Justify(ui.SpaceBetween), 22, uiPalette(c).PanelRim).Children(func() {
+		tahoe.FloatingCapsule(c, bar.Root.Fill().PaddingX(12).AlignItems(ui.Center).Justify(ui.SpaceBetween), 22, tahoe.CurrentPalette(c).PanelRim).Children(func() {
 			paused := !r.pausedAt.IsZero()
 			red := ui.RGB(207, 50, 44)
 			dot := ui.RGB(255, 69, 58)
@@ -342,20 +343,20 @@ func (a *app) paintRecording(c *ui.Context, r *regionRecording) {
 				ui.Box(c).Size(7, 7).Radius(4).Background(dot).Opacity(alpha)
 				ui.Text(c, r.clock()).FontSize(13).FontWeight(600).FontFeatures("tnum").NoWrap()
 			})
-			toolbarDivider(c)
+			tahoe.ToolbarDivider(c)
 			pauseIcon := iconPause
 			if paused {
 				pauseIcon = iconPlay
 			}
-			pause := toolIconControl(c, pauseIcon, r.pauseLabel(), r.pauseLabel()+"录制（聚焦时 Space）", paused, r.busy, ui.Transparent)
+			pause := tahoe.IconToolControl(c, pauseIcon, r.pauseLabel(), r.pauseLabel()+"录制（聚焦时 Space）", paused, r.busy, ui.Transparent)
 			if pause.Clicked() || c.Shortcut(0, ui.KeySpace) {
 				a.changeRecording("pause")
 			}
-			if iconToolBtn(c, iconSystemSound, "系统音", r.audioLabel()+" · 切换系统音（聚焦时 A）", r.system, r.busy) || c.Shortcut(0, ui.KeyA) {
+			if tahoe.IconToolButton(c, iconSystemSound, "系统音", r.audioLabel()+" · 切换系统音（聚焦时 A）", r.system, r.busy) || c.Shortcut(0, ui.KeyA) {
 				a.changeRecording("system")
 			}
 			ui.Box(c).Size(30, 30).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-				if iconToolBtn(c, iconMicrophone, "麦克风", r.audioLabel()+" · 切换麦克风（聚焦时 M）", r.mic, r.busy) || c.Shortcut(0, ui.KeyM) {
+				if tahoe.IconToolButton(c, iconMicrophone, "麦克风", r.audioLabel()+" · 切换麦克风（聚焦时 M）", r.mic, r.busy) || c.Shortcut(0, ui.KeyM) {
 					a.changeRecording("mic")
 				}
 				if r.micDenied {
@@ -366,13 +367,13 @@ func (a *app) paintRecording(c *ui.Context, r *regionRecording) {
 					ui.Box(c).Absolute().Right(2).Top(2).Size(5, 5).Radius(3).Background(ui.RGB(52, 199, 89)).IgnoreInput(true)
 				}
 			})
-			toolbarDivider(c)
+			tahoe.ToolbarDivider(c)
 			confirm := time.Now().Before(r.confirmUntil)
 			tint := ui.Transparent
 			if confirm {
 				tint = red
 			}
-			discard := toolIconControl(c, iconClose, r.discardLabel(), "丢弃录制（聚焦时 Esc）", false, r.busy, tint)
+			discard := tahoe.IconToolControl(c, iconClose, r.discardLabel(), "丢弃录制（聚焦时 Esc）", false, r.busy, tint)
 			if confirm {
 				discard.Background(red.Alpha(.18)).Border(1, red.Alpha(.55))
 			}
@@ -388,7 +389,7 @@ func (a *app) paintRecording(c *ui.Context, r *regionRecording) {
 			if stop.Pressed() {
 				scale = .96
 			}
-			scale = stop.AnimateTo("stop-press", scale, springPop)
+			scale = stop.AnimateTo("stop-press", scale, tahoe.SpringPop())
 			stop.Scale(scale, scale)
 			stop.Children(func() {
 				ui.Box(c).Size(9, 9).Radius(2).Background(ui.RGB(255, 255, 255))

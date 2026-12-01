@@ -9,6 +9,7 @@ import (
 	"math"
 	"time"
 
+	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
@@ -613,7 +614,7 @@ func (a *app) pinView(c *ui.Context, p *pinWin) {
 				}
 			}
 			p.paintPinNoticeOverlay(c)
-			pal := uiPalette(c)
+			pal := tahoe.CurrentPalette(c)
 			borderCol := ui.Transparent
 			switch {
 			case p.compareMode:
@@ -626,7 +627,7 @@ func (a *app) pinView(c *ui.Context, p *pinWin) {
 				borderCol = pal.Accent.Alpha(0.55)
 			}
 			borderBox := ui.Box(c.Key("pin-border")).Absolute().Left(0).Top(0).Size(w, h).IgnoreInput(true)
-			animBd := borderBox.AnimateColor("pin-bd", borderCol, colorMorph)
+			animBd := borderBox.AnimateColor("pin-bd", borderCol, tahoe.ColorMorph())
 			if animBd.A > 0 {
 				borderBox.Border(1, animBd)
 			}

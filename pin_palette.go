@@ -7,6 +7,7 @@ import (
 
 	"snipgo/internal/beautify"
 
+	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
@@ -15,7 +16,7 @@ func (a *app) paintPalettePinOverlay(c *ui.Context, p *pinWin, w, h float32) {
 	if p == nil || len(p.paletteColors) == 0 || p.collapsed || p.editMode || p.rulerMode || p.compareMode || p.clickThrough {
 		return
 	}
-	pal := uiPalette(c)
+	pal := tahoe.CurrentPalette(c)
 	copyAndToast := func(val string) {
 		a.copyTextToClipboard(val)
 		p.setPinNotice("已复制 " + val)
@@ -90,7 +91,7 @@ func (p *pinWin) paintPinNoticeOverlay(c *ui.Context) {
 			IgnoreInput(true).
 			ZIndex(9).
 			Children(func() {
-				statusBadgePill(c.Key("pin-palette-toast-badge"), toastTxt, true)
+				tahoe.StatusBadge(c.Key("pin-palette-toast-badge"), toastTxt, true)
 			})
 	}
 }

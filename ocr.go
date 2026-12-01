@@ -9,6 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
@@ -49,7 +50,7 @@ type ocrWindow struct {
 	showAllLinks bool
 	copiedBadge  string
 	badge        badgeState
-	enter        panelEnterState
+	enter        *tahoe.PanelEnterState
 	onCopyText   func(string)
 }
 
@@ -214,7 +215,7 @@ func (a *app) openOCRWindow(img *image.NRGBA, anchor image.Rectangle) {
 		thumb:   ui.NewBitmap(img),
 		srcImg:  img,
 		loading: true,
-		enter:   panelEnterState{enabled: true},
+		enter:   &tahoe.PanelEnterState{},
 	}
 	a.ocr = ow
 
@@ -362,16 +363,16 @@ func (a *app) paintOCRView(c *ui.Context, ow *ocrWindow) {
 			}
 		}
 
-		p := uiPalette(c)
-		card := liquidPanelEnter(c, contentPanel(c, ow.win), &ow.enter)
+		p := tahoe.CurrentPalette(c)
+		card := tahoe.PanelEnter(c, tahoe.ContentPanel(c, ow.win), ow.enter)
 
 		card.Children(func() {
 			// 1. 顶部无框拖拽标题栏（右侧自动消隐状态胶囊）
-			paintPanelHeader(c, iconOCR, "识图提取", func() {
+			tahoe.PanelHeader(c, iconOCR, "识图提取", func() {
 				if ow.loading {
-					statusBadgePill(c, "正在识别…", false)
+					tahoe.StatusBadge(c, "正在识别…", false)
 				} else {
-					statusBadgePill(c, ow.badge.Text(ow.copiedBadge), true)
+					tahoe.StatusBadge(c, ow.badge.Text(ow.copiedBadge), true)
 				}
 			})
 
@@ -391,7 +392,7 @@ func (a *app) paintOCRView(c *ui.Context, ow *ocrWindow) {
 						{ocrModeMarkdown, "Markdown", "已复制 Markdown"},
 						{ocrModeTSV, "表格 TSV", "已复制 TSV"},
 					}
-					if picked := liquidSegmented(c, "ocr-mode", int(ow.mode), []string{tabs[0].label, tabs[1].label, tabs[2].label}); picked >= 0 && tabs[picked].mode != ow.mode {
+					if picked := tahoe.Segmented(c, "ocr-mode", int(ow.mode), []string{tabs[0].label, tabs[1].label, tabs[2].label}); picked >= 0 && tabs[picked].mode != ow.mode {
 						tab := tabs[picked]
 						ow.switchMode(tab.mode)
 						ow.copyText(ow.text)
@@ -403,7 +404,7 @@ func (a *app) paintOCRView(c *ui.Context, ow *ocrWindow) {
 						if ow.showRaw {
 							sel = 1
 						}
-						if picked := compactSegmented(c, "ocr-view-toggle", sel, []string{"表格", "源码"}); picked >= 0 {
+						if picked := tahoe.CompactSegmented(c, "ocr-view-toggle", sel, []string{"表格", "源码"}); picked >= 0 {
 							nextRaw := picked == 1
 							if ow.showRaw && !nextRaw {
 								if tbl, ok := parseEditedTable(ow.mode, ow.text); ok {
@@ -444,9 +445,9 @@ func (a *app) paintOCRView(c *ui.Context, ow *ocrWindow) {
 									Border(1, p.BadgeInfoBd).
 									Shrink(0).
 									Children(func() {
-										ui.Text(c, tag).FontSize(textSize(c, 10.5)).FontWeight(500).NoWrap().TextColor(p.BadgeInfoFg)
+										ui.Text(c, tag).FontSize(tahoe.TextSize(c, 10.5)).FontWeight(500).NoWrap().TextColor(p.BadgeInfoFg)
 									})
-								ui.Text(c, lk).FontSize(textSize(c, 12)).MaxLines(1).Ellipsis("…").Grow(1).
+								ui.Text(c, lk).FontSize(tahoe.TextSize(c, 12)).MaxLines(1).Ellipsis("…").Grow(1).
 									TextColor(p.Text)
 								if isURL {
 									openLabel := "打开"
@@ -487,7 +488,7 @@ func (a *app) paintOCRView(c *ui.Context, ow *ocrWindow) {
 			// 4. 统一透亮正文玻璃卡片（表格可视化视图 / 源码与纯文本无框编辑区）
 			bodyWrap := ui.Column(c).Grow(1).Padding(0, 18, 0, 18)
 			bodyWrap.Children(func() {
-				contentCard := liquidCard(c, ui.Column(c).Fill().Clip())
+				contentCard := tahoe.Card(c, ui.Column(c).Fill().Clip())
 				contentCard.Children(func() {
 					switch {
 					case ow.loading:
@@ -521,7 +522,7 @@ func (a *app) paintOCRView(c *ui.Context, ow *ocrWindow) {
 				AlignItems(ui.Center)
 			footer.Children(func() {
 				hasText := !ow.loading && strings.TrimSpace(ow.text) != ""
-				liquidGlassGroup(c, 13, 8, func(add func(ui.Element) ui.Element) {
+				tahoe.GlassGroup(c, 13, 8, func(add func(ui.Element) ui.Element) {
 					if glassGroupBtn(c, add, iconOCR, "重新识图", "框选新区域识图 (⌥⌘O)") {
 						go mygo.RunOnMain(func() {
 							a.closeOCRWindow()
@@ -585,7 +586,7 @@ func ocrPrimaryActionCopy(ow *ocrWindow) (label, tip, copied string) {
 }
 
 func paintOCREmptyState(c *ui.Context, ic *ui.SVG, accent ui.Color, title, subtitle string, isErr bool) {
-	p := uiPalette(c)
+	p := tahoe.CurrentPalette(c)
 	badgeBg := accent.Alpha(0.14)
 	if isErr {
 		titleCol := accent
@@ -593,8 +594,8 @@ func paintOCREmptyState(c *ui.Context, ic *ui.SVG, accent ui.Color, title, subti
 			ui.Box(c).Size(38, 38).Radius(19).Background(badgeBg).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
 				ui.Icon(c, ic).FontSize(17).TextColor(accent)
 			})
-			ui.Text(c, title).FontSize(textSize(c, 13.5)).FontWeight(600).TextColor(titleCol)
-			ui.Text(c, subtitle).FontSize(textSize(c, 12)).TextColor(p.TextSecondary)
+			ui.Text(c, title).FontSize(tahoe.TextSize(c, 13.5)).FontWeight(600).TextColor(titleCol)
+			ui.Text(c, subtitle).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
 		})
 		return
 	}
@@ -602,8 +603,8 @@ func paintOCREmptyState(c *ui.Context, ic *ui.SVG, accent ui.Color, title, subti
 		ui.Box(c).Size(38, 38).Radius(19).Background(badgeBg).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
 			ui.Icon(c, ic).FontSize(17).TextColor(accent)
 		})
-		ui.Text(c, title).FontSize(textSize(c, 13)).FontWeight(500).TextColor(p.TextSecondary)
-		ui.Text(c, subtitle).FontSize(textSize(c, 11.5)).TextColor(p.TextMuted)
+		ui.Text(c, title).FontSize(tahoe.TextSize(c, 13)).FontWeight(500).TextColor(p.TextSecondary)
+		ui.Text(c, subtitle).FontSize(tahoe.TextSize(c, 11.5)).TextColor(p.TextMuted)
 	})
 }
 
@@ -643,7 +644,7 @@ func ocrTableColWeights(tbl vision.Table) []float32 {
 }
 
 func paintOCRTableCell(c *ui.Context, key string, rowIdx, colIdx int, cell string, weight float32, isHeader bool, ow *ocrWindow) {
-	p := uiPalette(c)
+	p := tahoe.CurrentPalette(c)
 	hovBg := p.Accent.Alpha(0.10)
 	if p.Dark {
 		hovBg = p.Accent.Alpha(0.14)
@@ -681,7 +682,7 @@ func paintOCRTableCell(c *ui.Context, key string, rowIdx, colIdx int, cell strin
 }
 
 func paintOCRTableView(c *ui.Context, ow *ocrWindow) {
-	p := uiPalette(c)
+	p := tahoe.CurrentPalette(c)
 	weights := ocrTableColWeights(ow.table)
 	if len(weights) == 0 || len(ow.table.Rows) == 0 {
 		paintOCRTextView(c, ow)
@@ -709,7 +710,7 @@ func paintOCRTableView(c *ui.Context, ow *ocrWindow) {
 			paintOCRTableCell(c, fmt.Sprintf("ocr-cell-0-%d", j), 0, j, cell, w, true, ow)
 		}
 	})
-	panelHairline(c)
+	tahoe.Hairline(c)
 
 	// 可滚动数据行
 	scroller := ui.Scroll(c.Key("ocr-tbl-scroll")).Grow(1).FillWidth()
@@ -757,17 +758,17 @@ func ocrTextStats(s string) (lines, chars int) {
 }
 
 func paintOCRCardFooter(c *ui.Context, leftHint, rightStat string) {
-	p := uiPalette(c)
-	panelHairline(c)
+	p := tahoe.CurrentPalette(c)
+	tahoe.Hairline(c)
 	ui.Row(c).Height(28).Padding(0, 14).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, leftHint).FontSize(textSize(c, 10.5)).NoWrap().TextColor(p.TextMuted)
+		ui.Text(c, leftHint).FontSize(tahoe.TextSize(c, 10.5)).NoWrap().TextColor(p.TextMuted)
 		ui.Spacer(c)
-		ui.Text(c, rightStat).FontSize(textSize(c, 10.5)).FontFeatures("tnum").NoWrap().TextColor(p.TextMuted)
+		ui.Text(c, rightStat).FontSize(tahoe.TextSize(c, 10.5)).FontFeatures("tnum").NoWrap().TextColor(p.TextMuted)
 	})
 }
 
 func paintOCRTextView(c *ui.Context, ow *ocrWindow) {
-	p := uiPalette(c)
+	p := tahoe.CurrentPalette(c)
 	taKey := fmt.Sprintf("ocr-ta-%d-%v", ow.mode, ow.showRaw)
 	ta := ui.TextAreaBase(c.Key(taKey), &ow.text).
 		Label("识图文本").

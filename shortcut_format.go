@@ -5,10 +5,11 @@ import (
 	"snipgo/internal/config"
 	"strings"
 
+	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo/ui"
 )
 
-func (a *app) shortcutRecorderRow(c *ui.Context, p palette, sw *settingsWindow, def shortcutItemDef, defCfg config.Settings) {
+func (a *app) shortcutRecorderRow(c *ui.Context, p tahoe.Palette, sw *settingsWindow, def shortcutItemDef, defCfg config.Settings) {
 	valPtr := def.ptr(&sw.draft)
 	defVal := *def.ptr(&defCfg)
 	recording := sw.recordingID == def.id
@@ -155,7 +156,7 @@ func (a *app) shortcutRecorderRow(c *ui.Context, p palette, sw *settingsWindow, 
 	})
 }
 
-func paintKeycap(c *ui.Context, p palette, label string, active bool) {
+func paintKeycap(c *ui.Context, p tahoe.Palette, label string, active bool) {
 	bg := p.CardBg
 	bd := p.SubtleBorder
 	fg := p.Text
