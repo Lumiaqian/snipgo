@@ -378,7 +378,7 @@ func (a *app) paintOCRView(c *ui.Context, ow *ocrWindow) {
 
 			// 2. 浮动格式切换栏（检测到 2×2 及以上表格时出现）
 			if !ow.loading && ow.hasTable {
-				modeRow := ui.Row(c).
+				modeRow := ui.Row(c).Wrap().
 					Padding(0, 18, 10, 18).
 					Gap(8).
 					AlignItems(ui.Center)

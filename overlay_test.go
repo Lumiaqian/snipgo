@@ -660,6 +660,20 @@ func TestOCRTableViewAndSourceToggle(t *testing.T) {
 	if !tt.HasText("编辑 Markdown 源码") {
 		t.Fatalf("expected raw editor footer hint, texts=%v", tt.Texts())
 	}
+	tt.SetPreferences(ui.Preferences{TextScale: 1.5})
+	tt.Frame()
+	checkScaledTargets(t, tt, ocrWinW, ocrWinH, "表格", "源码")
+	table, _ := tt.AccessByRole(ui.RoleRadio, "表格")
+	raw, _ := tt.AccessByRole(ui.RoleRadio, "源码")
+	if table.Bounds.W != raw.Bounds.W {
+		t.Fatal("unequal compact segment widths")
+	}
+	tt.ClickAt(table.Bounds.X+2, table.Bounds.Y+table.Bounds.H/2)
+	tt.Frame()
+	if ow.showRaw {
+		t.Fatal("scaled table segment edge missed")
+	}
+
 }
 
 func TestOCREditPreserveAndTableResync(t *testing.T) {
