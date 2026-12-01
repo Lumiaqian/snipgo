@@ -383,15 +383,7 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 						estH := int(math.Round(float64(tw.previewImg.Bounds().Dy()) * ratio))
 						estInfo += fmt.Sprintf(" · 约 %d×%d px", estW, estH)
 					}
-					liquidGlassCapsule(
-						c,
-						ui.Row(c).Absolute().Left(12).Bottom(12).Height(26).Padding(0, 11).
-							AlignItems(ui.Center).IgnoreInput(true),
-						13,
-						false,
-					).Children(func() {
-						ui.Text(c, estInfo).FontSize(tahoe.TextSize(c, 11)).FontWeight(500).FontFeatures("tnum").NoWrap().TextColor(p.Text)
-					})
+					tahoe.MediaPill(c, estInfo).Absolute().Left(12).Bottom(12).IgnoreInput(true)
 				})
 
 				// 右侧：参数侧边栏（带上下渐进滚动边缘模糊）

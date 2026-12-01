@@ -195,7 +195,14 @@ func (s *recordStudio) paintStage(c *ui.Context) {
 				if s.player.Playing() && (pos >= s.end || pos+.1 < s.start) {
 					s.player.Seek(time.Duration(s.start * float64(time.Second)))
 				}
-				ui.Row(c).Absolute().Right(16).Bottom(16).Padding(3, 7).Radius(9).Background(ui.RGBA(0, 0, 0, .6)).IgnoreInput(true).Children(func() {
+				stamp := ui.Row(c).Absolute().Right(16).Bottom(16).Padding(3, 7).Radius(9).IgnoreInput(true)
+				prefs := c.Preferences()
+				if prefs.ReduceTransparency || prefs.HighContrast {
+					tahoe.MediaGlass(c, stamp)
+				} else {
+					stamp.Background(ui.RGBA(0, 0, 0, .6))
+				}
+				stamp.Children(func() {
 					ui.Text(c, fmt.Sprintf("%.1f / %.1fs", s.player.Position().Seconds(), s.duration)).FontFeatures("tnum").FontSize(tahoe.TextSize(c, 11)).TextColor(ui.RGB(255, 255, 255))
 				})
 			}
