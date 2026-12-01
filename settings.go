@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -210,7 +211,15 @@ func (a *app) paintSettingsView(c *ui.Context, sw *settingsWindow) {
 			})
 
 			ui.Row(c).Padding(0, 18, 12, 18).AlignItems(ui.Center).Children(func() {
-				if picked := tahoe.Segmented(c, "set-tab", sw.tab, []string{"外观与主题", "全局快捷键", "通用与更新", "命令行与 Agent"}); picked >= 0 && picked != sw.tab {
+				tabs := []string{"外观与主题", "全局快捷键", "通用与更新", "命令行与 Agent"}
+				width, _ := c.Size()
+				// Segmented gives every tab the width of the longest label.
+				longest, _ := c.MeasureText(0, ui.Span{Text: tabs[3], Size: tahoe.TextSize(c, 11.5) * 1.08, Weight: 600})
+				tabWidth := float32(math.Ceil(float64(longest + 2*tahoe.TextSize(c, 11))))
+				if float32(len(tabs))*tabWidth+6 > width-36 {
+					tabs = []string{"外观", "快捷键", "通用", "命令行"}
+				}
+				if picked := tahoe.Segmented(c, "set-tab", sw.tab, tabs); picked >= 0 && picked != sw.tab {
 					sw.tab = picked
 					if sw.recordingID != "" {
 						a.stopShortcutRecording(sw, true)
@@ -493,8 +502,8 @@ func (a *app) paintSettingsGeneralTab(c *ui.Context, p tahoe.Palette, sw *settin
 						break
 					}
 				}
-				ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
-					ui.Text(c, "默认取色格式：").FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
+				ui.Row(c).Wrap().AlignItems(ui.Center).Gap(8).Children(func() {
+					ui.Text(c, "默认取色格式：").Shrink(0).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
 					ui.Spacer(c)
 					if picked := tahoe.Segmented(c, "set-colorfmt", fmtSel, []string{"HEX", "RGB", "OKLCH", "Tailwind"}); picked >= 0 && fmtVals[picked] != sw.draft.ColorFormat {
 						sw.draft.ColorFormat = fmtVals[picked]

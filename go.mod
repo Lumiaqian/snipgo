@@ -5,7 +5,7 @@ go 1.27.4
 tool github.com/egoist/mygo/cmd/mygo
 
 require (
-	github.com/Lumiaqian/mygo-ui-sdk v0.2.0
+	github.com/Lumiaqian/mygo-ui-sdk v0.3.0
 	github.com/ebitengine/purego v0.11.1
 	github.com/egoist/mygo v0.10.0
 	golang.org/x/image v0.46.0
