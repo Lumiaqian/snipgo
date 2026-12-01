@@ -119,14 +119,6 @@ func (s *recordStudio) dirty() {
 	}
 }
 
-// liquidSegmented reports -1 on a frame without a selection change.
-func recordingSegment(c *ui.Context, name string, selected int, labels []string) int {
-	if next := tahoe.Segmented(c, name, selected, labels); next >= 0 {
-		return next
-	}
-	return selected
-}
-
 func (s *recordStudio) playPause() {
 	if s.player == nil {
 		return
@@ -274,25 +266,28 @@ func (s *recordStudio) paintTrim(c *ui.Context) {
 func (s *recordStudio) paintConfig(c *ui.Context) {
 	p := tahoe.CurrentPalette(c)
 	busy := s.cancel != nil
-	recordEditCard(c, ui.Row(c).AlignItems(ui.Center).Padding(8, 12).Gap(8), busy).Children(func() {
-		label := func(v string) { ui.Text(c, v).FontSize(tahoe.TextSize(c, 11.5)).TextColor(p.TextMuted).NoWrap() }
-		label("格式")
+	recordEditCard(c, ui.Row(c).Wrap().AlignItems(ui.Center).Padding(8, 12).Gap(8), busy).Children(func() {
+		field := func(label, name string, selected int, labels []string) int {
+			ui.Row(c).Shrink(0).Gap(8).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, label).FontSize(tahoe.TextSize(c, 11.5)).TextColor(p.TextMuted).NoWrap()
+				if next := tahoe.Segmented(c, name, selected, labels); next >= 0 {
+					selected = next
+				}
+			})
+			return selected
+		}
 		width, rate, size, mute := s.width, s.rate, s.size, s.mute
-		format := recordingSegment(c, "录屏格式", s.format, []string{"MP4", "GIF"})
+		format := field("格式", "录屏格式", s.format, []string{"MP4", "GIF"})
 		if format == 1 {
-			label("宽度 px")
-			width = recordingSegment(c, "GIF 宽度", s.width, []string{"640", "960", "1280"})
-			label("帧率 fps")
-			rate = recordingSegment(c, "GIF 帧率", s.rate, []string{"10", "15", "24", "30"})
+			width = field("宽度 px", "GIF 宽度", s.width, []string{"640", "960", "1280"})
+			rate = field("帧率 fps", "GIF 帧率", s.rate, []string{"10", "15", "24", "30"})
 		} else {
-			label("尺寸")
-			size = recordingSegment(c, "MP4 尺寸", s.size, []string{"原始", "1080p"})
+			size = field("尺寸", "MP4 尺寸", s.size, []string{"原始", "1080p"})
 			if s.hadAudio {
 				ui.Spacer(c)
 				tahoe.Switch(c, "mute-export", &mute, "静音导出")
 			}
 		}
-
 		if !busy && (s.format != format || s.width != width || s.rate != rate || s.size != size || s.mute != mute) {
 			s.format, s.width, s.rate, s.size, s.mute = format, width, rate, size, mute
 			s.dirty()
