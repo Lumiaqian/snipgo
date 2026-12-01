@@ -219,21 +219,19 @@ func (a *app) openOCRWindow(img *image.NRGBA, anchor image.Rectangle) {
 	a.ocr = ow
 
 	ow.win = mygo.NewWindow(mygo.WindowOptions{
-		Title:           "SnipGo 识图",
-		Width:           ocrWinW,
-		Height:          ocrWinH,
-		X:               pos.X,
-		Y:               pos.Y,
-		Frameless:       true,
-		Transparent:     true,
-		Vibrancy:        vibrancyForGlassLevel(a.cfg.GlassLevel),
-		CornerRadius:    panelCornerRadius,
-		Panel:           false,
-		AlwaysOnTop:     true,
-		DisableMinimize: true,
-		DisableMaximize: true,
-		MinWidth:        400,
-		MinHeight:       280,
+		Title:                "SnipGo 识图",
+		Width:                ocrWinW,
+		Height:               ocrWinH,
+		X:                    pos.X,
+		Y:                    pos.Y,
+		TitleBarStyle:        mygo.TitleBarHiddenInset,
+		TrafficLightPosition: &mygo.Point{X: 16, Y: 16},
+
+		Panel:       false,
+		AlwaysOnTop: true,
+
+		MinWidth:  400,
+		MinHeight: 280,
 		Content: ui.View(func(c *ui.Context) {
 			a.paintOCRView(c, ow)
 		}),
@@ -243,7 +241,7 @@ func (a *app) openOCRWindow(img *image.NRGBA, anchor image.Rectangle) {
 			a.ocr = nil
 		}
 	})
-	applyWindowTheme(ow.win, themeStateFromConfig(a.cfg))
+	applyContentTheme(ow.win, themeStateFromConfig(a.cfg))
 	if mygo.App.IsReady() {
 		mygo.App.Focus()
 	}
@@ -365,15 +363,11 @@ func (a *app) paintOCRView(c *ui.Context, ow *ocrWindow) {
 		}
 
 		p := uiPalette(c)
-		card := liquidPanelEnter(liquidGlassPanel(c, ui.Column(c)), &ow.enter)
+		card := liquidPanelEnter(c, contentPanel(c, ow.win), &ow.enter)
 
 		card.Children(func() {
 			// 1. 顶部无框拖拽标题栏（右侧自动消隐状态胶囊）
-			paintPanelHeader(c, iconOCR, "识图提取", "关闭识图", "关闭 (⌘W / Esc)", func() {
-				if ow.win != nil {
-					a.closeOCRWindow()
-				}
-			}, func() {
+			paintPanelHeader(c, iconOCR, "识图提取", func() {
 				if ow.loading {
 					statusBadgePill(c, "正在识别…", false)
 				} else {
@@ -450,9 +444,9 @@ func (a *app) paintOCRView(c *ui.Context, ow *ocrWindow) {
 									Border(1, p.BadgeInfoBd).
 									Shrink(0).
 									Children(func() {
-										ui.Text(c, tag).FontSize(10.5).FontWeight(500).NoWrap().TextColor(p.BadgeInfoFg)
+										ui.Text(c, tag).FontSize(textSize(c, 10.5)).FontWeight(500).NoWrap().TextColor(p.BadgeInfoFg)
 									})
-								ui.Text(c, lk).FontSize(12).MaxLines(1).Ellipsis("…").Grow(1).
+								ui.Text(c, lk).FontSize(textSize(c, 12)).MaxLines(1).Ellipsis("…").Grow(1).
 									TextColor(p.Text)
 								if isURL {
 									openLabel := "打开"
@@ -599,8 +593,8 @@ func paintOCREmptyState(c *ui.Context, ic *ui.SVG, accent ui.Color, title, subti
 			ui.Box(c).Size(38, 38).Radius(19).Background(badgeBg).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
 				ui.Icon(c, ic).FontSize(17).TextColor(accent)
 			})
-			ui.Text(c, title).FontSize(13.5).FontWeight(600).TextColor(titleCol)
-			ui.Text(c, subtitle).FontSize(12).TextColor(p.TextSecondary)
+			ui.Text(c, title).FontSize(textSize(c, 13.5)).FontWeight(600).TextColor(titleCol)
+			ui.Text(c, subtitle).FontSize(textSize(c, 12)).TextColor(p.TextSecondary)
 		})
 		return
 	}
@@ -608,8 +602,8 @@ func paintOCREmptyState(c *ui.Context, ic *ui.SVG, accent ui.Color, title, subti
 		ui.Box(c).Size(38, 38).Radius(19).Background(badgeBg).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
 			ui.Icon(c, ic).FontSize(17).TextColor(accent)
 		})
-		ui.Text(c, title).FontSize(13).FontWeight(500).TextColor(p.TextSecondary)
-		ui.Text(c, subtitle).FontSize(11.5).TextColor(p.TextMuted)
+		ui.Text(c, title).FontSize(textSize(c, 13)).FontWeight(500).TextColor(p.TextSecondary)
+		ui.Text(c, subtitle).FontSize(textSize(c, 11.5)).TextColor(p.TextMuted)
 	})
 }
 
@@ -766,9 +760,9 @@ func paintOCRCardFooter(c *ui.Context, leftHint, rightStat string) {
 	p := uiPalette(c)
 	panelHairline(c)
 	ui.Row(c).Height(28).Padding(0, 14).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, leftHint).FontSize(10.5).NoWrap().TextColor(p.TextMuted)
+		ui.Text(c, leftHint).FontSize(textSize(c, 10.5)).NoWrap().TextColor(p.TextMuted)
 		ui.Spacer(c)
-		ui.Text(c, rightStat).FontSize(10.5).FontFeatures("tnum").NoWrap().TextColor(p.TextMuted)
+		ui.Text(c, rightStat).FontSize(textSize(c, 10.5)).FontFeatures("tnum").NoWrap().TextColor(p.TextMuted)
 	})
 }
 

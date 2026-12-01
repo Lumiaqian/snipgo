@@ -40,6 +40,9 @@ func TestRecordingPreviewSnapshots(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		save := func(name string, w, h int, view func(*ui.Context)) {
 			tt := ui.NewTester(view, w, h)
+			if name == "mp4" && !dark {
+				walkThemes(t, tt, "studio")
+			}
 			tt.SetDark(dark)
 			tt.Advance(time.Second)
 			tt.Frame()

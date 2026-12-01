@@ -159,13 +159,7 @@ func (a *app) paintCountdownView(c *ui.Context, cd *countdownSession) {
 			AlignItems(ui.Center).
 			Radius(21).
 			Border(1, p.ActiveBorder)
-		if c.Vibrancy() {
-			if wash := panelSurfaceWash(getActiveTheme().GlassLevel, p.Dark); wash.A > 0 {
-				pill.Background(wash)
-			}
-		} else {
-			pill = liquidGlassCapsule(c, pill, 21, false).Border(1, p.ActiveBorder)
-		}
+		pill = floatingCapsule(c, pill, 21, p.ActiveBorder)
 		pill.Children(func() {
 			ui.Icon(c, iconTimer).FontSize(15).TextColor(p.Accent)
 			ui.Row(c).AlignItems(ui.Center).Gap(3).Children(func() {

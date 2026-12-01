@@ -197,7 +197,13 @@ func applyWindowTheme(w *mygo.Window, st appThemeState) {
 	}
 	w.SetVibrancy(vibrancyForGlassLevel(st.GlassLevel))
 	_ = w.SetVibrancyTint(vibrancyTintFor(st))
-	w.SetActiveAppearance(true)
+	applyContentTheme(w, st)
+}
+
+func applyContentTheme(w *mygo.Window, st appThemeState) {
+	if w == nil || w.IsDestroyed() {
+		return
+	}
 	applyWindowAppearance(w, st.Appearance)
 	w.Invalidate()
 }
@@ -221,6 +227,9 @@ func withAppTheme(c *ui.Context, fn func()) {
 		t.AccentPressed = custom.Mix(black, 0.16)
 		t.Selection = custom.Alpha(0.24)
 		t.Focus = custom.Alpha(0.55)
+	}
+	if c.Preferences().HighContrast {
+		t.Focus = t.Accent.Alpha(1)
 	}
 	ui.Themed(c, &t).Fill().Background(ui.Transparent).Children(fn)
 }
@@ -257,7 +266,54 @@ type palette struct {
 	StageDot       ui.Color
 }
 
+func textSize(c *ui.Context, size float32) float32 {
+	scale := c.Preferences().TextScale
+	if scale <= 0 {
+		return size
+	}
+	return size * scale
+}
+func contentColor(dark bool) ui.Color {
+	if dark {
+		return ui.RGB(32, 34, 39)
+	}
+	return ui.RGB(245, 246, 248)
+}
+func concentricRadius(outer, inset, minR float32) float32 { return max(minR, outer-inset) }
+func windowRadius(w *mygo.Window) float32 {
+	radius := float32(panelCornerRadius)
+	if w != nil {
+		if r := float32(w.CornerRadius()); r > 0 {
+			radius = r
+		}
+	}
+	return radius
+}
+func contentPanel(c *ui.Context, w *mygo.Window) ui.Element {
+	return ui.Column(c).Fill().Radius(windowRadius(w)).Background(contentColor(c.Theme().Dark)).TextColor(uiPalette(c).Text)
+}
 func uiPalette(c *ui.Context) palette {
+	p := basePalette(c)
+	prefs := c.Preferences()
+	if prefs.ReduceTransparency {
+		base := contentColor(p.Dark)
+		for _, v := range []*ui.Color{&p.CardBg, &p.CardBgHover, &p.InputBg, &p.StageBg, &p.ActiveBg, &p.SubtleBtnBg, &p.SubtleBtnHover} {
+			*v = base.Mix(ui.RGB(v.R, v.G, v.B), float32(v.A)/255)
+		}
+	}
+	if prefs.HighContrast {
+		p.TextMuted = p.Text
+		p.TextSecondary = p.Text
+		edge := p.Text.Alpha(0.65)
+		p.Divider = edge
+		p.CardBorder = edge
+		p.SubtleBorder = edge
+		p.InputBorder = edge
+		p.PanelRim = edge
+	}
+	return p
+}
+func basePalette(c *ui.Context) palette {
 	t := c.Theme()
 	st := getActiveTheme()
 	dark := t.Dark
@@ -283,20 +339,6 @@ func uiPalette(c *ui.Context) palette {
 		cardBorder := ui.RGBA(255, 255, 255, 0.10)
 		inputBg := ui.RGBA(0, 0, 0, 0.22)
 		stageBg := ui.RGBA(12, 14, 20, 0.48)
-		switch st.GlassLevel {
-		case "clear":
-			cardBg = ui.RGBA(255, 255, 255, 0.045)
-			cardBgHover = ui.RGBA(255, 255, 255, 0.085)
-			cardBorder = ui.RGBA(255, 255, 255, 0.09)
-			inputBg = ui.RGBA(0, 0, 0, 0.14)
-			stageBg = ui.RGBA(12, 14, 20, 0.32)
-		case "frosted":
-			cardBg = ui.RGBA(255, 255, 255, 0.105)
-			cardBgHover = ui.RGBA(255, 255, 255, 0.155)
-			cardBorder = ui.RGBA(255, 255, 255, 0.14)
-			inputBg = ui.RGBA(0, 0, 0, 0.30)
-			stageBg = ui.RGBA(12, 14, 20, 0.62)
-		}
 		return palette{
 			Dark:           true,
 			Text:           ui.RGBA(246, 248, 252, 0.95),
@@ -334,20 +376,6 @@ func uiPalette(c *ui.Context) palette {
 	cardBorder := ui.RGBA(0, 0, 0, 0.065)
 	inputBg := ui.RGBA(0, 0, 0, 0.055)
 	stageBg := ui.RGBA(236, 240, 247, 0.62)
-	switch st.GlassLevel {
-	case "clear":
-		cardBg = ui.RGBA(255, 255, 255, 0.50)
-		cardBgHover = ui.RGBA(255, 255, 255, 0.70)
-		cardBorder = ui.RGBA(0, 0, 0, 0.065)
-		inputBg = ui.RGBA(0, 0, 0, 0.055)
-		stageBg = ui.RGBA(236, 240, 247, 0.44)
-	case "frosted":
-		cardBg = ui.RGBA(255, 255, 255, 0.80)
-		cardBgHover = ui.RGBA(255, 255, 255, 0.94)
-		cardBorder = ui.RGBA(0, 0, 0, 0.08)
-		inputBg = ui.RGBA(0, 0, 0, 0.06)
-		stageBg = ui.RGBA(236, 240, 247, 0.82)
-	}
 	return palette{
 		Dark:           false,
 		Text:           ui.RGBA(18, 20, 26, 0.94),
@@ -384,6 +412,9 @@ func uiPalette(c *ui.Context) palette {
 func liquidGlassPanel(c *ui.Context, el ui.Element) ui.Element {
 	p := uiPalette(c)
 	st := getActiveTheme()
+	if c.Preferences().ReduceTransparency {
+		return el.Fill().Radius(panelCornerRadius).Background(contentColor(p.Dark)).Border(1, p.PanelRim)
+	}
 	el.Fill().Radius(panelCornerRadius).TextColor(p.Text)
 	if c.Vibrancy() {
 		if wash := panelSurfaceWash(st.GlassLevel, p.Dark); wash.A > 0 {
@@ -411,8 +442,8 @@ type panelEnterState struct {
 }
 
 // liquidPanelEnter 为真实弹窗提供 Apple 临界阻尼弹簧入场动效（未启用时直接以终态渲染）。
-func liquidPanelEnter(el ui.Element, state *panelEnterState) ui.Element {
-	if state == nil || !state.enabled {
+func liquidPanelEnter(c *ui.Context, el ui.Element, state *panelEnterState) ui.Element {
+	if c.Preferences().ReduceMotion || state == nil || !state.enabled {
 		return el
 	}
 	if !state.started {
@@ -430,6 +461,9 @@ func liquidPanelEnter(el ui.Element, state *panelEnterState) ui.Element {
 func liquidGlassCapsule(c *ui.Context, el ui.Element, radius float32, native bool) ui.Element {
 	p := uiPalette(c)
 	tint := glassTintColor(getActiveTheme().GlassLevel, p.Dark)
+	if c.Preferences().ReduceTransparency {
+		return el.Radius(radius).Background(contentColor(p.Dark)).Border(1, p.PanelRim)
+	}
 	el.Radius(radius).Material(glass.Glass{
 		Style:  activeGlassStyle(),
 		Tint:   tint,
@@ -445,9 +479,17 @@ func liquidGlassCapsule(c *ui.Context, el ui.Element, radius float32, native boo
 	return el
 }
 
+func floatingCapsule(c *ui.Context, row ui.Element, radius float32, rim ui.Color) ui.Element {
+	if c.Preferences().ReduceTransparency || !c.Vibrancy() {
+		return liquidGlassCapsule(c, row, radius, false).Border(1, rim)
+	}
+	p := uiPalette(c)
+	return row.Radius(radius).Border(1, rim).Background(panelSurfaceWash(getActiveTheme().GlassLevel, p.Dark))
+}
+
 // liquidGlassGroup 将相邻操作胶囊包裹在 macOS 26 风格的融合液态玻璃组内。
 func liquidGlassGroup(c *ui.Context, radius, gap float32, fn func(add func(ui.Element) ui.Element)) {
-	if c.Vibrancy() {
+	if c.Preferences().ReduceTransparency || c.Vibrancy() {
 		row := ui.Row(c).Gap(gap).AlignItems(ui.Center)
 		row.Children(func() {
 			fn(func(e ui.Element) ui.Element { return e })
@@ -489,7 +531,7 @@ func glassGroupBtn(c *ui.Context, add func(ui.Element) ui.Element, ic *ui.SVG, l
 	if btn.Pressed() {
 		targetScale = 0.94
 	}
-	if sc := btn.AnimateTo("gb-sc", targetScale, springPop); sc != 1.0 {
+	if sc := btn.AnimateTo("gb-sc", targetScale, springPop); sc != 1.0 && !c.Preferences().ReduceMotion {
 		btn.Scale(sc, sc)
 	}
 	bgTarget := ui.Transparent
@@ -503,7 +545,7 @@ func glassGroupBtn(c *ui.Context, add func(ui.Element) ui.Element, ic *ui.SVG, l
 			if ic != nil {
 				ui.Icon(c, ic).FontSize(14).TextColor(p.Text)
 			}
-			ui.Text(c, label).FontSize(12).FontWeight(500).NoWrap().TextColor(p.Text)
+			ui.Text(c, label).FontSize(textSize(c, 12)).FontWeight(500).NoWrap().TextColor(p.Text)
 		})
 	return btn.Clicked()
 }
@@ -513,11 +555,7 @@ func liquidPrimaryChrome(c *ui.Context, el ui.Element, radius float32) ui.Elemen
 	p := uiPalette(c)
 	col := el.AnimateColor("prim-bg", p.Accent, colorMorph)
 	return el.Radius(radius).
-		Material(glass.Glass{
-			Style:       activeGlassStyle(),
-			Tint:        col,
-			Interactive: true,
-		}).
+		Background(col).
 		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.24))
 }
 
@@ -542,6 +580,12 @@ func liquidSecondaryChrome(c *ui.Context, el ui.Element, hovered bool, radius fl
 			bg = ui.RGBA(255, 255, 255, 0.94)
 			bd = ui.RGBA(0, 0, 0, 0.14)
 		}
+	}
+	if c.Preferences().ReduceTransparency {
+		bg = contentColor(p.Dark).Mix(ui.RGB(bg.R, bg.G, bg.B), float32(bg.A)/255)
+	}
+	if c.Preferences().HighContrast {
+		bd = p.SubtleBorder
 	}
 	return el.Radius(radius).
 		Background(el.AnimateColor("sec-bg", bg, colorMorph)).
@@ -601,12 +645,12 @@ func renderSegmented(c *ui.Context, groupID string, selected int, labels []strin
 				Radius(optR).
 				Cursor(ui.CursorPointer).
 				Shrink(0)
-			if opt.Pressed() {
+			if opt.Pressed() && !c.Preferences().ReduceMotion {
 				sc := opt.AnimateTo("seg-sc", 0.96, springPop)
 				opt.Scale(sc, sc)
 			} else {
 				sc := opt.AnimateTo("seg-sc", 1.0, springPop)
-				if sc < 0.999 {
+				if sc < 0.999 && !c.Preferences().ReduceMotion {
 					opt.Scale(sc, sc)
 				}
 			}
@@ -683,7 +727,7 @@ func liquidSwitch(c *ui.Context, key string, on *bool, label string) bool {
 	changed := row.Changed()
 	val := *target
 	row.Children(func() {
-		ui.Text(c, label).FontSize(12.5).Grow(1).TextColor(p.Text)
+		ui.Text(c, label).FontSize(textSize(c, 12.5)).Grow(1).TextColor(p.Text)
 		knobBox := ui.Box(c.Key("sw-knob-"+key)).Size(42, 24).Radius(12).Shrink(0)
 		targetTrack := p.InputBg
 		targetBorder := p.InputBorder
@@ -763,7 +807,7 @@ func macTrafficCloseBtn(c *ui.Context, label, tip string) bool {
 		targetScale = 1.06
 	}
 	sc := btn.AnimateTo("traffic-scale", targetScale, springPop)
-	if sc != 1.0 {
+	if sc != 1.0 && !c.Preferences().ReduceMotion {
 		btn.Scale(sc, sc)
 	}
 	fillTarget := ui.RGB(255, 95, 87)
@@ -838,7 +882,7 @@ func statusBadgePill(c *ui.Context, text string, success bool) {
 	pill.Background(animBg).
 		Border(1, animBd).
 		Children(func() {
-			ui.Text(c, text).FontSize(11).FontWeight(500).NoWrap().
+			ui.Text(c, text).FontSize(textSize(c, 11)).FontWeight(500).NoWrap().
 				TextColor(animFg).
 				ContentTransition(ui.ContentTransition{Morph: true})
 		})

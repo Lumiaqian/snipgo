@@ -349,9 +349,10 @@ func (a *app) paintScrollCtrlView(c *ui.Context, sc *scrollCaptureSession) {
 
 		card.Children(func() {
 			// 无框拖拽标题栏 + 右上实时状态胶囊
-			paintPanelHeader(c, iconScrollCap, "滚动长截图", "取消长截图", "取消 (⌘W / Esc)", func() {
-				a.stopScrollCapture()
-			}, func() {
+			paintPanelHeader(c, iconScrollCap, "滚动长截图", func() {
+				if macTrafficCloseBtn(c, "取消长截图", "取消 (⌘W / Esc)") {
+					go mygo.RunOnMain(a.stopScrollCapture)
+				}
 				badgeBg, badgeBd, badgeFg := p.BadgeSuccessBg, p.BadgeSuccessBd, p.BadgeSuccessFg
 				dotCol := ui.RGB(52, 199, 89)
 				badgeLabel := "拼接中"

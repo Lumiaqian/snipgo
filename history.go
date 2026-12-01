@@ -244,21 +244,19 @@ func (a *app) openHistoryWindow() {
 
 	pos := a.placeCenteredPanel(historyWinW, historyWinH)
 	hw.win = mygo.NewWindow(mygo.WindowOptions{
-		Title:           "SnipGo 截图历史",
-		Width:           historyWinW,
-		Height:          historyWinH,
-		X:               pos.X,
-		Y:               pos.Y,
-		Frameless:       true,
-		Transparent:     true,
-		Vibrancy:        vibrancyForGlassLevel(a.cfg.GlassLevel),
-		CornerRadius:    panelCornerRadius,
-		Panel:           false,
-		AlwaysOnTop:     true,
-		DisableMinimize: true,
-		DisableMaximize: true,
-		MinWidth:        540,
-		MinHeight:       320,
+		Title:                "SnipGo 截图历史",
+		Width:                historyWinW,
+		Height:               historyWinH,
+		X:                    pos.X,
+		Y:                    pos.Y,
+		TitleBarStyle:        mygo.TitleBarHiddenInset,
+		TrafficLightPosition: &mygo.Point{X: 16, Y: 16},
+
+		Panel:       false,
+		AlwaysOnTop: true,
+
+		MinWidth:  540,
+		MinHeight: 320,
 		Content: ui.View(func(c *ui.Context) {
 			a.paintHistoryView(c, hw)
 		}),
@@ -269,7 +267,7 @@ func (a *app) openHistoryWindow() {
 			a.histWin = nil
 		}
 	})
-	applyWindowTheme(hw.win, themeStateFromConfig(a.cfg))
+	applyContentTheme(hw.win, themeStateFromConfig(a.cfg))
 	if mygo.App.IsReady() {
 		mygo.App.Focus()
 	}
@@ -314,14 +312,10 @@ func (a *app) paintHistoryView(c *ui.Context, hw *historyWindow) {
 		}
 
 		p := uiPalette(c)
-		card := liquidPanelEnter(liquidGlassPanel(c, ui.Column(c)), &hw.enter)
+		card := liquidPanelEnter(c, contentPanel(c, hw.win), &hw.enter)
 
 		card.Children(func() {
-			paintPanelHeader(c, iconHistory, fmt.Sprintf("最近截图历史（%d）", len(hw.entries)), "关闭历史", "关闭 (⌘W / Esc)", func() {
-				if hw.win != nil {
-					a.closeHistoryWindow()
-				}
-			}, func() {
+			paintPanelHeader(c, iconHistory, fmt.Sprintf("最近截图历史（%d）", len(hw.entries)), func() {
 				statusBadgePill(c, hw.badge.Text(hw.statusBadge), true)
 				if len(hw.entries) > 0 {
 					if miniPillBtn(c, iconTrash, "清空全部", false) {
@@ -337,13 +331,13 @@ func (a *app) paintHistoryView(c *ui.Context, hw *historyWindow) {
 			if len(hw.entries) == 0 {
 				ui.Column(c).Grow(1).Padding(16, 18, 24, 18).AlignItems(ui.Center).Justify(ui.Center).Gap(8).Children(func() {
 					ui.Icon(c, iconHistory).FontSize(26).TextColor(p.TextMuted)
-					ui.Text(c, "暂无截图记录").FontSize(13.5).TextColor(p.TextSecondary)
+					ui.Text(c, "暂无截图记录").FontSize(textSize(c, 13.5)).TextColor(p.TextSecondary)
 					ui.Text(c, "完成复制、贴图或保存后会自动归档到这里（最多保留 20 张）").
 						FontSize(11.5).TextColor(p.TextMuted)
 				})
 			} else {
 				ui.Row(c).Height(22).Padding(0, 18, 4, 18).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, "按住缩略图可拖出 PNG · 单击复制 · 双击贴图 · 按 1~9 快拷").FontSize(11).TextColor(p.TextMuted)
+					ui.Text(c, "按住缩略图可拖出 PNG · 单击复制 · 双击贴图 · 按 1~9 快拷").FontSize(textSize(c, 11)).TextColor(p.TextMuted)
 				})
 				scrollWrap := ui.Box(c).Grow(1).FillWidth().Clip()
 				scrollWrap.Children(func() {
@@ -390,7 +384,7 @@ func (a *app) paintHistoryCard(c *ui.Context, hw *historyWindow, idx int, e stor
 		bdTarget = p.ActiveBorder
 	}
 	itemCard := cardCol.
-		Radius(cardCornerRadius).
+		Radius(concentricRadius(windowRadius(hw.win), 18, 6)).
 		Background(cardCol.AnimateColor("hc-bg", bgTarget, colorMorph)).
 		Border(1, cardCol.AnimateColor("hc-bd", bdTarget, colorMorph)).
 		InsetShadow(0, 1, 0, 0, p.CardTopRim)

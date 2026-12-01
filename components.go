@@ -73,25 +73,16 @@ func (b *badgeState) setFor(text string, win *mygo.Window, fallback *string, dur
 	b.mu.Unlock()
 }
 
-// paintPanelHeader 绘制所有浮窗统一的 macOS 26 无框拖拽标题栏（左：红灯关闭+图标+标题；右：自定义状态/操作区）。
-func paintPanelHeader(c *ui.Context, ic *ui.SVG, title, closeLabel, closeTip string, onClose func(), rightContent func()) {
+// paintPanelHeader 为系统窗口控件留出空间，并提供拖动区域。
+func paintPanelHeader(c *ui.Context, ic *ui.SVG, title string, rightContent func()) {
 	p := uiPalette(c)
-	header := ui.Row(c).
-		Height(48).
-		Padding(0, 18).
-		Gap(8).
-		AlignItems(ui.Center).
-		ZIndex(2).
-		DragWindow()
+	bar := c.TitleBar()
+	header := ui.Row(c).Height(max(48, bar.Height)).Padding(0, max(18, bar.Right), 0, max(18, bar.Left)).Gap(8).AlignItems(ui.Center).ZIndex(2).DragWindow()
 	header.Children(func() {
-		if macTrafficCloseBtn(c, closeLabel, closeTip) && onClose != nil {
-			go mygo.RunOnMain(onClose)
-		}
-		ui.Box(c).Width(2)
 		if ic != nil {
 			ui.Icon(c, ic).FontSize(15).TextColor(p.Accent)
 		}
-		ui.Text(c, title).FontSize(13.5).FontWeight(600).NoWrap().TextColor(p.Text)
+		ui.Text(c, title).FontSize(textSize(c, 13.5)).FontWeight(600).NoWrap().TextColor(p.Text)
 		ui.Spacer(c)
 		if rightContent != nil {
 			rightContent()
@@ -145,7 +136,7 @@ func toolIconControl(c *ui.Context, ic *ui.SVG, label, tip string, active, disab
 		if btn.Pressed() {
 			targetScale = 0.96
 		}
-		if sc := btn.AnimateTo("btn-sc", targetScale, springPop); sc != 1.0 {
+		if sc := btn.AnimateTo("btn-sc", targetScale, springPop); sc != 1.0 && !c.Preferences().ReduceMotion {
 			btn.Scale(sc, sc)
 		}
 	}
@@ -198,7 +189,7 @@ func pillButtonLabeled(c *ui.Context, ic *ui.SVG, text, accessLabel, tip string,
 	if el.Pressed() {
 		targetScale = 0.96
 	}
-	if sc := el.AnimateTo("btn-sc", targetScale, springPop); sc != 1.0 {
+	if sc := el.AnimateTo("btn-sc", targetScale, springPop); sc != 1.0 && !c.Preferences().ReduceMotion {
 		el.Scale(sc, sc)
 	}
 	hovered := el.Hovered()
@@ -216,21 +207,21 @@ func pillButtonLabeled(c *ui.Context, ic *ui.SVG, text, accessLabel, tip string,
 		if ic != nil {
 			ui.Icon(c, ic).FontSize(iconSize).TextColor(col)
 		}
-		ui.Text(c, text).FontSize(fontSize).FontWeight(500).NoWrap().TextColor(col)
+		ui.Text(c, text).FontSize(textSize(c, fontSize)).FontWeight(500).NoWrap().TextColor(col)
 	})
 	return el.Clicked()
 }
 
 func actionPillBtn(c *ui.Context, ic *ui.SVG, label, tip string, primary, subtleBg bool) bool {
-	return pillButton(c, ic, label, tip, 26, 9, 14, 12, primary, subtleBg)
+	return pillButton(c, ic, label, tip, 28, 9, 14, 12, primary, subtleBg)
 }
 
 func miniPillBtn(c *ui.Context, ic *ui.SVG, label string, primary bool) bool {
-	return pillButton(c, ic, label, "", 24, 10, 11.5, 11, primary, true)
+	return pillButton(c, ic, label, "", 26, 10, 11.5, 11, primary, true)
 }
 
 func miniPillBtnLabeled(c *ui.Context, ic *ui.SVG, text, accessLabel string, primary bool) bool {
-	return pillButtonLabeled(c, ic, text, accessLabel, "", 24, 10, 11.5, 11, primary, true)
+	return pillButtonLabeled(c, ic, text, accessLabel, "", 26, 10, 11.5, 11, primary, true)
 }
 
 func strokeDotBtn(c *ui.Context, label, tip string, dotR float32, active bool) bool {
@@ -240,7 +231,7 @@ func strokeDotBtn(c *ui.Context, label, tip string, dotR float32, active bool) b
 		Checked(active).
 		Label(label).
 		Tooltip(tip).
-		Size(24, 24).
+		Size(26, 26).
 		Radius(12).
 		Shrink(0).
 		Cursor(ui.CursorPointer)
@@ -248,7 +239,7 @@ func strokeDotBtn(c *ui.Context, label, tip string, dotR float32, active bool) b
 	if btn.Pressed() {
 		targetScale = 0.96
 	}
-	if sc := btn.AnimateTo("btn-sc", targetScale, springPop); sc != 1.0 {
+	if sc := btn.AnimateTo("btn-sc", targetScale, springPop); sc != 1.0 && !c.Preferences().ReduceMotion {
 		btn.Scale(sc, sc)
 	}
 	hovered := btn.Hovered()
@@ -275,13 +266,13 @@ func pinMiniIconBtn(c *ui.Context, ic *ui.SVG, label, tip string) bool {
 	btn := ui.ButtonBase(c.Key("mini-"+label)).
 		Label(label).
 		Tooltip(tip).
-		Size(24, 24).
+		Size(26, 26).
 		AlignItems(ui.Center).
 		Justify(ui.Center).
 		Radius(12).
 		Shrink(0).
 		Cursor(ui.CursorPointer)
-	if btn.Pressed() {
+	if btn.Pressed() && !c.Preferences().ReduceMotion {
 		btn.Scale(0.96, 0.96)
 	}
 	if btn.Hovered() {

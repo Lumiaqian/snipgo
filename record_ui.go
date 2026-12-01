@@ -283,20 +283,12 @@ func (a *app) openRecordingControls(r *regionRecording) {
 	}
 }
 
-func recordingCapsule(c *ui.Context, row ui.Element, radius float32, rim ui.Color) ui.Element {
-	if !c.Vibrancy() {
-		return liquidGlassCapsule(c, row, radius, false)
-	}
-	p := uiPalette(c)
-	return row.Radius(radius).Border(1, rim).Background(panelSurfaceWash(getActiveTheme().GlassLevel, p.Dark))
-}
-
 func paintRecordCountdown(c *ui.Context, cd *recordCountdown) {
 	c.Root().Background(ui.Transparent)
 	withAppTheme(c, func() {
 		remaining := max(1, int(math.Ceil(time.Until(cd.deadline).Seconds())))
 		c.After(100 * time.Millisecond)
-		recordingCapsule(c, ui.Row(c).Fill().PaddingX(12).Gap(5).AlignItems(ui.Center), 21, uiPalette(c).ActiveBorder).Children(func() {
+		floatingCapsule(c, ui.Row(c).Fill().PaddingX(12).Gap(5).AlignItems(ui.Center), 21, uiPalette(c).ActiveBorder).Children(func() {
 			ui.Icon(c, iconRecord).FontSize(15).TextColor(ui.RGB(236, 64, 56))
 			ui.Text(c, fmt.Sprint(remaining)).FontWeight(700).FontFeatures("tnum").ContentTransition(ui.ContentTransition{Numeric: true, Down: true})
 			label := "秒后开始录屏"
@@ -334,7 +326,7 @@ func (a *app) paintRecording(c *ui.Context, r *regionRecording) {
 	withAppTheme(c, func() {
 		c.After(time.Second)
 		bar := behaviors.Toolbar(c.Key("record-controls"), behaviors.ToolbarOptions{Label: "录制控制"})
-		recordingCapsule(c, bar.Root.Fill().PaddingX(12).AlignItems(ui.Center).Justify(ui.SpaceBetween), 22, uiPalette(c).PanelRim).Children(func() {
+		floatingCapsule(c, bar.Root.Fill().PaddingX(12).AlignItems(ui.Center).Justify(ui.SpaceBetween), 22, uiPalette(c).PanelRim).Children(func() {
 			paused := !r.pausedAt.IsZero()
 			red := ui.RGB(207, 50, 44)
 			dot := ui.RGB(255, 69, 58)

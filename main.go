@@ -805,25 +805,25 @@ func (a *app) applyThemeLive(cfg config.Settings) {
 	st := themeStateFromConfig(cfg)
 	setActiveTheme(st)
 	if a.recStudio != nil {
-		applyWindowTheme(a.recStudio.win, st)
+		applyContentTheme(a.recStudio.win, st)
 	}
 	if a.recording != nil {
 		applyWindowTheme(a.recording.ctrl, st)
 	}
 	if a.tplWin != nil {
-		applyWindowTheme(a.tplWin.win, st)
+		applyContentTheme(a.tplWin.win, st)
 	}
 	if a.setWin != nil {
-		applyWindowTheme(a.setWin.win, st)
+		applyContentTheme(a.setWin.win, st)
 	}
 	if a.histWin != nil {
-		applyWindowTheme(a.histWin.win, st)
+		applyContentTheme(a.histWin.win, st)
 	}
 	if a.ocr != nil {
-		applyWindowTheme(a.ocr.win, st)
+		applyContentTheme(a.ocr.win, st)
 	}
 	if a.upd != nil {
-		applyWindowTheme(a.upd.win, st)
+		applyContentTheme(a.upd.win, st)
 	}
 	if a.scrollCap != nil {
 		applyWindowTheme(a.scrollCap.ctrlWin, st)
