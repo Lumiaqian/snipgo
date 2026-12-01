@@ -367,23 +367,6 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 							Shadow(0, 3, 8, 0, ui.RGBA(0, 0, 0, 0.32))
 					}
 
-					meta := beautify.TemplateMetaByKind(tw.opts.Kind)
-					themes := beautify.TemplateThemes(tw.opts.Kind)
-					themeName := ""
-					if len(themes) > 0 {
-						themeName = themes[tw.opts.Theme%len(themes)].Name
-					}
-					estInfo := meta.Name
-					if themeName != "" {
-						estInfo += " · " + themeName
-					}
-					if tw.srcImg != nil && tw.previewImg != nil && tw.previewSrc != nil && tw.previewSrc.Bounds().Dx() > 0 {
-						ratio := float64(tw.srcImg.Bounds().Dx()) / float64(tw.previewSrc.Bounds().Dx())
-						estW := int(math.Round(float64(tw.previewImg.Bounds().Dx()) * ratio))
-						estH := int(math.Round(float64(tw.previewImg.Bounds().Dy()) * ratio))
-						estInfo += fmt.Sprintf(" · 约 %d×%d px", estW, estH)
-					}
-					tahoe.MediaPill(c, estInfo).Absolute().Left(12).Bottom(12).IgnoreInput(true)
 				})
 
 				// 右侧：参数侧边栏（带上下渐进滚动边缘模糊）
@@ -551,20 +534,35 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 					return tempPNGDragData(pngBytes, "SnipGo-Template")
 				})
 				dragChip.Children(func() {
-					ui.Icon(c, iconDragFile).FontSize(13.5).TextColor(p.Accent)
+					ui.Icon(c, iconDragFile).FontSize(13.5).TextColor(p.Text)
 					ui.Text(c, "拖出 PNG").FontSize(tahoe.TextSize(c, 11.5)).FontWeight(500).NoWrap().TextColor(p.Text)
 				})
 
+				meta := beautify.TemplateMetaByKind(tw.opts.Kind)
+				themes := beautify.TemplateThemes(tw.opts.Kind)
+				themeName := ""
+				if len(themes) > 0 {
+					themeName = themes[tw.opts.Theme%len(themes)].Name
+				}
+				estInfo := meta.Name
+				if themeName != "" {
+					estInfo += " · " + themeName
+				}
+				if tw.srcImg != nil && tw.previewImg != nil && tw.previewSrc != nil && tw.previewSrc.Bounds().Dx() > 0 {
+					ratio := float64(tw.srcImg.Bounds().Dx()) / float64(tw.previewSrc.Bounds().Dx())
+					estW := int(math.Round(float64(tw.previewImg.Bounds().Dx()) * ratio))
+					estH := int(math.Round(float64(tw.previewImg.Bounds().Dy()) * ratio))
+					estInfo += fmt.Sprintf(" · 约 %d×%d px", estW, estH)
+				}
+				ui.Text(c, estInfo).FontSize(tahoe.TextSize(c, 11)).TextColor(p.TextSecondary).SingleLine()
 				ui.Spacer(c)
 
-				tahoe.GlassGroup(c, 13, 6, func(add func(ui.Element) ui.Element) {
-					if glassGroupBtn(c, add, iconSave, "保存 PNG", "保存为 PNG (⌘S 快存 / ⇧⌘S 另存为)") {
-						a.saveTemplateResult(tw)
-					}
-					if glassGroupBtn(c, add, iconPin, "贴图", "钉到桌面作为悬浮贴图 (T)") {
-						a.pinTemplateResult(tw)
-					}
-				})
+				if actionPillBtn(c, iconSave, "保存 PNG", "保存为 PNG (⌘S 快存 / ⇧⌘S 另存为)", false, true) {
+					a.saveTemplateResult(tw)
+				}
+				if actionPillBtn(c, iconPin, "贴图", "钉到桌面作为悬浮贴图 (T)", false, true) {
+					a.pinTemplateResult(tw)
+				}
 				if actionPillBtn(c, iconCheck, "复制成图", "复制套好模板的高清图到剪贴板 (⌘C)", true, false) {
 					a.copyTemplateResult(tw)
 				}
