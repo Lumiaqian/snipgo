@@ -32,7 +32,9 @@ jobs:
           scripts/build-video-helper.sh "$(uname -m)"
           swift test --package-path internal/recordaudio --scratch-path "$RUNNER_TEMP/audio-tests"
           swift test --package-path internal/videocap/swift --scratch-path "$RUNNER_TEMP/video-tests"
+          go mod download github.com/egoist/mygo
           export SNIPGO_RGB_FIXTURE="$(go list -m -f '{{.Dir}}' github.com/egoist/mygo)/ui/video/testdata/rgb.mp4"
+          test -s "$SNIPGO_RGB_FIXTURE"
           ruby scripts/test-release-signing.rb
           SNIPGO_PREVIEW_DIR="$(mktemp -d)" CGO_ENABLED=0 go test -count=1 ./...
           go test -race -count=1 ./...
