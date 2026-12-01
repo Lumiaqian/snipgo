@@ -6,6 +6,7 @@ import (
 	"image"
 	"time"
 
+	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
@@ -151,7 +152,7 @@ func (a *app) paintCountdownView(c *ui.Context, cd *countdownSession) {
 			}
 			a.triggerCountdownNow()
 		}
-		p := uiPalette(c)
+		p := tahoe.CurrentPalette(c)
 		pill := ui.Row(c).
 			Fill().
 			Padding(0, 14).
@@ -159,7 +160,7 @@ func (a *app) paintCountdownView(c *ui.Context, cd *countdownSession) {
 			AlignItems(ui.Center).
 			Radius(21).
 			Border(1, p.ActiveBorder)
-		pill = floatingCapsule(c, pill, 21, p.ActiveBorder)
+		pill = tahoe.FloatingCapsule(c, pill, 21, p.ActiveBorder)
 		pill.Children(func() {
 			ui.Icon(c, iconTimer).FontSize(15).TextColor(p.Accent)
 			ui.Row(c).AlignItems(ui.Center).Gap(3).Children(func() {

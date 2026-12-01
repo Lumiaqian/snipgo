@@ -11,6 +11,7 @@ import (
 	"snipgo/internal/measure"
 
 	"github.com/Lumiaqian/mygo-ui-sdk/behaviors"
+	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -209,7 +210,7 @@ func (p *pinWin) paintPinEditLayer(c *ui.Context, w, h float32, hovered bool) {
 			{iconLoupe, "放大镜特写", "放大镜特写 (0)", annotate.ToolLoupe},
 		} {
 			active := p.annot.Tool == t.tool
-			if iconToolBtn(c.Key(900+i), t.ic, t.label, t.tip, active, false) {
+			if tahoe.IconToolButton(c.Key(900+i), t.ic, t.label, t.tip, active, false) {
 				p.commitOrClosePinTextEdit()
 				if active {
 					p.annot.Tool = annotate.ToolNone
@@ -223,7 +224,7 @@ func (p *pinWin) paintPinEditLayer(c *ui.Context, w, h float32, hovered bool) {
 			}
 		}
 		canUndo := p.annot.CanUndo()
-		if iconToolBtn(c, iconUndo, "撤销贴图标注", "撤销 (⌘Z)", false, !canUndo) && canUndo {
+		if tahoe.IconToolButton(c, iconUndo, "撤销贴图标注", "撤销 (⌘Z)", false, !canUndo) && canUndo {
 			p.commitOrClosePinTextEdit()
 			p.annot.Undo()
 			if p.win != nil {
@@ -275,7 +276,7 @@ func (p *pinWin) paintPinRuler(c *ui.Context, w, h float32) {
 	txt := fmt.Sprintf("↔ %d px  ↕ %d px", sp.WidthPx(), sp.HeightPx())
 	bx := max(float32(4), min(cx+12, w-148))
 	by := max(float32(4), min(cy+12, h-28))
-	pal := uiPalette(c)
+	pal := tahoe.CurrentPalette(c)
 	liquidGlassCapsule(
 		c,
 		ui.Box(c).Absolute().Left(bx).Top(by).

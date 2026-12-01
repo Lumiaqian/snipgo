@@ -6,6 +6,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
@@ -38,7 +39,7 @@ type historyWindow struct {
 	thumbWorker bool
 	statusBadge string
 	badge       badgeState
-	enter       panelEnterState
+	enter       *tahoe.PanelEnterState
 	onCopyPNG   func([]byte) error
 }
 
@@ -237,7 +238,7 @@ func (a *app) openHistoryWindow() {
 	a.closeHistoryWindow()
 	hw := &historyWindow{
 		thumbs: map[string]*ui.Bitmap{},
-		enter:  panelEnterState{enabled: true},
+		enter:  &tahoe.PanelEnterState{},
 	}
 	a.histWin = hw
 	a.reloadHistoryWindow()
@@ -311,12 +312,12 @@ func (a *app) paintHistoryView(c *ui.Context, hw *historyWindow) {
 			}
 		}
 
-		p := uiPalette(c)
-		card := liquidPanelEnter(c, contentPanel(c, hw.win), &hw.enter)
+		p := tahoe.CurrentPalette(c)
+		card := tahoe.PanelEnter(c, tahoe.ContentPanel(c, hw.win), hw.enter)
 
 		card.Children(func() {
-			paintPanelHeader(c, iconHistory, fmt.Sprintf("最近截图历史（%d）", len(hw.entries)), func() {
-				statusBadgePill(c, hw.badge.Text(hw.statusBadge), true)
+			tahoe.PanelHeader(c, iconHistory, fmt.Sprintf("最近截图历史（%d）", len(hw.entries)), func() {
+				tahoe.StatusBadge(c, hw.badge.Text(hw.statusBadge), true)
 				if len(hw.entries) > 0 {
 					if miniPillBtn(c, iconTrash, "清空全部", false) {
 						if a.history != nil {
@@ -331,13 +332,13 @@ func (a *app) paintHistoryView(c *ui.Context, hw *historyWindow) {
 			if len(hw.entries) == 0 {
 				ui.Column(c).Grow(1).Padding(16, 18, 24, 18).AlignItems(ui.Center).Justify(ui.Center).Gap(8).Children(func() {
 					ui.Icon(c, iconHistory).FontSize(26).TextColor(p.TextMuted)
-					ui.Text(c, "暂无截图记录").FontSize(textSize(c, 13.5)).TextColor(p.TextSecondary)
+					ui.Text(c, "暂无截图记录").FontSize(tahoe.TextSize(c, 13.5)).TextColor(p.TextSecondary)
 					ui.Text(c, "完成复制、贴图或保存后会自动归档到这里（最多保留 20 张）").
 						FontSize(11.5).TextColor(p.TextMuted)
 				})
 			} else {
 				ui.Row(c).Height(22).Padding(0, 18, 4, 18).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, "按住缩略图可拖出 PNG · 单击复制 · 双击贴图 · 按 1~9 快拷").FontSize(textSize(c, 11)).TextColor(p.TextMuted)
+					ui.Text(c, "按住缩略图可拖出 PNG · 单击复制 · 双击贴图 · 按 1~9 快拷").FontSize(tahoe.TextSize(c, 11)).TextColor(p.TextMuted)
 				})
 				scrollWrap := ui.Box(c).Grow(1).FillWidth().Clip()
 				scrollWrap.Children(func() {
@@ -366,7 +367,7 @@ func (a *app) paintHistoryView(c *ui.Context, hw *historyWindow) {
 }
 
 func (a *app) paintHistoryCard(c *ui.Context, hw *historyWindow, idx int, e store.Entry) {
-	p := uiPalette(c)
+	p := tahoe.CurrentPalette(c)
 	bmp := hw.thumbs[e.ID]
 	cardCol := ui.Column(c.Key("hc-"+e.ID)).
 		Grow(1).
@@ -384,9 +385,9 @@ func (a *app) paintHistoryCard(c *ui.Context, hw *historyWindow, idx int, e stor
 		bdTarget = p.ActiveBorder
 	}
 	itemCard := cardCol.
-		Radius(concentricRadius(windowRadius(hw.win), 18, 6)).
-		Background(cardCol.AnimateColor("hc-bg", bgTarget, colorMorph)).
-		Border(1, cardCol.AnimateColor("hc-bd", bdTarget, colorMorph)).
+		Radius(tahoe.ConcentricRadius(tahoe.WindowRadius(hw.win, panelCornerRadius), 18, 6)).
+		Background(cardCol.AnimateColor("hc-bg", bgTarget, tahoe.ColorMorph())).
+		Border(1, cardCol.AnimateColor("hc-bd", bdTarget, tahoe.ColorMorph())).
 		InsetShadow(0, 1, 0, 0, p.CardTopRim)
 
 	itemCard.Children(func() {
@@ -396,7 +397,7 @@ func (a *app) paintHistoryCard(c *ui.Context, hw *historyWindow, idx int, e stor
 			Height(116).
 			Radius(10).
 			Clip().
-			Background(p.StageBg).
+			Background(stageBackground(c, p.Dark)).
 			Border(1, p.CardBorder).
 			AlignItems(ui.Center).
 			Justify(ui.Center).

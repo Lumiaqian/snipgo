@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
@@ -73,159 +74,29 @@ func (b *badgeState) setFor(text string, win *mygo.Window, fallback *string, dur
 	b.mu.Unlock()
 }
 
-// paintPanelHeader 为系统窗口控件留出空间，并提供拖动区域。
-func paintPanelHeader(c *ui.Context, ic *ui.SVG, title string, rightContent func()) {
-	p := uiPalette(c)
-	bar := c.TitleBar()
-	header := ui.Row(c).Height(max(48, bar.Height)).Padding(0, max(18, bar.Right), 0, max(18, bar.Left)).Gap(8).AlignItems(ui.Center).ZIndex(2).DragWindow()
-	header.Children(func() {
-		if ic != nil {
-			ui.Icon(c, ic).FontSize(15).TextColor(p.Accent)
-		}
-		ui.Text(c, title).FontSize(textSize(c, 13.5)).FontWeight(600).NoWrap().TextColor(p.Text)
-		ui.Spacer(c)
-		if rightContent != nil {
-			rightContent()
-		}
-	})
-}
-
-// baseTextInput 创建基于 MyGo TextInputBase 的单行输入框，避免内置样式回调覆盖主题聚焦边框。
-func baseTextInput(c *ui.Context, value *string) ui.Element {
-	p := uiPalette(c)
-	inp := ui.TextInputBase(c, value).
-		Padding(5, 9).
-		Radius(inputCornerRadius).
-		Background(p.InputBg).
-		TextColor(p.Text).
-		CaretColor(p.Accent)
-	bd := p.InputBorder
-	if inp.Focused() {
-		bd = p.Accent
-	} else if inp.Hovered() {
-		bd = p.SubtleBorder
-	}
-	return inp.Border(1, bd)
-}
-
-func toolbarDivider(c *ui.Context) {
-	ui.Box(c).Size(1, 18).Margin(0, 3).Shrink(0).Background(uiPalette(c).Divider)
-}
-
-func iconToolBtn(c *ui.Context, ic *ui.SVG, label, tip string, active, disabled bool) bool {
-	return toolIconControl(c, ic, label, tip, active, disabled, ui.Transparent).Clicked() && !disabled
-}
-
-func toolIconControl(c *ui.Context, ic *ui.SVG, label, tip string, active, disabled bool, tint ui.Color) ui.Element {
-	p := uiPalette(c)
-	btn := ui.ButtonBase(c).
-		Role(ui.RoleToggleButton).
-		Checked(active).
-		Disabled(disabled).
-		DimDisabled(false).
-		Label(label).
-		Tooltip(tip).
-		Size(26, 26).
-		AlignItems(ui.Center).
-		Justify(ui.Center).
-		Radius(13).
-		Shrink(0)
-	if !disabled {
-		btn.Cursor(ui.CursorPointer)
-		targetScale := float32(1.0)
-		if btn.Pressed() {
-			targetScale = 0.96
-		}
-		if sc := btn.AnimateTo("btn-sc", targetScale, springPop); sc != 1.0 && !c.Preferences().ReduceMotion {
-			btn.Scale(sc, sc)
-		}
-	}
-	hovered := !disabled && btn.Hovered()
-	switch {
-	case active:
-		liquidActiveChipChrome(c, btn, 13)
-	case hovered:
-		liquidSecondaryChrome(c, btn, true, 13)
-	}
+// The recording glyph occupies 16 pt in the SDK's 26 pt control.
+func recordToolButton(c *ui.Context) bool {
+	btn := tahoe.IconToolControl(c, nil, "录屏", "录制当前选区为 MP4 / GIF (R)", false, false, ui.Transparent)
 	btn.Children(func() {
-		col := p.Text
-		if disabled {
-			col = ui.Color{R: p.TextMuted.R, G: p.TextMuted.G, B: p.TextMuted.B, A: uint8(float32(p.TextMuted.A) * 0.55)}
-		} else if active {
-			col = p.ActiveText
-		} else if tint.A > 0 {
-			col = tint
-		}
-		size := float32(15.5)
-		if ic == iconRecord && !disabled {
-			size = 16
-			col = ui.RGB(220, 56, 51)
-		}
-		ui.Icon(c, ic).FontSize(size).TextColor(col)
+		ui.Icon(c, iconRecord).Absolute().Top(5).Left(5).FontSize(16).TextColor(ui.RGB(220, 56, 51)).IgnoreInput(true)
 	})
-	return btn
-}
-
-func pillButton(c *ui.Context, ic *ui.SVG, label, tip string, h, padX, iconSize, fontSize float32, primary, subtleBg bool) bool {
-	return pillButtonLabeled(c, ic, label, label, tip, h, padX, iconSize, fontSize, primary, subtleBg)
-}
-
-func pillButtonLabeled(c *ui.Context, ic *ui.SVG, text, accessLabel, tip string, h, padX, iconSize, fontSize float32, primary, subtleBg bool) bool {
-	p := uiPalette(c)
-	rad := h * 0.5
-	el := ui.ButtonBase(c).
-		Label(accessLabel).
-		Height(h).
-		Padding(0, padX).
-		Gap(4).
-		AlignItems(ui.Center).
-		Radius(rad).
-		Shrink(0).
-		Cursor(ui.CursorPointer)
-	if tip != "" {
-		el.Tooltip(tip)
-	}
-	targetScale := float32(1.0)
-	if el.Pressed() {
-		targetScale = 0.96
-	}
-	if sc := el.AnimateTo("btn-sc", targetScale, springPop); sc != 1.0 && !c.Preferences().ReduceMotion {
-		el.Scale(sc, sc)
-	}
-	hovered := el.Hovered()
-	switch {
-	case primary:
-		liquidPrimaryChrome(c, el, rad)
-	case hovered || subtleBg:
-		liquidSecondaryChrome(c, el, hovered, rad)
-	}
-	el.Children(func() {
-		col := p.Text
-		if primary {
-			col = p.AccentText
-		}
-		if ic != nil {
-			ui.Icon(c, ic).FontSize(iconSize).TextColor(col)
-		}
-		ui.Text(c, text).FontSize(textSize(c, fontSize)).FontWeight(500).NoWrap().TextColor(col)
-	})
-	return el.Clicked()
+	return btn.Clicked()
 }
 
 func actionPillBtn(c *ui.Context, ic *ui.SVG, label, tip string, primary, subtleBg bool) bool {
-	return pillButton(c, ic, label, tip, 28, 9, 14, 12, primary, subtleBg)
+	return tahoe.PillButton(c, ic, label, tip, 28, 9, 14, 12, primary, subtleBg)
 }
 
 func miniPillBtn(c *ui.Context, ic *ui.SVG, label string, primary bool) bool {
-	return pillButton(c, ic, label, "", 26, 10, 11.5, 11, primary, true)
+	return tahoe.PillButton(c, ic, label, "", 26, 10, 11.5, 11, primary, true)
 }
 
 func miniPillBtnLabeled(c *ui.Context, ic *ui.SVG, text, accessLabel string, primary bool) bool {
-	return pillButtonLabeled(c, ic, text, accessLabel, "", 26, 10, 11.5, 11, primary, true)
+	return tahoe.PillButtonLabeled(c, ic, text, accessLabel, "", 26, 10, 11.5, 11, primary, true)
 }
 
 func strokeDotBtn(c *ui.Context, label, tip string, dotR float32, active bool) bool {
-	p := uiPalette(c)
+	p := tahoe.CurrentPalette(c)
 	btn := ui.ButtonBase(c).
 		Role(ui.RoleRadio).
 		Checked(active).
@@ -239,15 +110,15 @@ func strokeDotBtn(c *ui.Context, label, tip string, dotR float32, active bool) b
 	if btn.Pressed() {
 		targetScale = 0.96
 	}
-	if sc := btn.AnimateTo("btn-sc", targetScale, springPop); sc != 1.0 && !c.Preferences().ReduceMotion {
+	if sc := btn.AnimateTo("btn-sc", targetScale, tahoe.SpringPop()); sc != 1.0 && !c.Preferences().ReduceMotion {
 		btn.Scale(sc, sc)
 	}
 	hovered := btn.Hovered()
 	switch {
 	case active:
-		liquidActiveChipChrome(c, btn, 12)
+		tahoe.ActiveChipChrome(c, btn, 12)
 	case hovered:
-		liquidSecondaryChrome(c, btn, true, 12)
+		tahoe.SecondaryChrome(c, btn, true, 12)
 	}
 	btn.Draw(func(painter *ui.Painter, r ui.Rect) {
 		col := p.TextSecondary
@@ -262,7 +133,7 @@ func strokeDotBtn(c *ui.Context, label, tip string, dotR float32, active bool) b
 }
 
 func pinMiniIconBtn(c *ui.Context, ic *ui.SVG, label, tip string) bool {
-	p := uiPalette(c)
+	p := tahoe.CurrentPalette(c)
 	btn := ui.ButtonBase(c.Key("mini-"+label)).
 		Label(label).
 		Tooltip(tip).
@@ -276,7 +147,7 @@ func pinMiniIconBtn(c *ui.Context, ic *ui.SVG, label, tip string) bool {
 		btn.Scale(0.96, 0.96)
 	}
 	if btn.Hovered() {
-		liquidSecondaryChrome(c, btn, true, 12)
+		tahoe.SecondaryChrome(c, btn, true, 12)
 	}
 	btn.Children(func() {
 		ui.Icon(c, ic).FontSize(13.5).TextColor(p.Text)

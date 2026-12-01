@@ -10,6 +10,7 @@ import (
 	"snipgo/internal/session"
 
 	"github.com/Lumiaqian/mygo-ui-sdk/behaviors"
+	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -21,7 +22,7 @@ func (a *app) paintMask(c *ui.Context, o *overlay, canvasHovered bool) {
 	}
 	win := image.Rect(0, 0, o.bounds.Dx(), o.bounds.Dy())
 	_, border := dimBands(win, hole)
-	accent := uiPalette(c).Accent
+	accent := tahoe.CurrentPalette(c).Accent
 	if a.session.WindowOnly() {
 		accent = ui.RGB(52, 199, 89)
 	}
@@ -66,7 +67,7 @@ func (a *app) paintMask(c *ui.Context, o *overlay, canvasHovered bool) {
 		}
 	}
 	nativeGlass := o.bitmap == nil
-	pal := uiPalette(c)
+	pal := tahoe.CurrentPalette(c)
 	if hasRect && !border.Empty() && a.ownsPoint(o, rect.Min) {
 		pxW, pxH := a.session.PixelSize(rect)
 		if label := formatSizeLabel(rect.Dx(), rect.Dy(), pxW, pxH); label != "" {
@@ -208,7 +209,7 @@ func paintAnnotTextEditor(
 	).Border(1.5, ui.RGB(col.R, col.G, col.B))
 	_ = box.Clicked()
 	box.Children(func() {
-		inp := baseTextInput(c.Key(inputID), buf).
+		inp := tahoe.TextInput(c.Key(inputID), buf).
 			Label("文字批注输入框").
 			Grow(1).
 			Placeholder("输入批注，回车确认").
@@ -279,7 +280,7 @@ func (a *app) paintRuler(c *ui.Context, o *overlay, win image.Rectangle) {
 
 	badge := fmt.Sprintf("↔ %d px (%d)  ↕ %d px (%d) · 单击复制", rd.WidthPx, rd.WidthDIP, rd.HeightPx, rd.HeightDIP)
 	pos := loupePos(win, image.Pt(int(cx), int(cy)), 240, 32)
-	pal := uiPalette(c)
+	pal := tahoe.CurrentPalette(c)
 	liquidGlassCapsule(
 		c,
 		ui.Row(c.Key("overlay-ruler-badge")).Absolute().
@@ -328,7 +329,7 @@ func (a *app) paintLoupe(c *ui.Context, o *overlay, win image.Rectangle) {
 	}
 	fmtTag := beautify.ColorFormatName(cFmt)
 	coordText := fmt.Sprintf("(%d,%d) · Tab 格式 · C/⇧C 复制 · P 色板", loupe.DIP.X, loupe.DIP.Y)
-	pal := uiPalette(c)
+	pal := tahoe.CurrentPalette(c)
 
 	liquidGlassCapsule(
 		c,
@@ -394,7 +395,7 @@ func (a *app) paintPickedPaletteBar(c *ui.Context, o *overlay, win image.Rectang
 	if len(colors) == 0 {
 		return
 	}
-	pal := uiPalette(c)
+	pal := tahoe.CurrentPalette(c)
 	cFmt := a.session.ColorFormat()
 	noticeTxt := a.paletteBarNotice.Text(a.paletteNoticeText)
 
@@ -482,7 +483,7 @@ func (a *app) paintPickedPaletteBar(c *ui.Context, o *overlay, win image.Rectang
 				})
 		}
 		if noticeTxt != "" {
-			statusBadgePill(c.Key("palette-bar-notice"), noticeTxt, true)
+			tahoe.StatusBadge(c.Key("palette-bar-notice"), noticeTxt, true)
 		}
 		if miniPillBtnLabeled(c.Key("palette-copy-css"), iconCopy, "复制代码", "复制 CSS 变量", false) {
 			css := beautify.FormatPaletteCSS(colors, cFmt)

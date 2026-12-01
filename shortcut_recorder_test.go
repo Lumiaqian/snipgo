@@ -190,34 +190,6 @@ func TestSettingsShortcutRecorderInteractive(t *testing.T) {
 	}
 }
 
-func TestVibrancyTintForMode(t *testing.T) {
-	cases := []struct {
-		level string
-		dark  bool
-		css   string
-		tintA uint8
-		washA uint8
-	}{
-		{"clear", true, "", 0, 0},
-		{"clear", false, "rgba(248, 250, 255, 0.28)", 71, 51},
-		{"regular", true, "rgba(18, 20, 28, 0.18)", 46, 0},
-		{"regular", false, "rgba(248, 250, 255, 0.48)", 122, 87},
-		{"frosted", true, "rgba(18, 20, 28, 0.48)", 122, 0},
-		{"frosted", false, "rgba(250, 252, 255, 0.68)", 173, 122},
-	}
-	for _, tc := range cases {
-		if got := vibrancyTintForMode(tc.level, tc.dark); got != tc.css {
-			t.Fatalf("vibrancyTintForMode(%q, %v) = %q, want %q", tc.level, tc.dark, got, tc.css)
-		}
-		if col := glassTintColor(tc.level, tc.dark); col.A != tc.tintA {
-			t.Fatalf("glassTintColor(%q, %v).A = %d, want %d", tc.level, tc.dark, col.A, tc.tintA)
-		}
-		if wash := panelSurfaceWash(tc.level, tc.dark); wash.A != tc.washA {
-			t.Fatalf("panelSurfaceWash(%q, %v).A = %d, want %d", tc.level, tc.dark, wash.A, tc.washA)
-		}
-	}
-}
-
 func TestDragTempPruning(t *testing.T) {
 	dir := t.TempDir()
 	now := time.Now()

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/Lumiaqian/mygo-ui-sdk/behaviors"
+	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
@@ -39,7 +40,7 @@ type templateWindow struct {
 	exporting     bool // 整图导出（渲染 + PNG 编码）正在后台进行
 	statusBadge   string
 	badge         badgeState
-	enter         panelEnterState
+	enter         *tahoe.PanelEnterState
 }
 
 func (tw *templateWindow) setStatusBadge(msg string) {
@@ -113,7 +114,7 @@ func (a *app) openTemplateWindow(img *image.NRGBA, anchor image.Rectangle) {
 		previewSrc:   prevSrc,
 		previewScale: prevScale,
 		opts:         opts,
-		enter:        panelEnterState{enabled: true},
+		enter:        &tahoe.PanelEnterState{},
 	}
 	tw.refreshPreview()
 	a.tplWin = tw
@@ -321,17 +322,17 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 			}
 		}
 
-		p := uiPalette(c)
-		root := liquidPanelEnter(c, contentPanel(c, tw.win), &tw.enter)
+		p := tahoe.CurrentPalette(c)
+		root := tahoe.PanelEnter(c, tahoe.ContentPanel(c, tw.win), tw.enter)
 
 		root.Children(func() {
 			// 1. 顶部无框拖拽标题栏（右侧轻量状态徽标）
-			paintPanelHeader(c, iconTemplate, "SnipGo 套模板", func() {
+			tahoe.PanelHeader(c, iconTemplate, "SnipGo 套模板", func() {
 				badge := tw.badge.Text(tw.statusBadge)
 				if tw.exporting {
 					badge = "正在导出…"
 				}
-				statusBadgePill(c, badge, true)
+				tahoe.StatusBadge(c, badge, true)
 			})
 
 			// 2. 主体左右分栏：左侧独立圆角透明预览画布 + 右侧参数侧边栏
@@ -344,9 +345,9 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 				stage := ui.Box(c).
 					Grow(1).
 					FillHeight().
-					Radius(concentricRadius(windowRadius(tw.win), 16, 6)).
+					Radius(tahoe.ConcentricRadius(tahoe.WindowRadius(tw.win, panelCornerRadius), 16, 6)).
 					Clip().
-					Background(p.StageBg).
+					Background(stageBackground(c, p.Dark)).
 					Border(1, p.CardBorder).
 					InsetShadow(0, 1, 0, 0, p.CardTopRim).
 					Padding(16, 16).
@@ -389,7 +390,7 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 						13,
 						false,
 					).Children(func() {
-						ui.Text(c, estInfo).FontSize(textSize(c, 11)).FontWeight(500).FontFeatures("tnum").NoWrap().TextColor(p.Text)
+						ui.Text(c, estInfo).FontSize(tahoe.TextSize(c, 11)).FontWeight(500).FontFeatures("tnum").NoWrap().TextColor(p.Text)
 					})
 				})
 
@@ -430,7 +431,7 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 								themeRow.Children(func() {
 									sectionTitle(c, "纸色风格")
 									ui.Spacer(c)
-									ui.Text(c, themes[curIdx].Name).FontSize(textSize(c, 11)).FontWeight(500).TextColor(p.ActiveText)
+									ui.Text(c, themes[curIdx].Name).FontSize(tahoe.TextSize(c, 11)).FontWeight(500).TextColor(p.ActiveText)
 								})
 								themeGroup := behaviors.RadioGroup(c.Key("tpl-theme-group"), behaviors.RadioGroupOptions{
 									Label: "纸色风格",
@@ -456,7 +457,7 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 										} else if active || btn.Hovered() {
 											targetScale = 1.07
 										}
-										if sc := btn.AnimateTo("tpl-sw-sc", targetScale, springPop); sc != 1.0 && !c.Preferences().ReduceMotion {
+										if sc := btn.AnimateTo("tpl-sw-sc", targetScale, tahoe.SpringPop()); sc != 1.0 && !c.Preferences().ReduceMotion {
 											btn.Scale(sc, sc)
 										}
 										bdTarget := p.SubtleBorder
@@ -465,7 +466,7 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 										} else if btn.Hovered() {
 											bdTarget = p.ActiveBorder
 										}
-										btn.Border(2, btn.AnimateColor("tpl-sw-bd", bdTarget, colorMorph))
+										btn.Border(2, btn.AnimateColor("tpl-sw-bd", bdTarget, tahoe.ColorMorph()))
 										if active {
 											btn.InsetShadow(0, 0, 0, 1.5, ui.RGB(255, 255, 255))
 										}
@@ -482,11 +483,11 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 							// C. 文案编辑（标题 / 配文）
 							meta := beautify.TemplateMetaByKind(tw.opts.Kind)
 							sectionTitle(c, "卡片文字")
-							txtCard := liquidCard(c, ui.Column(c).Padding(8, 11).Gap(5))
+							txtCard := tahoe.Card(c, ui.Column(c).Padding(8, 11).Gap(5))
 							txtCard.Children(func() {
 								ui.Column(c).Gap(2).Children(func() {
-									ui.Text(c, "标题").FontSize(textSize(c, 10.5)).FontWeight(500).TextColor(p.TextMuted)
-									baseTextInput(c.Key("tpl-title"), &tw.opts.Title).
+									ui.Text(c, "标题").FontSize(tahoe.TextSize(c, 10.5)).FontWeight(500).TextColor(p.TextMuted)
+									tahoe.TextInput(c.Key("tpl-title"), &tw.opts.Title).
 										Label("卡片标题").
 										Height(27).
 										Padding(0, 10).
@@ -495,8 +496,8 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 								})
 
 								ui.Column(c).Gap(2).Children(func() {
-									ui.Text(c, "配文").FontSize(textSize(c, 10.5)).FontWeight(500).TextColor(p.TextMuted)
-									baseTextInput(c.Key("tpl-caption"), &tw.opts.Caption).
+									ui.Text(c, "配文").FontSize(tahoe.TextSize(c, 10.5)).FontWeight(500).TextColor(p.TextMuted)
+									tahoe.TextInput(c.Key("tpl-caption"), &tw.opts.Caption).
 										Label("卡片配文").
 										Height(27).
 										Padding(0, 10).
@@ -517,9 +518,9 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 
 							// D. 版式与日期选项
 							sectionTitle(c, "版式选项")
-							optCard := liquidCard(c, ui.Column(c).Padding(8, 11).Gap(7))
+							optCard := tahoe.Card(c, ui.Column(c).Padding(8, 11).Gap(7))
 							optCard.Children(func() {
-								liquidSwitch(c, "tpl-date", &tw.opts.ShowDate, "显示日期水印")
+								tahoe.Switch(c, "tpl-date", &tw.opts.ShowDate, "显示日期水印")
 								padSel := 1
 								switch tw.opts.Padding {
 								case beautify.PadCompact:
@@ -529,9 +530,9 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 								}
 								padVals := []beautify.TemplatePadding{beautify.PadCompact, beautify.PadNormal, beautify.PadWide}
 								ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {
-									ui.Text(c, "边距").FontSize(textSize(c, 12)).TextColor(p.TextSecondary)
+									ui.Text(c, "边距").FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
 									ui.Spacer(c)
-									if picked := liquidSegmented(c, "tpl-pad", padSel, []string{"紧凑", "标准", "宽幅"}); picked >= 0 {
+									if picked := tahoe.Segmented(c, "tpl-pad", padSel, []string{"紧凑", "标准", "宽幅"}); picked >= 0 {
 										tw.opts.Padding = padVals[picked]
 									}
 								})
@@ -552,19 +553,19 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 					Gap(5).
 					AlignItems(ui.Center).
 					Cursor(ui.CursorGrab)
-				dragChip := liquidSecondaryChrome(c, dragBtn, dragBtn.Hovered(), 14)
+				dragChip := tahoe.SecondaryChrome(c, dragBtn, dragBtn.Hovered(), 14)
 				dragChip.DragDataFrom(func() transfer.Data {
 					pngBytes := tw.ensureFullExport()
 					return tempPNGDragData(pngBytes, "SnipGo-Template")
 				})
 				dragChip.Children(func() {
 					ui.Icon(c, iconDragFile).FontSize(13.5).TextColor(p.Accent)
-					ui.Text(c, "拖出 PNG").FontSize(textSize(c, 11.5)).FontWeight(500).NoWrap().TextColor(p.Text)
+					ui.Text(c, "拖出 PNG").FontSize(tahoe.TextSize(c, 11.5)).FontWeight(500).NoWrap().TextColor(p.Text)
 				})
 
 				ui.Spacer(c)
 
-				liquidGlassGroup(c, 13, 6, func(add func(ui.Element) ui.Element) {
+				tahoe.GlassGroup(c, 13, 6, func(add func(ui.Element) ui.Element) {
 					if glassGroupBtn(c, add, iconSave, "保存 PNG", "保存为 PNG (⌘S 快存 / ⇧⌘S 另存为)") {
 						a.saveTemplateResult(tw)
 					}
@@ -581,7 +582,7 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 }
 
 func (a *app) paintTemplateChoiceCard(c *ui.Context, group behaviors.RadioGroupParts, tw *templateWindow, meta beautify.TemplateMeta) {
-	p := uiPalette(c)
+	p := tahoe.CurrentPalette(c)
 	active := tw.opts.Kind == meta.Kind
 	btn := group.Item(c, meta.Name, active, behaviors.RadioItemOptions{
 		Tooltip: meta.ShortDesc,
@@ -595,7 +596,7 @@ func (a *app) paintTemplateChoiceCard(c *ui.Context, group behaviors.RadioGroupP
 	if btn.Pressed() {
 		targetScale = 0.965
 	}
-	if sc := btn.AnimateTo("tpl-card-sc", targetScale, springPop); sc != 1.0 && !c.Preferences().ReduceMotion {
+	if sc := btn.AnimateTo("tpl-card-sc", targetScale, tahoe.SpringPop()); sc != 1.0 && !c.Preferences().ReduceMotion {
 		btn.Scale(sc, sc)
 	}
 	if !active {
@@ -603,7 +604,7 @@ func (a *app) paintTemplateChoiceCard(c *ui.Context, group behaviors.RadioGroupP
 		if btn.Hovered() {
 			bgTarget = p.CardBgHover
 		}
-		btn.Background(btn.AnimateColor("tpl-card-bg", bgTarget, colorMorph)).
+		btn.Background(btn.AnimateColor("tpl-card-bg", bgTarget, tahoe.ColorMorph())).
 			Border(1, p.CardBorder).
 			InsetShadow(0, 1, 0, 0, p.CardTopRim)
 	}
@@ -631,7 +632,7 @@ func (a *app) paintTemplateChoiceCard(c *ui.Context, group behaviors.RadioGroupP
 		}
 		ui.Row(c).FillWidth().Padding(0, 9).Gap(6).AlignItems(ui.Center).ZIndex(1).Children(func() {
 			ui.Icon(c, ic).FontSize(14).Shrink(0).TextColor(icCol)
-			ui.Text(c, meta.Name).FontSize(textSize(c, 11.5)).FontWeight(600).NoWrap().MaxLines(1).Ellipsis("…").Grow(1).TextColor(titleCol)
+			ui.Text(c, meta.Name).FontSize(tahoe.TextSize(c, 11.5)).FontWeight(600).NoWrap().MaxLines(1).Ellipsis("…").Grow(1).TextColor(titleCol)
 		})
 	})
 	if btn.Clicked() {

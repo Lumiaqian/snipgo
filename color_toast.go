@@ -8,6 +8,7 @@ import (
 
 	"snipgo/internal/beautify"
 
+	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
@@ -41,7 +42,7 @@ func swatchAdaptiveBorder(col color.NRGBA) ui.Color {
 }
 
 func paintColorToast(c *ui.Context, text string, col color.NRGBA) {
-	pal := uiPalette(c)
+	pal := tahoe.CurrentPalette(c)
 	liquidGlassCapsule(
 		c,
 		ui.Row(c.Key("color-copy-toast")).
@@ -83,7 +84,7 @@ func toastWidthForText(displayText string) int {
 }
 
 func paintActionToast(c *ui.Context, text string) {
-	pal := uiPalette(c)
+	pal := tahoe.CurrentPalette(c)
 	liquidGlassCapsule(
 		c,
 		ui.Row(c.Key("action-copy-toast")).

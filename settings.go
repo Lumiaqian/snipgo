@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/Lumiaqian/mygo-ui-sdk/behaviors"
+	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
@@ -26,7 +27,7 @@ type settingsWindow struct {
 	saved         string
 	badge         badgeState
 	saveFailed    bool // 最近一次写入 settings.json 失败
-	enter         panelEnterState
+	enter         *tahoe.PanelEnterState
 	recordingID   string
 	recordingMods ui.Modifiers
 	recordingErr  string
@@ -58,7 +59,7 @@ func (a *app) openSettingsWindow() {
 	}
 	sw := &settingsWindow{
 		draft: a.cfg,
-		enter: panelEnterState{enabled: true},
+		enter: &tahoe.PanelEnterState{},
 	}
 	a.setWin = sw
 	pos := a.placeCenteredPanel(settingsWinW, settingsWinH)
@@ -198,18 +199,18 @@ func (a *app) paintSettingsView(c *ui.Context, sw *settingsWindow) {
 			return
 		}
 
-		p := uiPalette(c)
-		card := liquidPanelEnter(c, contentPanel(c, sw.win), &sw.enter)
+		p := tahoe.CurrentPalette(c)
+		card := tahoe.PanelEnter(c, tahoe.ContentPanel(c, sw.win), sw.enter)
 		defCfg := config.Default(a.picturesDir)
 
 		card.Children(func() {
-			paintPanelHeader(c, iconSettings, "SnipGo 偏好设置", func() {
+			tahoe.PanelHeader(c, iconSettings, "SnipGo 偏好设置", func() {
 				txt := sw.badge.Text(sw.saved)
-				statusBadgePill(c, txt, !strings.Contains(txt, "冲突"))
+				tahoe.StatusBadge(c, txt, !strings.Contains(txt, "冲突"))
 			})
 
 			ui.Row(c).Padding(0, 18, 12, 18).AlignItems(ui.Center).Children(func() {
-				if picked := liquidSegmented(c, "set-tab", sw.tab, []string{"外观与主题", "全局快捷键", "通用与更新", "命令行与 Agent"}); picked >= 0 && picked != sw.tab {
+				if picked := tahoe.Segmented(c, "set-tab", sw.tab, []string{"外观与主题", "全局快捷键", "通用与更新", "命令行与 Agent"}); picked >= 0 && picked != sw.tab {
 					sw.tab = picked
 					if sw.recordingID != "" {
 						a.stopShortcutRecording(sw, true)
@@ -258,7 +259,7 @@ func (a *app) paintSettingsView(c *ui.Context, sw *settingsWindow) {
 	})
 }
 
-func (a *app) paintSettingsAppearanceTab(c *ui.Context, p palette, sw *settingsWindow) {
+func (a *app) paintSettingsAppearanceTab(c *ui.Context, p tahoe.Palette, sw *settingsWindow) {
 	ui.Column(c).FillWidth().Gap(12).Children(func() {
 		secTheme := settingsCard(c)
 		secTheme.Children(func() {
@@ -275,8 +276,8 @@ func (a *app) paintSettingsAppearanceTab(c *ui.Context, p palette, sw *settingsW
 				}
 			}
 			ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
-				ui.Text(c, "外观模式").Width(68).FontSize(textSize(c, 12)).NoWrap().TextColor(p.TextSecondary)
-				if picked := liquidSegmented(c, "set-app", appSel, []string{"跟随系统", "浅色", "深色"}); picked >= 0 && appModes[picked].id != sw.draft.ThemeAppearance {
+				ui.Text(c, "外观模式").Width(68).FontSize(tahoe.TextSize(c, 12)).NoWrap().TextColor(p.TextSecondary)
+				if picked := tahoe.Segmented(c, "set-app", appSel, []string{"跟随系统", "浅色", "深色"}); picked >= 0 && appModes[picked].id != sw.draft.ThemeAppearance {
 					sw.draft.ThemeAppearance = appModes[picked].id
 					a.applyAndSaveSettings(sw.draft)
 					sw.setSavedBadge("✓ 已实时生效")
@@ -296,8 +297,8 @@ func (a *app) paintSettingsAppearanceTab(c *ui.Context, p palette, sw *settingsW
 				}
 			}
 			ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
-				ui.Text(c, "液态玻璃").Width(68).FontSize(textSize(c, 12)).NoWrap().TextColor(p.TextSecondary)
-				if picked := liquidSegmented(c, "set-glass", glassSel, []string{"清透", "标准", "浓磨砂"}); picked >= 0 && glassModes[picked].id != sw.draft.GlassLevel {
+				ui.Text(c, "液态玻璃").Width(68).FontSize(tahoe.TextSize(c, 12)).NoWrap().TextColor(p.TextSecondary)
+				if picked := tahoe.Segmented(c, "set-glass", glassSel, []string{"清透", "标准", "浓磨砂"}); picked >= 0 && glassModes[picked].id != sw.draft.GlassLevel {
 					sw.draft.GlassLevel = glassModes[picked].id
 					a.applyAndSaveSettings(sw.draft)
 					sw.setSavedBadge("✓ 已实时生效")
@@ -306,7 +307,7 @@ func (a *app) paintSettingsAppearanceTab(c *ui.Context, p palette, sw *settingsW
 
 			accentRow := ui.Row(c).AlignItems(ui.Center).Gap(7)
 			accentRow.Children(func() {
-				ui.Text(c, "主题色").Width(68).FontSize(textSize(c, 12)).NoWrap().TextColor(p.TextSecondary)
+				ui.Text(c, "主题色").Width(68).FontSize(tahoe.TextSize(c, 12)).NoWrap().TextColor(p.TextSecondary)
 				accentGroup := behaviors.RadioGroup(c.Key("set-accent-group"), behaviors.RadioGroupOptions{
 					Label: "主题色",
 				})
@@ -341,7 +342,7 @@ func (a *app) paintSettingsAppearanceTab(c *ui.Context, p palette, sw *settingsW
 						} else if active || swBtn.Hovered() {
 							targetScale = 1.08
 						}
-						sc := swBtn.AnimateTo("acc-pop", targetScale, springPop)
+						sc := swBtn.AnimateTo("acc-pop", targetScale, tahoe.SpringPop())
 						if sc != 1.0 && !c.Preferences().ReduceMotion {
 							swBtn.Scale(sc, sc)
 						}
@@ -351,7 +352,7 @@ func (a *app) paintSettingsAppearanceTab(c *ui.Context, p palette, sw *settingsW
 						} else if swBtn.Hovered() {
 							ringCol = p.TextSecondary
 						}
-						animRing := swBtn.AnimateColor("acc-ring", ringCol, colorMorph)
+						animRing := swBtn.AnimateColor("acc-ring", ringCol, tahoe.ColorMorph())
 						swBtn.Border(1.5, animRing).Children(func() {
 							ui.Box(c).Fill().Radius(9).Background(dotCol).Border(1, ui.RGBA(255, 255, 255, 0.38))
 						})
@@ -372,7 +373,7 @@ func (a *app) paintSettingsAppearanceTab(c *ui.Context, p palette, sw *settingsW
 				ui.Box(c).Size(8, 8).Radius(4).Background(p.Accent)
 				ui.Text(c, "所有浮窗实时同步 Liquid Glass 材质与主题强调色").
 					FontSize(12).Grow(1).TextColor(p.TextSecondary)
-				statusBadgePill(c, "效果就绪", true)
+				tahoe.StatusBadge(c, "效果就绪", true)
 			})
 			ui.Row(c).Gap(8).AlignItems(ui.Center).IgnoreInput(true).Children(func() {
 				paintPreviewPillChip(c, iconOCR, "识图", false)
@@ -384,7 +385,7 @@ func (a *app) paintSettingsAppearanceTab(c *ui.Context, p palette, sw *settingsW
 	})
 }
 
-func (a *app) paintSettingsShortcutTab(c *ui.Context, p palette, sw *settingsWindow, defCfg config.Settings) {
+func (a *app) paintSettingsShortcutTab(c *ui.Context, p tahoe.Palette, sw *settingsWindow, defCfg config.Settings) {
 	ui.Column(c).FillWidth().Gap(10).Children(func() {
 		sec2 := settingsCard(c)
 		sec2.Children(func() {
@@ -397,7 +398,7 @@ func (a *app) paintSettingsShortcutTab(c *ui.Context, p palette, sw *settingsWin
 					Background(ui.RGBA(235, 68, 60, 0.14)).
 					Border(1, ui.RGBA(235, 68, 60, 0.42)).
 					Children(func() {
-						ui.Text(c, sw.recordingErr).FontSize(textSize(c, 11)).TextColor(ui.RGB(235, 68, 60))
+						ui.Text(c, sw.recordingErr).FontSize(tahoe.TextSize(c, 11)).TextColor(ui.RGB(235, 68, 60))
 					})
 			}
 		})
@@ -408,27 +409,27 @@ func (a *app) paintSettingsShortcutTab(c *ui.Context, p palette, sw *settingsWin
 	})
 }
 
-func (a *app) paintSettingsGeneralTab(c *ui.Context, p palette, sw *settingsWindow) {
+func (a *app) paintSettingsGeneralTab(c *ui.Context, p tahoe.Palette, sw *settingsWindow) {
 	sc := ui.Scroll(c).Fill().ScrollbarInsets(4, 0, 4)
 	sc.Children(func() {
 		ui.Column(c).FillWidth().Gap(12).Children(func() {
 			sectionTitle(c, "快存与通用工作流")
 			sec1 := settingsCard(c)
 			sec1.Children(func() {
-				if liquidSwitch(c, "quicksave", &sw.draft.QuickSave, "按 ⌘S 免弹窗一键快存到默认文件夹（⇧⌘S 另存为）") {
+				if tahoe.Switch(c, "quicksave", &sw.draft.QuickSave, "按 ⌘S 免弹窗一键快存到默认文件夹（⇧⌘S 另存为）") {
 					a.applyAndSaveSettings(sw.draft)
 					sw.setSavedBadge("✓ 已保存")
 				}
-				if liquidSwitch(c, "copyonsave", &sw.draft.CopyOnSave, "保存 PNG 文件时自动同时复制图像到剪贴板") {
+				if tahoe.Switch(c, "copyonsave", &sw.draft.CopyOnSave, "保存 PNG 文件时自动同时复制图像到剪贴板") {
 					a.applyAndSaveSettings(sw.draft)
 					sw.setSavedBadge("✓ 已保存")
 				}
-				if liquidSwitch(c, "openatlogin", &sw.draft.OpenAtLogin, "登录 macOS 时自动启动 SnipGo") {
+				if tahoe.Switch(c, "openatlogin", &sw.draft.OpenAtLogin, "登录 macOS 时自动启动 SnipGo") {
 					a.applyAndSaveSettings(sw.draft)
 					sw.setSavedBadge("✓ 已保存")
 				}
 				saveHistory := !sw.draft.DisableHistory
-				if liquidSwitch(c, "savehistory", &saveHistory, "保存最近截图历史（关闭后不再记录新的截图）") {
+				if tahoe.Switch(c, "savehistory", &saveHistory, "保存最近截图历史（关闭后不再记录新的截图）") {
 					sw.draft.DisableHistory = !saveHistory
 					a.applyAndSaveSettings(sw.draft)
 					sw.setSavedBadge("✓ 已保存")
@@ -437,7 +438,7 @@ func (a *app) paintSettingsGeneralTab(c *ui.Context, p palette, sw *settingsWind
 				dirRow := ui.Row(c).AlignItems(ui.Center).Gap(6)
 				dirRow.Children(func() {
 					ui.Icon(c, iconFolder).FontSize(14).TextColor(p.TextSecondary)
-					ui.Text(c, sw.draft.QuickSaveDir).FontSize(textSize(c, 11.5)).MaxLines(1).Ellipsis("…").Grow(1).
+					ui.Text(c, sw.draft.QuickSaveDir).FontSize(tahoe.TextSize(c, 11.5)).MaxLines(1).Ellipsis("…").Grow(1).
 						TextColor(p.TextSecondary)
 					if miniPillBtn(c, nil, "更改目录…", false) {
 						curDir := sw.draft.QuickSaveDir
@@ -462,7 +463,7 @@ func (a *app) paintSettingsGeneralTab(c *ui.Context, p palette, sw *settingsWind
 					}
 				})
 
-				if liquidSwitch(c, "record-countdown", &sw.draft.RecordCountdown, "录屏前 3 秒倒计时") {
+				if tahoe.Switch(c, "record-countdown", &sw.draft.RecordCountdown, "录屏前 3 秒倒计时") {
 					a.applyAndSaveSettings(sw.draft)
 					sw.setSavedBadge("✓ 已保存")
 				}
@@ -475,9 +476,9 @@ func (a *app) paintSettingsGeneralTab(c *ui.Context, p palette, sw *settingsWind
 					}
 				}
 				ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
-					ui.Text(c, "延时定格倒计时：").FontSize(textSize(c, 12)).TextColor(p.TextSecondary)
+					ui.Text(c, "延时定格倒计时：").FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
 					ui.Spacer(c)
-					if picked := liquidSegmented(c, "set-delay", delaySel, []string{"3 秒", "5 秒", "10 秒"}); picked >= 0 && delayVals[picked] != sw.draft.DelaySeconds {
+					if picked := tahoe.Segmented(c, "set-delay", delaySel, []string{"3 秒", "5 秒", "10 秒"}); picked >= 0 && delayVals[picked] != sw.draft.DelaySeconds {
 						sw.draft.DelaySeconds = delayVals[picked]
 						a.applyAndSaveSettings(sw.draft)
 						sw.setSavedBadge("✓ 已保存")
@@ -493,9 +494,9 @@ func (a *app) paintSettingsGeneralTab(c *ui.Context, p palette, sw *settingsWind
 					}
 				}
 				ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
-					ui.Text(c, "默认取色格式：").FontSize(textSize(c, 12)).TextColor(p.TextSecondary)
+					ui.Text(c, "默认取色格式：").FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
 					ui.Spacer(c)
-					if picked := liquidSegmented(c, "set-colorfmt", fmtSel, []string{"HEX", "RGB", "OKLCH", "Tailwind"}); picked >= 0 && fmtVals[picked] != sw.draft.ColorFormat {
+					if picked := tahoe.Segmented(c, "set-colorfmt", fmtSel, []string{"HEX", "RGB", "OKLCH", "Tailwind"}); picked >= 0 && fmtVals[picked] != sw.draft.ColorFormat {
 						sw.draft.ColorFormat = fmtVals[picked]
 						a.applyAndSaveSettings(sw.draft)
 						sw.setSavedBadge("✓ 已保存")
@@ -511,24 +512,24 @@ func (a *app) paintSettingsGeneralTab(c *ui.Context, p palette, sw *settingsWind
 					ui.Text(c, "当前版本："+formatVersion(currentAppVersion())).
 						FontSize(12).FontWeight(500).FontFeatures("tnum").NoWrap().TextColor(p.Text)
 					if a.upd != nil && a.upd.stagedVersion != "" {
-						statusBadgePill(c, "可重启更新 "+formatVersion(a.upd.stagedVersion), true)
+						tahoe.StatusBadge(c, "可重启更新 "+formatVersion(a.upd.stagedVersion), true)
 					} else if rel := a.availableUpdate(); rel != nil {
-						statusBadgePill(c, "有新版本 "+formatVersion(rel.Version), false)
+						tahoe.StatusBadge(c, "有新版本 "+formatVersion(rel.Version), false)
 					} else if a.upd != nil && a.upd.state == updUpToDate {
-						statusBadgePill(c, "已是最新", true)
+						tahoe.StatusBadge(c, "已是最新", true)
 					} else if sw.draft.AutoCheckUpdates {
-						statusBadgePill(c, "自动检测", false)
+						tahoe.StatusBadge(c, "自动检测", false)
 					}
 					ui.Spacer(c)
 					if miniPillBtn(c, iconUpdate, "检查更新", false) {
 						a.checkForUpdates(true)
 					}
 				})
-				if liquidSwitch(c, "autoupd", &sw.draft.AutoCheckUpdates, "启动时自动检查更新（每 24 小时后台静默检测）") {
+				if tahoe.Switch(c, "autoupd", &sw.draft.AutoCheckUpdates, "启动时自动检查更新（每 24 小时后台静默检测）") {
 					a.applyAndSaveSettings(sw.draft)
 					sw.setSavedBadge("✓ 已保存")
 				}
-				if liquidSwitch(c, "preupd", &sw.draft.IncludePrereleases, "接收测试预览版（Beta / Pre-release）") {
+				if tahoe.Switch(c, "preupd", &sw.draft.IncludePrereleases, "接收测试预览版（Beta / Pre-release）") {
 					a.applyAndSaveSettings(sw.draft)
 					sw.setSavedBadge("✓ 已保存")
 				}
@@ -551,20 +552,20 @@ func (a *app) paintSettingsGeneralTab(c *ui.Context, p palette, sw *settingsWind
 }
 
 func sectionTitle(c *ui.Context, title string) {
-	ui.Text(c, title).FontSize(textSize(c, 11.5)).FontWeight(600).TextColor(uiPalette(c).TextSecondary)
+	ui.Text(c, title).FontSize(tahoe.TextSize(c, 11.5)).FontWeight(600).TextColor(tahoe.CurrentPalette(c).TextSecondary)
 }
 
 func settingsCard(c *ui.Context) ui.Element {
-	return liquidCard(c, ui.Column(c).Padding(12, 14).Gap(9))
+	return tahoe.Card(c, ui.Column(c).Padding(12, 14).Gap(9))
 }
 
 func paintPreviewPillChip(c *ui.Context, ic *ui.SVG, label string, primary bool) {
-	p := uiPalette(c)
+	p := tahoe.CurrentPalette(c)
 	el := ui.Row(c).Height(26).Padding(0, 9).Gap(4).AlignItems(ui.Center).Radius(13).Shrink(0)
 	if primary {
-		liquidPrimaryChrome(c, el, 13)
+		tahoe.PrimaryChrome(c, el, 13)
 	} else {
-		liquidSecondaryChrome(c, el, false, 13)
+		tahoe.SecondaryChrome(c, el, false, 13)
 	}
 	el.Children(func() {
 		col := p.Text
@@ -574,17 +575,17 @@ func paintPreviewPillChip(c *ui.Context, ic *ui.SVG, label string, primary bool)
 		if ic != nil {
 			ui.Icon(c, ic).FontSize(14).TextColor(col)
 		}
-		ui.Text(c, label).FontSize(textSize(c, 12)).FontWeight(500).NoWrap().TextColor(col)
+		ui.Text(c, label).FontSize(tahoe.TextSize(c, 12)).FontWeight(500).NoWrap().TextColor(col)
 	})
 }
 
-func (a *app) paintCommandLineCard(c *ui.Context, p palette, sw *settingsWindow) {
+func (a *app) paintCommandLineCard(c *ui.Context, p tahoe.Palette, sw *settingsWindow) {
 	sectionTitle(c, "命令行与 Agent")
 	settingsCard(c).Children(func() {
-		if liquidSwitch(c, "agent-ipc", &sw.draft.AllowAgentIPC, "允许本机命令行与 Agent 访问桌面与历史") {
+		if tahoe.Switch(c, "agent-ipc", &sw.draft.AllowAgentIPC, "允许本机命令行与 Agent 访问桌面与历史") {
 			a.applyAndSaveSettings(sw.draft)
 		}
-		ui.Text(c, "开启后，同一账户下的本机程序可读取截图历史、列举窗口、抓图、录制或贴图。").FontSize(textSize(c, 12)).TextColor(p.TextSecondary)
+		ui.Text(c, "开启后，同一账户下的本机程序可读取截图历史、列举窗口、抓图、录制或贴图。").FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
 		home, homeErr := os.UserHomeDir()
 		exe, exeErr := os.Executable()
 		link := filepath.Join(home, ".local", "bin", "snipgo")
@@ -597,7 +598,7 @@ func (a *app) paintCommandLineCard(c *ui.Context, p palette, sw *settingsWindow)
 				status += " · 请将 ~/.local/bin 加入 PATH"
 			}
 		}
-		ui.Text(c, status).FontSize(textSize(c, 12)).TextColor(p.TextSecondary)
+		ui.Text(c, status).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
 		if miniPillBtn(c, nil, "安装命令行工具", false) {
 			switch {
 			case installed:

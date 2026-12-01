@@ -8,6 +8,7 @@ import (
 	"math"
 	"snipgo/internal/pinops"
 
+	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
@@ -174,7 +175,7 @@ func (a *app) paintPinCompareLayer(c *ui.Context, p *pinWin, w, h float32) {
 				pt.RichText(sx-tw*0.5, cy-th*0.5, 0, sp)
 			})
 		// 左上 / 右上极简角标
-		pal := uiPalette(c)
+		pal := tahoe.CurrentPalette(c)
 		liquidGlassCapsule(
 			c,
 			ui.Row(c).Absolute().Left(8).Top(8).Height(20).Padding(0, 8).AlignItems(ui.Center).ZIndex(5).
@@ -220,7 +221,7 @@ func (a *app) paintPinCompareLayer(c *ui.Context, p *pinWin, w, h float32) {
 		if p.compareDiff {
 			cmpSel = 1
 		}
-		if picked := compactSegmented(c, "pin-cmp", cmpSel, []string{"拉帘", diffLabel}); picked >= 0 {
+		if picked := tahoe.CompactSegmented(c, "pin-cmp", cmpSel, []string{"拉帘", diffLabel}); picked >= 0 {
 			p.compareDiff = picked == 1
 		}
 		if miniPillBtn(c, iconCopy, "复制", true) {

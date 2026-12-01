@@ -34,6 +34,11 @@ func TestRecordingViewsAcrossThemesAndDirections(t *testing.T) {
 			uitest.AssertAgentReady(t, tt, opts)
 			uitest.AssertThemeParity(t, tt, opts)
 			uitest.AssertDirectionParity(t, tt, opts)
+			if v.name == "preview" {
+				tt.SetPreferences(ui.Preferences{TextScale: 1.5})
+				tt.Frame()
+				checkScaledTargets(t, tt, v.w, v.h, "播放 / 暂停", "复制文件", "保存")
+			}
 		})
 	}
 }

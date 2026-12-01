@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
@@ -126,7 +127,7 @@ type updateManager struct {
 	opSeq    uint64
 	opCancel context.CancelFunc
 	bgCancel context.CancelFunc
-	enter    panelEnterState
+	enter    *tahoe.PanelEnterState
 	onMain   func(func())
 	onOpen   func()
 }
@@ -478,7 +479,7 @@ func (a *app) openUpdateWindow() {
 		u.win.Invalidate()
 		return
 	}
-	u.enter = panelEnterState{enabled: true}
+	u.enter = &tahoe.PanelEnterState{}
 	pos := a.placeCenteredPanel(updateWinW, updateWinH)
 	u.win = mygo.NewWindow(mygo.WindowOptions{
 		Title:                "SnipGo 软件更新",
@@ -526,23 +527,23 @@ func (a *app) paintUpdateView(c *ui.Context, u *updateManager) {
 			return
 		}
 
-		p := uiPalette(c)
-		card := liquidPanelEnter(c, contentPanel(c, u.win), &u.enter)
+		p := tahoe.CurrentPalette(c)
+		card := tahoe.PanelEnter(c, tahoe.ContentPanel(c, u.win), u.enter)
 
 		card.Children(func() {
 			// 1. 顶部无框拖拽标题栏（状态徽标右对齐）
-			paintPanelHeader(c, iconUpdate, "SnipGo 软件更新", func() {
+			tahoe.PanelHeader(c, iconUpdate, "SnipGo 软件更新", func() {
 				switch u.state {
 				case updReady:
-					statusBadgePill(c, "✓ 更新就绪", true)
+					tahoe.StatusBadge(c, "✓ 更新就绪", true)
 				case updAvailable:
 					if u.release != nil && u.release.Prerelease {
-						statusBadgePill(c, "Beta 预览版", false)
+						tahoe.StatusBadge(c, "Beta 预览版", false)
 					} else {
-						statusBadgePill(c, "发现新版本", false)
+						tahoe.StatusBadge(c, "发现新版本", false)
 					}
 				case updUpToDate:
-					statusBadgePill(c, "已是最新", true)
+					tahoe.StatusBadge(c, "已是最新", true)
 				}
 			})
 
@@ -559,7 +560,7 @@ func (a *app) paintUpdateView(c *ui.Context, u *updateManager) {
 	})
 }
 
-func (a *app) paintUpdateHero(c *ui.Context, p palette, u *updateManager) {
+func (a *app) paintUpdateHero(c *ui.Context, p tahoe.Palette, u *updateManager) {
 	headline, sub := a.updateHeroText(u)
 	row := ui.Row(c).Gap(14).AlignItems(ui.Center)
 	row.Children(func() {
@@ -582,8 +583,8 @@ func (a *app) paintUpdateHero(c *ui.Context, p palette, u *updateManager) {
 		}
 
 		ui.Column(c).Grow(1).Gap(3).Children(func() {
-			ui.Text(c, headline).FontSize(textSize(c, 15)).FontWeight(600).NoWrap().MaxLines(1).Ellipsis("…").TextColor(p.Text)
-			ui.Text(c, sub).FontSize(textSize(c, 12)).FontFeatures("tnum").MaxLines(2).TextColor(p.TextSecondary)
+			ui.Text(c, headline).FontSize(tahoe.TextSize(c, 15)).FontWeight(600).NoWrap().MaxLines(1).Ellipsis("…").TextColor(p.Text)
+			ui.Text(c, sub).FontSize(tahoe.TextSize(c, 12)).FontFeatures("tnum").MaxLines(2).TextColor(p.TextSecondary)
 		})
 	})
 }
@@ -623,19 +624,19 @@ func (a *app) updateHeroText(u *updateManager) (string, string) {
 	}
 }
 
-func (a *app) paintUpdateBody(c *ui.Context, p palette, u *updateManager) {
+func (a *app) paintUpdateBody(c *ui.Context, p tahoe.Palette, u *updateManager) {
 	switch u.state {
 	case updAvailable:
 		notesText := "本次更新包含稳定性改进与性能优化。"
 		if u.release != nil && strings.TrimSpace(u.release.Notes) != "" {
 			notesText = u.release.Notes
 		}
-		notesCard := liquidCard(c, ui.Box(c).Grow(1).Clip())
+		notesCard := tahoe.Card(c, ui.Box(c).Grow(1).Clip())
 		notesCard.Children(func() {
 			sc := ui.Scroll(c).Fill().Padding(12, 14).ScrollbarInsets(8, 0, 8)
 			sc.Children(func() {
 				ui.Column(c).Gap(6).Children(func() {
-					ui.Text(c, "更新日志").FontSize(textSize(c, 11)).FontWeight(600).TextColor(p.TextMuted)
+					ui.Text(c, "更新日志").FontSize(tahoe.TextSize(c, 11)).FontWeight(600).TextColor(p.TextMuted)
 					for i, ln := range parseReleaseNoteLines(notesText) {
 						cKey := c.Key(9000 + i)
 						switch ln.kind {
@@ -644,7 +645,7 @@ func (a *app) paintUpdateBody(c *ui.Context, p palette, u *updateManager) {
 						case noteBullet:
 							ui.Row(cKey).Gap(6).AlignItems(ui.Start).Children(func() {
 								ui.Box(c).Size(5, 5).Radius(2.5).Margin(6, 0, 0, 0).Shrink(0).Background(p.Accent)
-								ui.Text(c, ln.text).FontSize(textSize(c, 12)).LineHeight(1.45).Grow(1).TextColor(p.Text)
+								ui.Text(c, ln.text).FontSize(tahoe.TextSize(c, 12)).LineHeight(1.45).Grow(1).TextColor(p.Text)
 							})
 						default:
 							ui.Text(cKey, ln.text).FontSize(12).LineHeight(1.45).TextColor(p.TextSecondary)
@@ -664,7 +665,7 @@ func (a *app) paintUpdateBody(c *ui.Context, p palette, u *updateManager) {
 		}
 
 	case updDownloading, updVerifying, updExtracting:
-		progCard := liquidCard(c, ui.Column(c).Grow(1).Padding(18, 18).Gap(12).Justify(ui.Center))
+		progCard := tahoe.Card(c, ui.Column(c).Grow(1).Padding(18, 18).Gap(12).Justify(ui.Center))
 		progCard.Children(func() {
 			var frac float32
 			stageLabel := "正在连接更新下载通道…"
@@ -691,10 +692,10 @@ func (a *app) paintUpdateBody(c *ui.Context, p palette, u *updateManager) {
 			}
 
 			ui.Row(c).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, stageLabel).FontSize(textSize(c, 12.5)).FontWeight(500).FontFeatures("tnum").TextColor(p.Text)
+				ui.Text(c, stageLabel).FontSize(tahoe.TextSize(c, 12.5)).FontWeight(500).FontFeatures("tnum").TextColor(p.Text)
 				ui.Spacer(c)
 				if rightLabel != "" {
-					ui.Text(c, rightLabel).FontSize(textSize(c, 12.5)).FontWeight(600).FontFeatures("tnum").TextColor(p.ActiveText).
+					ui.Text(c, rightLabel).FontSize(tahoe.TextSize(c, 12.5)).FontWeight(600).FontFeatures("tnum").TextColor(p.ActiveText).
 						ContentTransition(ui.ContentTransition{Numeric: true})
 				}
 			})
@@ -702,7 +703,7 @@ func (a *app) paintUpdateBody(c *ui.Context, p palette, u *updateManager) {
 			progBar := ui.Box(c.Key("upd-prog-bar")).Height(9).Radius(4.5).Clip().
 				Background(p.InputBg).
 				Border(1, p.InputBorder)
-			animFrac := progBar.AnimateTo("dl-pct", frac, springSmooth)
+			animFrac := progBar.AnimateTo("dl-pct", frac, tahoe.SpringSmooth())
 			progBar.Draw(func(painter *ui.Painter, r ui.Rect) {
 				w := max(float32(8), r.W*min(1, max(0, animFrac)))
 				painter.FillGradient(
@@ -722,13 +723,13 @@ func (a *app) paintUpdateBody(c *ui.Context, p palette, u *updateManager) {
 		})
 
 	case updReady:
-		readyCard := liquidCard(c, ui.Column(c).Grow(1).Padding(18, 20).Gap(10).Justify(ui.Center).AlignItems(ui.Center))
+		readyCard := tahoe.Card(c, ui.Column(c).Grow(1).Padding(18, 20).Gap(10).Justify(ui.Center).AlignItems(ui.Center))
 		readyCard.Children(func() {
 			ui.Row(c).Height(28).Padding(0, 12).Gap(6).AlignItems(ui.Center).Radius(14).
 				Background(p.BadgeSuccessBg).Border(1, p.BadgeSuccessBd).
 				Children(func() {
 					ui.Icon(c, iconCheck).FontSize(13.5).TextColor(p.BadgeSuccessFg)
-					ui.Text(c, "Ed25519 签名与安装包校验已通过").FontSize(textSize(c, 12)).FontWeight(600).TextColor(p.BadgeSuccessFg)
+					ui.Text(c, "Ed25519 签名与安装包校验已通过").FontSize(tahoe.TextSize(c, 12)).FontWeight(600).TextColor(p.BadgeSuccessFg)
 				})
 			ui.Text(c, "新版 SnipGo 已准备就绪，点击下方「立即重启应用」即可完成替换并重新打开。").
 				FontSize(12.5).LineHeight(1.5).TextColor(p.Text)
@@ -737,7 +738,7 @@ func (a *app) paintUpdateBody(c *ui.Context, p palette, u *updateManager) {
 		})
 
 	default:
-		statusCard := liquidCard(c, ui.Column(c).Grow(1).Padding(18, 20).Gap(10).Justify(ui.Center).AlignItems(ui.Center))
+		statusCard := tahoe.Card(c, ui.Column(c).Grow(1).Padding(18, 20).Gap(10).Justify(ui.Center).AlignItems(ui.Center))
 		statusCard.Children(func() {
 			var ic *ui.SVG
 			var col ui.Color
@@ -766,13 +767,13 @@ func (a *app) paintUpdateBody(c *ui.Context, p palette, u *updateManager) {
 						ui.Icon(c, ic).FontSize(20).TextColor(col)
 					})
 			}
-			ui.Text(c, headline).FontSize(textSize(c, 13)).FontWeight(600).TextColor(p.Text)
+			ui.Text(c, headline).FontSize(tahoe.TextSize(c, 13)).FontWeight(600).TextColor(p.Text)
 			if sub != "" {
 				subCol := p.TextMuted
 				if u.state == updError {
 					subCol = ui.RGB(235, 68, 60)
 				}
-				ui.Text(c, sub).FontSize(textSize(c, 11.5)).LineHeight(1.45).TextColor(subCol)
+				ui.Text(c, sub).FontSize(tahoe.TextSize(c, 11.5)).LineHeight(1.45).TextColor(subCol)
 			}
 			if !u.lastChecked.IsZero() {
 				ui.Text(c, "上次检查时间："+u.lastChecked.Format("15:04:05")).
@@ -782,12 +783,12 @@ func (a *app) paintUpdateBody(c *ui.Context, p palette, u *updateManager) {
 	}
 }
 
-func (a *app) paintUpdateFooter(c *ui.Context, p palette, u *updateManager) {
+func (a *app) paintUpdateFooter(c *ui.Context, p tahoe.Palette, u *updateManager) {
 	footer := ui.Row(c).Height(54).Padding(0, 18).Gap(8).AlignItems(ui.Center).ZIndex(2)
 	footer.Children(func() {
 		switch u.state {
 		case updAvailable:
-			liquidGlassGroup(c, 13, 6, func(add func(ui.Element) ui.Element) {
+			tahoe.GlassGroup(c, 13, 6, func(add func(ui.Element) ui.Element) {
 				if glassGroupBtn(c, add, nil, "跳过", "跳过此版本，以后不再自动弹窗提示") {
 					if u.release != nil {
 						a.cfg.SkippedVersion = u.release.Version
@@ -822,7 +823,7 @@ func (a *app) paintUpdateFooter(c *ui.Context, p palette, u *updateManager) {
 			}
 
 		case updDownloading, updVerifying, updExtracting:
-			ui.Text(c, "更新包通过 Ed25519 验签完成后才会生效").FontSize(textSize(c, 11)).TextColor(p.TextMuted)
+			ui.Text(c, "更新包通过 Ed25519 验签完成后才会生效").FontSize(tahoe.TextSize(c, 11)).TextColor(p.TextMuted)
 			ui.Spacer(c)
 			if u.state == updDownloading {
 				if actionPillBtn(c, iconClose, "取消下载", "中止本次下载", false, true) {
@@ -858,7 +859,7 @@ func (a *app) paintUpdateFooter(c *ui.Context, p palette, u *updateManager) {
 			}
 
 		default: // updChecking / updIdle
-			ui.Text(c, "正在连接 GitHub Releases…").FontSize(textSize(c, 11)).TextColor(p.TextMuted)
+			ui.Text(c, "正在连接 GitHub Releases…").FontSize(tahoe.TextSize(c, 11)).TextColor(p.TextMuted)
 			ui.Spacer(c)
 			if miniPillBtn(c, nil, "取消", false) {
 				a.cancelUpdateOp()

@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
@@ -344,12 +345,12 @@ func (a *app) paintScrollCtrlView(c *ui.Context, sc *scrollCaptureSession) {
 		pxW, pxH, frames, capped, paused := sc.pxW, sc.pxH, sc.frames, sc.capped, sc.paused
 		sc.mu.Unlock()
 
-		p := uiPalette(c)
-		card := liquidGlassPanel(c, ui.Column(c))
+		p := tahoe.CurrentPalette(c)
+		card := tahoe.GlassPanel(c, ui.Column(c))
 
 		card.Children(func() {
 			// 无框拖拽标题栏 + 右上实时状态胶囊
-			paintPanelHeader(c, iconScrollCap, "滚动长截图", func() {
+			tahoe.PanelHeader(c, iconScrollCap, "滚动长截图", func() {
 				if macTrafficCloseBtn(c, "取消长截图", "取消 (⌘W / Esc)") {
 					go mygo.RunOnMain(a.stopScrollCapture)
 				}
@@ -381,7 +382,7 @@ func (a *app) paintScrollCtrlView(c *ui.Context, sc *scrollCaptureSession) {
 					FillWidth().
 					Radius(14).
 					Clip().
-					Background(p.StageBg).
+					Background(stageBackground(c, p.Dark)).
 					Border(1, ui.RGBA(52, 199, 89, 0.45)).
 					AlignItems(ui.Center).
 					Justify(ui.Center)
@@ -423,21 +424,21 @@ func (a *app) paintScrollCtrlView(c *ui.Context, sc *scrollCaptureSession) {
 				Gap(6).
 				AlignItems(ui.Center)
 			footer.Children(func() {
-				liquidGlassGroup(c, 13, 6, func(add func(ui.Element) ui.Element) {
+				tahoe.GlassGroup(c, 13, 6, func(add func(ui.Element) ui.Element) {
 					pauseIc, pauseLabel, pauseTip := iconPause, "暂停拼接", "暂停自动拼接 (Space)"
 					if paused {
 						pauseIc, pauseLabel, pauseTip = iconPlay, "继续拼接", "继续自动拼接 (Space)"
 					}
-					if iconToolBtn(c, pauseIc, pauseLabel, pauseTip, paused, false) {
+					if tahoe.IconToolButton(c, pauseIc, pauseLabel, pauseTip, paused, false) {
 						sc.togglePause()
 						if sc.ctrlWin != nil {
 							sc.ctrlWin.Invalidate()
 						}
 					}
-					if iconToolBtn(c, iconPin, "长图贴图", "转为桌面贴图 (T)", false, false) {
+					if tahoe.IconToolButton(c, iconPin, "长图贴图", "转为桌面贴图 (T)", false, false) {
 						go mygo.RunOnMain(func() { a.finishScrollCapture("pin") })
 					}
-					if iconToolBtn(c, iconSave, "保存长图", "保存长图 PNG (⌘S / ⇧⌘S)", false, false) {
+					if tahoe.IconToolButton(c, iconSave, "保存长图", "保存长图 PNG (⌘S / ⇧⌘S)", false, false) {
 						go mygo.RunOnMain(func() { a.finishScrollCapture("save") })
 					}
 				})

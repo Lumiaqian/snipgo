@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/Lumiaqian/mygo-ui-sdk/uitest"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -63,6 +64,21 @@ func TestUITestPilotOverlayToolbarAgentReady(t *testing.T) {
 	tt.ClickAt(500, 300)
 	tt.Frame()
 
+	tt.SetPreferences(ui.Preferences{TextScale: 1.5})
+	tt.Frame()
+	bar, ok := tt.Access("标注工具栏")
+	if !ok {
+		t.Fatal("missing toolbar")
+	}
+	copyButton, ok := tt.Access("复制")
+	if !ok {
+		t.Fatal("missing copy button")
+	}
+	if copyButton.Bounds.Y < bar.Bounds.Y || copyButton.Bounds.Y+copyButton.Bounds.H > bar.Bounds.Y+bar.Bounds.H {
+		t.Fatalf("scaled copy button %+v exceeds toolbar %+v", copyButton.Bounds, bar.Bounds)
+	}
+	tt.SetPreferences(ui.Preferences{TextScale: 1})
+	tt.Frame()
 	walkThemes(t, tt, "toolbar")
 	// Click 放大 to activate loupe tool and open the style sub-toolbar.
 	if err := tt.Click("放大"); err != nil {
@@ -138,7 +154,7 @@ func TestLiquidSwitchAccessibleAndKeyboardToggle(t *testing.T) {
 	tt := ui.NewTester(func(c *ui.Context) {
 		withAppTheme(c, func() {
 			ui.Column(c).Padding(16).Children(func() {
-				if liquidSwitch(c, "demo", &on, "启用快存") {
+				if tahoe.Switch(c, "demo", &on, "启用快存") {
 					changes++
 				}
 			})
@@ -297,6 +313,11 @@ func TestGeneralSettingsFirstScreen(t *testing.T) {
 	if err := uitest.CheckFirstScreen(viewport, full, ui.Rect{W: settingsWinW, H: settingsWinH}, ui.RoleButton, "检查更新"); err != nil {
 		t.Fatal(err)
 	}
+	viewport.SetPreferences(ui.Preferences{TextScale: 1.5})
+	viewport.Frame()
+	checkScaledTargets(t, viewport, settingsWinW, settingsWinH, "恢复默认", "完成")
+	viewport.SetPreferences(ui.Preferences{TextScale: 1})
+	viewport.Frame()
 	walkThemes(t, viewport, "settings")
 	if dir := os.Getenv("SNIPGO_PREVIEW_DIR"); dir != "" {
 		savePNGFile(t, filepath.Join(dir, "settings-general-first-screen.png"), viewport.Image())
@@ -722,14 +743,14 @@ func walkThemes(t *testing.T, tt *ui.Tester, stem string) {
 }
 
 func TestPanelDisplayPreferences(t *testing.T) {
-	var got palette
+	var got tahoe.Palette
 	var font float32
-	enter := panelEnterState{enabled: true}
+	enter := &tahoe.PanelEnterState{}
 	tt := ui.NewTesterWith(func(c *ui.Context) {
-		got = uiPalette(c)
-		font = textSize(c, 12)
-		liquidPanelEnter(c, contentPanel(c, nil), &enter).Children(func() {
-			paintPanelHeader(c, nil, "Native header", nil)
+		got = tahoe.CurrentPalette(c)
+		font = tahoe.TextSize(c, 12)
+		tahoe.PanelEnter(c, tahoe.ContentPanel(c, nil), enter).Children(func() {
+			tahoe.PanelHeader(c, nil, "Native header", nil)
 		})
 	}, 500, 200, ui.TesterOptions{Preferences: ui.Preferences{ReduceTransparency: true, HighContrast: true, ReduceMotion: true, TextScale: 1.5}})
 	tt.SetTitleBar(ui.TitleBar{Height: 46, Left: 76})
@@ -738,7 +759,18 @@ func TestPanelDisplayPreferences(t *testing.T) {
 	if !ok || title.Bounds.X < 76 {
 		t.Fatalf("title under traffic lights: %+v", title)
 	}
-	if got.CardBg.A != 255 || got.TextMuted != got.Text || font != 18 || enter.started {
-		t.Fatalf("display preferences: card alpha %d, font %v, animated %v", got.CardBg.A, font, enter.started)
+	if got.CardBg.A != 255 || got.TextMuted != got.Text || font != 18 || title.Bounds.Y > 48 {
+		t.Fatalf("display preferences: card alpha %d, font %v", got.CardBg.A, font)
+	}
+}
+
+func checkScaledTargets(t *testing.T, tt *ui.Tester, w, h int, labels ...string) {
+	t.Helper()
+	for _, label := range labels {
+		target, ok := tt.Access(label)
+		b := target.Bounds
+		if !ok || target.Offscreen || b.W <= 0 || b.H <= 0 || b.X < 0 || b.Y < 0 || b.X+b.W > float32(w) || b.Y+b.H > float32(h) {
+			t.Errorf("scaled target %q out of %dx%d viewport: %+v", label, w, h, b)
+		}
 	}
 }
