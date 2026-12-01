@@ -322,7 +322,7 @@ func (a *app) paintRecordFooter(c *ui.Context, s *recordStudio, ext string) {
 			drag.Cursor(ui.CursorDefault).Opacity(.55)
 		}
 		drag.Children(func() {
-			ui.Icon(c, iconDragFile).FontSize(14).TextColor(p.Accent)
+			ui.Icon(c, iconDragFile).FontSize(14).TextColor(p.Text)
 			ui.Text(c, label).FontSize(tahoe.TextSize(c, 12)).NoWrap()
 		})
 		ui.Spacer(c)

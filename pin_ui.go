@@ -64,7 +64,7 @@ func (a *app) paintPinHoverBar(c *ui.Context, p *pinWin) {
 				tahoe.SecondaryChrome(c, dragBtn, true, 12)
 			}
 			dragBtn.Children(func() {
-				ui.Icon(c, iconDragFile).FontSize(13.5).TextColor(pal.Accent)
+				ui.Icon(c, iconDragFile).FontSize(13.5).TextColor(pal.Text)
 			})
 		}
 		// 2. 贴图原地二次矢量标注 / 一键主体抠图 / 套模板 / 像素对比
