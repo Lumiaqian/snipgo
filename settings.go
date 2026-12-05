@@ -429,7 +429,7 @@ func (a *app) paintSettingsGeneralTab(c *ui.Context, p tahoe.Palette, sw *settin
 					a.applyAndSaveSettings(sw.draft)
 					sw.setSavedBadge("✓ 已保存")
 				}
-				ui.Text(c, "区域截图快捷键会先留一帧。框选后可选「保存启动画面」。").
+				ui.Text(c, "区域截图先显示启动画面，可在框选前后切回实时画面。").
 					FontSize(tahoe.TextSize(c, 11)).TextColor(p.TextSecondary)
 				if tahoe.Switch(c, "quicksave", &sw.draft.QuickSave, "按 ⌘S 免弹窗一键快存到默认文件夹（⇧⌘S 另存为）") {
 					a.applyAndSaveSettings(sw.draft)

@@ -1,10 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"image"
 	"image/color"
+	"image/png"
 	"os"
 	"path/filepath"
 	"slices"
@@ -776,18 +778,26 @@ func checkScaledTargets(t *testing.T, tt *ui.Tester, w, h int, labels ...string)
 	}
 }
 
-type startupSaveTestUI struct {
+type startupSourceTestUI struct {
 	testOCRUI
-	saves int
+	o     *overlay
+	saved []byte
 }
 
-func (u *startupSaveTestUI) SavePNG([]byte) { u.saves++ }
+func (u *startupSourceTestUI) ShowSelection(screens []crop.Screen) {
+	u.o.setPixels(screens[0].Pixels)
+}
 
-func TestStartupSaveToolbarAgentReady(t *testing.T) {
+func (u *startupSourceTestUI) SavePNG(png []byte) { u.saved = png }
+
+func TestStartupSourceCanBeChosenBeforeAndAfterDragging(t *testing.T) {
 	a := &app{}
 	o := &overlay{bounds: image.Rect(0, 0, 1024, 640)}
 	a.overlays = []*overlay{o}
-	view := &startupSaveTestUI{}
+	view := &startupSourceTestUI{o: o}
+	pixels := makeTestSampleImage(o.bounds.Dx(), o.bounds.Dy())
+	pixel := color.NRGBA{R: 200, G: 90, B: 28, A: 255}
+	pixels.SetNRGBA(100, 100, pixel)
 	a.session = &session.Session{
 		UI:               view,
 		KeepStartupFrame: func() bool { return true },
@@ -796,24 +806,68 @@ func TestStartupSaveToolbarAgentReady(t *testing.T) {
 		},
 	}
 	a.session.Launch = func(gen int) {
-		a.session.Deliver(gen, session.Snapshot{Frames: []crop.Screen{{
-			Bounds: o.bounds, Scale: 1, Pixels: image.NewNRGBA(o.bounds),
-		}}}, nil)
+		a.session.Deliver(gen, session.Snapshot{Frames: []crop.Screen{{Bounds: o.bounds, Scale: 1, Pixels: pixels}}}, nil)
 	}
 	a.session.StartLive()
-	a.session.BeginDrag(0, 100, 100)
-	a.session.MoveDrag(0, 500, 300)
-	a.session.EndDrag()
 	tt := ui.NewTester(a.selectionView(o), o.bounds.Dx(), o.bounds.Dy())
-	opts := uitest.AuditOptions{RequiredInteractive: []string{"保存启动画面", "保存"}, RequireFocusable: true}
+	opts := uitest.AuditOptions{
+		RequiredLabels: []string{"截图画面"}, RequiredInteractive: []string{"启动画面", "实时画面"}, RequireFocusable: true,
+	}
 	uitest.AssertAgentReady(t, tt, opts)
 	uitest.AssertThemeParity(t, tt, opts)
 	uitest.AssertDirectionParity(t, tt, opts)
-	if err := tt.Click("保存启动画面"); err != nil {
+	tt.SetPreferences(ui.Preferences{TextScale: 1.5})
+	tt.Frame()
+	checkScaledTargets(t, tt, o.bounds.Dx(), o.bounds.Dy(), "启动画面", "实时画面")
+	tt.SetPreferences(ui.Preferences{TextScale: 1})
+	tt.Frame()
+	assertSource := func(label string, live bool) {
+		t.Helper()
+		info, ok := tt.Access(label)
+		if !ok || !info.Checked || a.session.IsLive() != live || (o.bitmap == nil) != live {
+			t.Fatalf("%s was not selected and displayed: ok=%v access=%+v live=%v", label, ok, info, a.session.IsLive())
+		}
+	}
+	choose := func(label string, live bool) {
+		t.Helper()
+		if err := tt.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		assertSource(label, live)
+	}
+	assertSource("启动画面", false)
+	if got := color.NRGBAModel.Convert(tt.Image().At(100, 100)); got != pixel {
+		t.Fatalf("startup image must be visible before dragging: %+v", got)
+	}
+	tt.Key(0, ui.KeyTab)
+	if !tt.Focused("启动画面") {
+		t.Fatal("Tab must reach the startup source before any selection")
+	}
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	assertSource("实时画面", true)
+	choose("启动画面", false)
+
+	tt.Press(100, 100)
+	tt.Move(500, 300)
+	tt.Release(500, 300)
+	tt.Press(500, 300)
+	tt.Move(550, 320)
+	tt.Release(550, 320)
+	choose("实时画面", true)
+	choose("启动画面", false)
+	if got, locked, ok := a.session.ActiveRect(); !ok || !locked || got != image.Rect(100, 100, 550, 320) {
+		t.Fatalf("source changes must retain the resized region: %v, %v, %v", got, locked, ok)
+	}
+	if err := tt.Click("保存"); err != nil {
 		t.Fatal(err)
 	}
-	tt.Frame()
-	if view.saves != 1 || a.session.Phase() != session.PhaseIdle {
-		t.Fatal("startup output action did not save and end selection")
+	img, err := png.Decode(bytes.NewReader(view.saved))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if img.Bounds().Size() != image.Pt(450, 220) || color.NRGBAModel.Convert(img.At(0, 0)) != pixel {
+		t.Fatalf("unexpected saved PNG: %v, top-left=%v", img.Bounds(), img.At(0, 0))
 	}
 }

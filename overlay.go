@@ -24,6 +24,14 @@ type overlay struct {
 	closing bool
 }
 
+func (o *overlay) setPixels(pixels *image.NRGBA) {
+	o.pixels = pixels
+	o.bitmap = nil
+	if pixels != nil {
+		o.bitmap = ui.NewBitmap(pixels)
+	}
+}
+
 // overlayTitle 标记选区蒙层窗口，采集时按它把蒙层排除在截图外。
 const overlayTitle = "SnipGo 选区"
 
@@ -40,16 +48,8 @@ func (a *app) ShowSelection(frames []crop.Screen) {
 		if b.Empty() {
 			continue
 		}
-		var bmp *ui.Bitmap
-		if frame.Pixels != nil {
-			bmp = ui.NewBitmap(frame.Pixels)
-		}
-		o := &overlay{
-			bitmap: bmp,
-			pixels: frame.Pixels,
-			bounds: b,
-			index:  i,
-		}
+		o := &overlay{bounds: b, index: i}
+		o.setPixels(frame.Pixels)
 		o.win = mygo.NewWindow(mygo.WindowOptions{
 			Title:           overlayTitle,
 			Width:           b.Dx(),
@@ -103,15 +103,32 @@ func (a *app) ShowSelection(frames []crop.Screen) {
 	}
 }
 
-func (a *app) HideSelection() {
-	a.editOverlay(nil)
-	a.textEditBuf = ""
+func (a *app) setStartupPreview(show bool) {
+	frames := a.session.SetStartupPreview(show)
+	if frames == nil {
+		return
+	}
+	a.commitOrCloseTextEdit()
+	a.resetPreviewSnapshot()
+	for _, o := range a.overlays {
+		o.setPixels(frames[o.index].Pixels)
+	}
+	a.invalidateAll()
+}
+
+func (a *app) resetPreviewSnapshot() {
 	a.cancelPreviewSnap()
 	a.previewSnapGen++
 	a.previewSnapRect = image.Rectangle{}
 	a.previewSnapPending = image.Rectangle{}
 	a.previewSnapImg = nil
 	a.previewSnapBmp = nil
+}
+
+func (a *app) HideSelection() {
+	a.editOverlay(nil)
+	a.textEditBuf = ""
+	a.resetPreviewSnapshot()
 	old := a.overlays
 	a.overlays = nil
 	for _, o := range old {
@@ -158,7 +175,14 @@ func (a *app) selectionView(o *overlay) func(*ui.Context) {
 				})
 				a.paintMask(c, o, canvasHovered)
 				a.paintTextEditor(c, o)
-				toolbarAct = a.paintToolbar(c, o)
+				if a.session.Phase() == session.PhaseSelecting && a.session.HasStartupFrame() &&
+					!a.session.Dragging() && a.ownsCursorDisplay(o) {
+					ui.Row(c.Key("startup-preview-before-selection")).Absolute().Top(14).Right(14).ZIndex(10).Children(func() {
+						toolbarAct = a.paintStartupSource(c)
+					})
+				} else {
+					toolbarAct = a.paintToolbar(c, o)
+				}
 			})
 			if toolbarAct != nil {
 				a.deferUI(toolbarAct)
@@ -182,7 +206,8 @@ func (a *app) onCanvasInput(o *overlay, ev ui.InputEvent) bool {
 			return false
 		}
 		hoverChanged := a.session.Hover(gx, gy)
-		if (len(a.session.PickedColors()) > 0 || a.session.ColorPickerMode() || a.session.AutoOCR()) && len(a.overlays) > 1 && o.index != a.lastOverlayIdx {
+		if (len(a.session.PickedColors()) > 0 || a.session.ColorPickerMode() || a.session.AutoOCR() ||
+			a.session.HasStartupFrame()) && len(a.overlays) > 1 && o.index != a.lastOverlayIdx {
 			a.lastOverlayIdx = o.index
 			a.invalidateOthers(o)
 			return true

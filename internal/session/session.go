@@ -11,6 +11,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"slices"
 	"time"
 
 	"snipgo/internal/annotate"
@@ -284,11 +285,35 @@ func (s *Session) Annotations() *annotate.Canvas {
 // Phase 返回当前阶段。
 func (s *Session) Phase() Phase { return s.phase }
 
-// Gen 返回会话代数；每次开始/取消/确认都会递增，异步结果用它判断是否过期。
+// Gen 返回会话代数，异步结果用它判断会话或画面来源是否已经改变。
 func (s *Session) Gen() int { return s.gen }
 
-// IsLive 报告当前是否为实时透明蒙层模式（未预截全屏）。
+// IsLive 报告当前蒙层是否显示实时画面。
 func (s *Session) IsLive() bool { return s.live }
+
+// HasStartupFrame reports whether the capture can switch between its startup and live views.
+func (s *Session) HasStartupFrame() bool { return len(s.startupFrames) != 0 }
+
+// SetStartupPreview changes the source of an existing selection's pixels.
+// It returns the frames to display without losing the selection or its annotations.
+func (s *Session) SetStartupPreview(show bool) []crop.Screen {
+	showingStartup := !s.live
+	if !s.HasStartupFrame() || show == showingStartup || s.drag.kind != dragNone ||
+		(s.phase != PhaseSelecting && s.phase != PhaseAdjusting) {
+		return nil
+	}
+	s.gen++
+	s.live = !show
+	s.windowOnly = false
+	s.measureMode = false
+	for i := range s.frames {
+		s.frames[i].Pixels = nil
+		if show {
+			s.frames[i].Pixels = s.startupFrames[i].Pixels
+		}
+	}
+	return s.frames
+}
 
 // AutoOCR 报告当前是否为「松手即刻识图」快捷模式。
 func (s *Session) AutoOCR() bool { return s.autoOCR }
@@ -301,7 +326,8 @@ func (s *Session) WindowSnap() bool { return s.windowSnap }
 
 // CanWindowOnly 报告当前已锁定选区是否正好对应一个可独立抠图的原生窗口。
 func (s *Session) CanWindowOnly() bool {
-	return s.phase == PhaseAdjusting && s.CaptureWindow != nil && s.lockedWinID != 0 && s.sel == s.lockedWinRect
+	return (s.live || !s.HasStartupFrame()) && s.phase == PhaseAdjusting &&
+		s.CaptureWindow != nil && s.lockedWinID != 0 && s.sel == s.lockedWinRect
 }
 
 // WindowOnly 报告是否开启了「仅截独立窗口本体（剔除桌面与遮挡窗）」模式。
@@ -402,7 +428,7 @@ func (s *Session) Hotkey() {
 	s.StartFrozen()
 }
 
-// StartLive starts transparent selection, optionally retaining a frame before showing it.
+// StartLive starts the regular selection, optionally showing a frame captured before the overlay.
 func (s *Session) StartLive() {
 	s.startLive(false, false)
 }
@@ -580,11 +606,16 @@ func (s *Session) Deliver(gen int, snap Snapshot, err error) {
 		s.startupLive = nil
 		if err == nil && sameCapturedDisplays(live.Frames, snap.Frames) {
 			s.startupFrames = snap.Frames
-		} else if current, refreshErr := s.Live(); refreshErr == nil && len(current.Frames) != 0 {
+			live.Frames = slices.Clone(snap.Frames)
+			s.live = false
+			s.enterSelecting(*live)
+			return
+		}
+		if current, refreshErr := s.Live(); refreshErr == nil && len(current.Frames) != 0 {
 			*live = current
 		}
 		s.enterSelecting(*live)
-		if s.startupFrames == nil && s.OnStartupFrameUnavailable != nil {
+		if s.OnStartupFrameUnavailable != nil {
 			s.OnStartupFrameUnavailable()
 		}
 		return
@@ -860,7 +891,7 @@ func (s *Session) ShowLoupe() bool {
 		return false
 	}
 	if s.phase == PhaseSelecting {
-		return true
+		return !s.HasStartupFrame()
 	}
 	return s.phase == PhaseAdjusting && s.drag.kind == dragResize
 }
