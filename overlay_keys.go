@@ -81,7 +81,8 @@ func (a *app) handleSelectionKeys(c *ui.Context) bool {
 	keyK := c.Shortcut(0, ui.KeyK)
 	keyP := c.Shortcut(0, ui.KeyP)
 	shiftP := c.Shortcut(ui.Shift, ui.KeyP)
-	tabKey := c.Shortcut(0, ui.KeyTab)
+	// 有画面来源控件时，Tab 用于焦点导航。
+	tabKey := !a.session.HasStartupFrame() && c.Shortcut(0, ui.KeyTab)
 	keyC := c.Shortcut(0, ui.KeyC)
 	shiftC := c.Shortcut(ui.Shift, ui.KeyC)
 	delKey := c.Shortcut(0, ui.KeyBackspace) || c.Shortcut(0, ui.KeyDelete)

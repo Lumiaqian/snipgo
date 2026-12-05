@@ -975,8 +975,8 @@ func TestStartLiveWithPopupMenu(t *testing.T) {
 	launches := 0
 	s.Launch = func(gen int) { launches++; s.Deliver(gen, snap, nil) }
 	s.StartLive()
-	if launches != 1 || s.live {
-		t.Fatal("menu must freeze before selection")
+	if launches != 1 || s.IsLive() || s.HasStartupFrame() {
+		t.Fatal("native menu must still use the automatic freeze path")
 	}
 	s.BeginDrag(0, 20, 20)
 	s.EndDrag()

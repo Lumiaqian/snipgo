@@ -11,6 +11,18 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+func (a *app) paintStartupSource(c *ui.Context) func() {
+	selected := 0
+	if a.session.IsLive() {
+		selected = 1
+	}
+	changed := tahoe.CompactSegmented(c.Key("startup-preview-source"), "截图画面", selected, []string{"启动画面", "实时画面"})
+	if changed < 0 {
+		return nil
+	}
+	return func() { a.setStartupPreview(changed == 0) }
+}
+
 func (a *app) paintToolbar(c *ui.Context, o *overlay) func() {
 	sel, locked, ok := a.session.ActiveRect()
 	if !ok || !locked || a.session.Dragging() || a.session.AnnotatingDrag() {
@@ -30,7 +42,7 @@ func (a *app) paintToolbar(c *ui.Context, o *overlay) func() {
 	hasSelected := ac.Selected >= 0
 	showStyleControls := ac.Tool != annotate.ToolNone || hasSelected
 	showSubBar := showStyleControls
-	showStartupSave := a.session.CanSaveStartup()
+	showStartupSource := a.session.HasStartupFrame()
 	const (
 		estBarW = 774
 		edgeGap = 8
@@ -41,7 +53,7 @@ func (a *app) paintToolbar(c *ui.Context, o *overlay) func() {
 	if showSubBar {
 		totalH = mainBarH + 6 + subBarH
 	}
-	if showStartupSave {
+	if showStartupSource {
 		totalH += 6 + mainBarH
 	}
 	pos := toolbarTopLeft(win, border, estBarW, int(math.Ceil(float64(totalH))))
@@ -169,11 +181,10 @@ func (a *app) paintToolbar(c *ui.Context, o *overlay) func() {
 			})
 
 		})
-		if showStartupSave {
-			capsule(func() {
-				if actionPillBtn(c.Key("save-startup-frame"), iconSave, "保存启动画面", "用蒙层出现前的画面保存当前选区", false, false) {
-					a.commitOrCloseTextEdit()
-					chosen = a.session.SaveStartup
+		if showStartupSource {
+			ui.Row(c.Key("startup-preview-after-selection")).Height(mainBarH).AlignItems(ui.Center).Children(func() {
+				if action := a.paintStartupSource(c); action != nil {
+					chosen = action
 				}
 			})
 		}
