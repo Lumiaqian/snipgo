@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"testing"
@@ -14,6 +15,8 @@ import (
 )
 
 func TestSegmentLayout(t *testing.T) {
+	// Accessibility bounds can differ by floating-point roundoff.
+	const widthTolerance = 0.01
 	for _, scale := range []float32{1, 1.5} {
 		for _, v := range []struct {
 			name string
@@ -81,7 +84,7 @@ func TestSegmentLayout(t *testing.T) {
 						}
 						if i == 0 {
 							first = b
-						} else if b.W != first.W {
+						} else if math.Abs(float64(b.W)-float64(first.W)) > widthTolerance {
 							t.Errorf("%s width %g vs %g", label, b.W, first.W)
 						}
 					}
