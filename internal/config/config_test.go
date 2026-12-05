@@ -11,6 +11,7 @@ func TestConfigSaveAndLoadRoundTrip(t *testing.T) {
 	cfg := Default(dir)
 	cfg.DelaySeconds = 5
 	cfg.QuickSave = false
+	cfg.KeepStartupFrame = true
 	cfg.SnipShortcut = "Cmd+Shift+4"
 	cfg.AutoCheckUpdates = false
 	cfg.IncludePrereleases = true
@@ -22,7 +23,7 @@ func TestConfigSaveAndLoadRoundTrip(t *testing.T) {
 		t.Fatalf("Save: %v", err)
 	}
 	got := Load(dir, dir)
-	if got.DelaySeconds != 5 || got.QuickSave != false || got.SnipShortcut != "Cmd+Shift+4" ||
+	if got.DelaySeconds != 5 || got.QuickSave != false || !got.KeepStartupFrame || got.SnipShortcut != "Cmd+Shift+4" ||
 		got.AutoCheckUpdates != false || got.IncludePrereleases != true || got.SkippedVersion != "0.2.0" ||
 		got.ThemeAppearance != "dark" || got.GlassLevel != "frosted" || got.AccentColor != "purple" {
 		t.Fatalf("Load mismatch: %+v", got)
@@ -35,6 +36,9 @@ func TestConfigLegacyJSONKeepsAutoCheckDefaultTrue(t *testing.T) {
 		t.Fatalf("write legacy settings: %v", err)
 	}
 	got := Load(dir, dir)
+	if got.KeepStartupFrame {
+		t.Fatal("legacy settings must not capture at startup")
+	}
 	if !got.AutoCheckUpdates {
 		t.Fatalf("expected legacy config to default AutoCheckUpdates=true, got false")
 	}

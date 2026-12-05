@@ -23,6 +23,18 @@ func (s *Session) Pin() { s.confirm(ActionPin) }
 // Save 裁剪当前选区并执行默认保存流程。
 func (s *Session) Save() { s.confirm(ActionSave) }
 
+// CanSaveStartup reports whether the current region can be saved from the pre-overlay frame.
+func (s *Session) CanSaveStartup() bool {
+	return s.live && len(s.startupFrames) != 0 && !s.WindowOnly()
+}
+
+// SaveStartup saves the current region from the pre-overlay frame.
+func (s *Session) SaveStartup() {
+	if s.CanSaveStartup() {
+		s.confirmFrom(ActionSave, s.startupFrames)
+	}
+}
+
 // SaveAs 裁剪当前选区并强制弹出“另存为”对话框。
 func (s *Session) SaveAs() { s.confirm(ActionSaveAs) }
 
@@ -36,6 +48,10 @@ func (s *Session) Cutout() { s.confirm(ActionCutout) }
 func (s *Session) Template() { s.confirm(ActionTemplate) }
 
 func (s *Session) confirm(act ConfirmAction) {
+	s.confirmFrom(act, nil)
+}
+
+func (s *Session) confirmFrom(act ConfirmAction, startup []crop.Screen) {
 	r, winID, ok := s.targetSelection()
 	if !ok {
 		return
@@ -53,8 +69,12 @@ func (s *Session) confirm(act ConfirmAction) {
 	preset := s.beautifyPreset
 	scale := s.scaleForRect(r)
 
-	if !s.live && !useWinOnly {
-		img, err := crop.Crop(s.frames, r)
+	if (!s.live || startup != nil) && !useWinOnly {
+		frames := s.frames
+		if startup != nil {
+			frames = startup
+		}
+		img, err := crop.Crop(frames, r)
 		if err != nil {
 			s.fail(err.Error())
 			return

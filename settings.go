@@ -425,6 +425,12 @@ func (a *app) paintSettingsGeneralTab(c *ui.Context, p tahoe.Palette, sw *settin
 			sectionTitle(c, "快存与通用工作流")
 			sec1 := settingsCard(c)
 			sec1.Children(func() {
+				if tahoe.Switch(c, "keep-startup-frame", &sw.draft.KeepStartupFrame, "保留启动画面") {
+					a.applyAndSaveSettings(sw.draft)
+					sw.setSavedBadge("✓ 已保存")
+				}
+				ui.Text(c, "区域截图快捷键会先留一帧。框选后可选「保存启动画面」。").
+					FontSize(tahoe.TextSize(c, 11)).TextColor(p.TextSecondary)
 				if tahoe.Switch(c, "quicksave", &sw.draft.QuickSave, "按 ⌘S 免弹窗一键快存到默认文件夹（⇧⌘S 另存为）") {
 					a.applyAndSaveSettings(sw.draft)
 					sw.setSavedBadge("✓ 已保存")

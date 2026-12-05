@@ -30,6 +30,7 @@ func (a *app) paintToolbar(c *ui.Context, o *overlay) func() {
 	hasSelected := ac.Selected >= 0
 	showStyleControls := ac.Tool != annotate.ToolNone || hasSelected
 	showSubBar := showStyleControls
+	showStartupSave := a.session.CanSaveStartup()
 	const (
 		estBarW = 774
 		edgeGap = 8
@@ -39,6 +40,9 @@ func (a *app) paintToolbar(c *ui.Context, o *overlay) func() {
 	totalH := mainBarH
 	if showSubBar {
 		totalH = mainBarH + 6 + subBarH
+	}
+	if showStartupSave {
+		totalH += 6 + mainBarH
 	}
 	pos := toolbarTopLeft(win, border, estBarW, int(math.Ceil(float64(totalH))))
 	anchorRight := border.Max.X >= min(win.Max.X-edgeGap, estBarW+edgeGap*2)
@@ -165,6 +169,14 @@ func (a *app) paintToolbar(c *ui.Context, o *overlay) func() {
 			})
 
 		})
+		if showStartupSave {
+			capsule(func() {
+				if actionPillBtn(c.Key("save-startup-frame"), iconSave, "保存启动画面", "用蒙层出现前的画面保存当前选区", false, false) {
+					a.commitOrCloseTextEdit()
+					chosen = a.session.SaveStartup
+				}
+			})
+		}
 		if showSubBar {
 			subTB := behaviors.Toolbar(c.Key("overlay-style-toolbar"), behaviors.ToolbarOptions{
 				Label: "标注样式栏",
