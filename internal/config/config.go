@@ -29,6 +29,7 @@ type Settings struct {
 	ColorPickerShortcut string `json:"color_picker_shortcut,omitempty"`
 
 	QuickSave          bool   `json:"quick_save"`
+	KeepStartupFrame   bool   `json:"keep_startup_frame,omitempty"`
 	QuickSaveDir       string `json:"quick_save_dir"`
 	CopyOnSave         bool   `json:"copy_on_save"`
 	DelaySeconds       int    `json:"delay_seconds"`

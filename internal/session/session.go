@@ -121,6 +121,10 @@ type Session struct {
 	Allowed func() (ok bool, reason string)
 	// Live 同步返回当前各显示器的 DIP 几何（Pixels 为 nil）与可见窗口列表，供实时透明蒙层 0ms 启动。
 	Live func() (Snapshot, error)
+	// KeepStartupFrame enables pre-overlay capture for the regular screenshot hotkey.
+	KeepStartupFrame func() bool
+	// OnStartupFrameUnavailable reports a non-fatal failure to retain the pre-overlay frame.
+	OnStartupFrameUnavailable func()
 	// CaptureRect 在实时透明蒙层确认后只采集选区矩形对应的屏幕像素。
 	CaptureRect func(ctx context.Context, sel image.Rectangle) (*image.NRGBA, error)
 	// PreviewFrame 返回蒙层打码/擦除/放大镜预览所用的像素快照（仅当其矩形恰为 sel 时返回）。
@@ -176,6 +180,8 @@ type Session struct {
 	measureMode     bool
 	lastOCRRect     image.Rectangle
 	frames          []crop.Screen
+	startupFrames   []crop.Screen
+	startupLive     *Snapshot
 	windows         []image.Rectangle
 	winIDByRect     map[image.Rectangle]uint32
 	hoverWin        image.Rectangle
@@ -396,7 +402,7 @@ func (s *Session) Hotkey() {
 	s.StartFrozen()
 }
 
-// StartLive 立即弹出实时透明选区蒙层（无框启动：只展示十字准星与透明蒙层，首次拖拽或单击窗口后再出现选区框）。
+// StartLive starts transparent selection, optionally retaining a frame before showing it.
 func (s *Session) StartLive() {
 	s.startLive(false, false)
 }
@@ -453,6 +459,12 @@ func (s *Session) startLive(preferFront, autoOCR bool) {
 	s.preservePicked = false
 	s.enterMeasureOnDeliver = false
 	s.preferFront = preferFront
+	if !preferFront && !autoOCR && s.KeepStartupFrame != nil && s.KeepStartupFrame() && (s.Capture != nil || s.Launch != nil) {
+		s.startupLive = &snap
+		s.phase = PhaseCapturing
+		s.kickFrozen(s.gen)
+		return
+	}
 	s.enterSelecting(snap)
 }
 
@@ -564,6 +576,19 @@ func (s *Session) Deliver(gen int, snap Snapshot, err error) {
 	if gen != s.gen || s.phase != PhaseCapturing {
 		return
 	}
+	if live := s.startupLive; live != nil {
+		s.startupLive = nil
+		if err == nil && sameCapturedDisplays(live.Frames, snap.Frames) {
+			s.startupFrames = snap.Frames
+		} else if current, refreshErr := s.Live(); refreshErr == nil && len(current.Frames) != 0 {
+			*live = current
+		}
+		s.enterSelecting(*live)
+		if s.startupFrames == nil && s.OnStartupFrameUnavailable != nil {
+			s.OnStartupFrameUnavailable()
+		}
+		return
+	}
 	if err != nil {
 		s.fail(err.Error())
 		return
@@ -574,6 +599,22 @@ func (s *Session) Deliver(gen int, snap Snapshot, err error) {
 	}
 	s.live = false
 	s.enterSelecting(snap)
+}
+
+func sameCapturedDisplays(live, captured []crop.Screen) bool {
+	if len(live) != len(captured) {
+		return false
+	}
+	for i, f := range captured {
+		if f.Pixels == nil || f.Bounds != live[i].Bounds || f.Scale != live[i].Scale {
+			return false
+		}
+		want := image.Pt(crop.DIPToPixel(f.Bounds.Max.X, f.Bounds.Min.X, f.Scale), crop.DIPToPixel(f.Bounds.Max.Y, f.Bounds.Min.Y, f.Scale))
+		if f.Pixels.Bounds().Empty() || f.Pixels.Bounds().Size() != want {
+			return false
+		}
+	}
+	return true
 }
 
 func (s *Session) enterSelecting(snap Snapshot) {
@@ -1117,6 +1158,8 @@ func (s *Session) dropFrames() {
 		s.frames[i].Pixels = nil
 	}
 	s.frames = nil
+	s.startupFrames = nil
+	s.startupLive = nil
 	s.windows = nil
 	s.winIDByRect = nil
 }

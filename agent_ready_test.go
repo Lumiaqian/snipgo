@@ -255,6 +255,7 @@ func TestAgentReadySettingsAllTabs(t *testing.T) {
 	tt.Frame()
 	tab2Opts := uitest.AuditOptions{
 		RequiredInteractive: []string{
+			"保留启动画面",
 			"按 ⌘S 免弹窗一键快存到默认文件夹（⇧⌘S 另存为）",
 			"保存 PNG 文件时自动同时复制图像到剪贴板",
 			"登录 macOS 时自动启动 SnipGo",
@@ -772,5 +773,47 @@ func checkScaledTargets(t *testing.T, tt *ui.Tester, w, h int, labels ...string)
 		if !ok || target.Offscreen || b.W <= 0 || b.H <= 0 || b.X < 0 || b.Y < 0 || b.X+b.W > float32(w) || b.Y+b.H > float32(h) {
 			t.Errorf("scaled target %q out of %dx%d viewport: %+v", label, w, h, b)
 		}
+	}
+}
+
+type startupSaveTestUI struct {
+	testOCRUI
+	saves int
+}
+
+func (u *startupSaveTestUI) SavePNG([]byte) { u.saves++ }
+
+func TestStartupSaveToolbarAgentReady(t *testing.T) {
+	a := &app{}
+	o := &overlay{bounds: image.Rect(0, 0, 1024, 640)}
+	a.overlays = []*overlay{o}
+	view := &startupSaveTestUI{}
+	a.session = &session.Session{
+		UI:               view,
+		KeepStartupFrame: func() bool { return true },
+		Live: func() (session.Snapshot, error) {
+			return session.Snapshot{Frames: []crop.Screen{{Bounds: o.bounds, Scale: 1}}}, nil
+		},
+	}
+	a.session.Launch = func(gen int) {
+		a.session.Deliver(gen, session.Snapshot{Frames: []crop.Screen{{
+			Bounds: o.bounds, Scale: 1, Pixels: image.NewNRGBA(o.bounds),
+		}}}, nil)
+	}
+	a.session.StartLive()
+	a.session.BeginDrag(0, 100, 100)
+	a.session.MoveDrag(0, 500, 300)
+	a.session.EndDrag()
+	tt := ui.NewTester(a.selectionView(o), o.bounds.Dx(), o.bounds.Dy())
+	opts := uitest.AuditOptions{RequiredInteractive: []string{"保存启动画面", "保存"}, RequireFocusable: true}
+	uitest.AssertAgentReady(t, tt, opts)
+	uitest.AssertThemeParity(t, tt, opts)
+	uitest.AssertDirectionParity(t, tt, opts)
+	if err := tt.Click("保存启动画面"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if view.saves != 1 || a.session.Phase() != session.PhaseIdle {
+		t.Fatal("startup output action did not save and end selection")
 	}
 }
