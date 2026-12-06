@@ -7,12 +7,14 @@ import (
 	"image/draw"
 	"image/png"
 	"math"
-	"snipgo/internal/annotate"
-	"snipgo/internal/measure"
 
 	"github.com/Lumiaqian/mygo-ui-sdk/behaviors"
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo/ui"
+
+	"snipgo/internal/annotate"
+	"snipgo/internal/measure"
+	"snipgo/locales"
 )
 
 func (p *pinWin) togglePinEdit() {
@@ -140,7 +142,7 @@ func (p *pinWin) paintPinEditLayer(c *ui.Context, w, h float32, hovered bool) {
 
 	if p.annot.Tool != annotate.ToolNone || p.annot.Selected >= 0 {
 		subTB := behaviors.Toolbar(c.Key("pin-edit-style-toolbar"), behaviors.ToolbarOptions{
-			Label: "贴图样式栏",
+			Label: locales.PinStyleToolbar(),
 		})
 		sub := liquidGlassCapsule(
 			c,
@@ -163,7 +165,7 @@ func (p *pinWin) paintPinEditLayer(c *ui.Context, w, h float32, hovered bool) {
 				p.annot.Selected >= 0,
 				"pin-palette",
 				920,
-				"删除贴图标注",
+				locales.DeletePinAnnotation(),
 				"pin-loupe-zoom",
 				func() {
 					if p.win != nil {
@@ -176,7 +178,7 @@ func (p *pinWin) paintPinEditLayer(c *ui.Context, w, h float32, hovered bool) {
 
 	// 底部内嵌紧凑标注工具栏
 	tb := behaviors.Toolbar(c.Key("pin-edit-toolbar"), behaviors.ToolbarOptions{
-		Label: "贴图标注栏",
+		Label: locales.PinAnnotationToolbar(),
 	})
 	bar := liquidGlassCapsule(
 		c,
@@ -198,16 +200,16 @@ func (p *pinWin) paintPinEditLayer(c *ui.Context, w, h float32, hovered bool) {
 			tip   string
 			tool  annotate.Tool
 		}{
-			{iconRect, "矩形", "矩形 (1)", annotate.ToolRect},
-			{iconEllipse, "椭圆", "椭圆 (2)", annotate.ToolEllipse},
-			{iconArrow, "箭头", "箭头 (3)", annotate.ToolArrow},
-			{iconHighlighter, "荧光笔", "荧光笔 (4)", annotate.ToolPen},
-			{iconStep, "序号", "序号 (5)", annotate.ToolStep},
-			{iconMosaic, "马赛克", "马赛克 (6)", annotate.ToolMosaic},
-			{iconText, "文字", "文字批注 (7)", annotate.ToolText},
-			{iconSpotlight, "聚光", "聚光灯高亮 (8)", annotate.ToolSpotlight},
-			{iconErase, "无痕擦除", "无痕擦除 (9)", annotate.ToolErase},
-			{iconLoupe, "放大镜特写", "放大镜特写 (0)", annotate.ToolLoupe},
+			{iconRect, locales.Rectangle(), locales.RectangleShortcut(), annotate.ToolRect},
+			{iconEllipse, locales.Ellipse(), locales.EllipseShortcut(), annotate.ToolEllipse},
+			{iconArrow, locales.Arrow(), locales.ArrowShortcut(), annotate.ToolArrow},
+			{iconHighlighter, locales.Highlighter(), locales.HighlighterShortcut(), annotate.ToolPen},
+			{iconStep, locales.StepNumber(), locales.StepNumberShortcut(), annotate.ToolStep},
+			{iconMosaic, locales.Pixelate(), locales.PixelateShortcut(), annotate.ToolMosaic},
+			{iconText, locales.Text(), locales.TextToolTip(), annotate.ToolText},
+			{iconSpotlight, locales.Spotlight(), locales.SpotlightToolTip(), annotate.ToolSpotlight},
+			{iconErase, locales.SeamlessErase(), locales.SeamlessEraseShortcut(), annotate.ToolErase},
+			{iconLoupe, locales.Magnifier(), locales.MagnifierShortcut(), annotate.ToolLoupe},
 		} {
 			active := p.annot.Tool == t.tool
 			if tahoe.IconToolButton(c.Key(900+i), t.ic, t.label, t.tip, active, false) {
@@ -224,14 +226,14 @@ func (p *pinWin) paintPinEditLayer(c *ui.Context, w, h float32, hovered bool) {
 			}
 		}
 		canUndo := p.annot.CanUndo()
-		if tahoe.IconToolButton(c, iconUndo, "撤销贴图标注", "撤销 (⌘Z)", false, !canUndo) && canUndo {
+		if tahoe.IconToolButton(c, iconUndo, locales.UndoPinAnnotation(), locales.UndoShortcut(), false, !canUndo) && canUndo {
 			p.commitOrClosePinTextEdit()
 			p.annot.Undo()
 			if p.win != nil {
 				p.win.Invalidate()
 			}
 		}
-		if miniPillBtn(c, iconCheck, "完成", true) {
+		if miniPillBtn(c, iconCheck, locales.Done(), true) {
 			p.finishPinEdit()
 		}
 	})

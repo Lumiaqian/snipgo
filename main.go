@@ -20,7 +20,6 @@ import (
 	"sync/atomic"
 
 	"github.com/egoist/mygo"
-	_ "github.com/egoist/mygo/locales/zh-Hans"
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/agentipc"
@@ -31,7 +30,9 @@ import (
 	"snipgo/internal/crop"
 	"snipgo/internal/session"
 	"snipgo/internal/store"
+	"snipgo/internal/uitext"
 	"snipgo/internal/videocap"
+	"snipgo/locales"
 )
 
 const (
@@ -60,7 +61,7 @@ type app struct {
 	permDenied          bool
 	alertShowing        atomic.Bool
 	redacting           bool
-	extraStatus         string
+	extraStatus         textMessage
 	overlays            []*overlay
 	lastOverlayIdx      int
 	pins                []*pinWin
@@ -103,11 +104,6 @@ type app struct {
 	quitting bool
 }
 
-func configureAppLocale() {
-	mygo.App.SetName("SnipGo")
-	mygo.App.SetLanguages("zh-Hans")
-}
-
 func main() {
 	if len(os.Args) > 1 && cli.Known(os.Args[1]) {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -130,7 +126,7 @@ func main() {
 	}
 	initLogFile()
 	a := &app{}
-	configureAppLocale()
+	mygo.App.SetName("SnipGo")
 	mygo.App.SetActivationPolicy(mygo.ActivationPolicyAccessory)
 	mygo.App.OnWindowAllClosed(func() {})
 	mygo.App.OnBeforeQuit(func(e *mygo.QuitEvent) {
@@ -182,7 +178,7 @@ func (a *app) ready() {
 	a.cfg = cfg
 	if cfgErr != nil {
 		log.Printf("load settings: %v", cfgErr)
-		a.extraStatus = "设置文件损坏，已备份并恢复默认"
+		a.extraStatus = locales.SettingsRecovered
 	}
 	a.cfg.OpenAtLogin = mygo.App.OpenAtLogin()
 	a.applyThemeLive(a.cfg)
@@ -202,7 +198,7 @@ func (a *app) ready() {
 		Allowed:                   a.allowCapture,
 		Live:                      a.liveSnapshot,
 		KeepStartupFrame:          func() bool { return a.cfg.KeepStartupFrame },
-		OnStartupFrameUnavailable: func() { a.showActionToast("未能保留启动画面，已继续实时截图") },
+		OnStartupFrameUnavailable: func() { a.showActionToast(locales.StartupFrameUnavailable()) },
 		CaptureRect:               a.captureRect,
 		PreviewFrame:              a.previewFrame,
 		CaptureWindow:             a.captureWindow,
@@ -214,7 +210,7 @@ func (a *app) ready() {
 		OnTemplate:                a.openTemplateWindow,
 		OnSaveAs:                  a.SavePNGAs,
 		OnColorCopied:             a.showColorToast,
-		OnRulerCopied:             func(txt string) { a.showActionToast("已复制 " + txt) },
+		OnRulerCopied:             func(txt string) { a.showActionToast(locales.CopiedValue(txt)) },
 		OnPalettePinned:           a.showPalettePin,
 		OnMain:                    mygo.RunOnMain,
 	}
@@ -249,6 +245,7 @@ func (a *app) ready() {
 	}
 	a.registerAllShortcuts()
 	a.refreshMenu()
+	mygo.App.OnLocaleChanged(func(string) { a.localeChanged() })
 	a.initUpdater()
 	if !capture.HasPermission() {
 		go func() { _ = capture.RequestPermission() }()
@@ -265,15 +262,15 @@ func (a *app) registerAllShortcuts() {
 			a.endRecording(false)
 			return
 		}
-		a.extraStatus = ""
+		a.extraStatus = nil
 		a.session.StartLive()
 	})
 	a.ocrShortErr = mygo.GlobalShortcut.Register(a.cfg.OCRShortcut, func() {
-		a.extraStatus = ""
+		a.extraStatus = nil
 		a.session.StartLiveOCR()
 	})
 	a.freezeShortEr = mygo.GlobalShortcut.Register(a.cfg.FreezeShortcut, func() {
-		a.extraStatus = ""
+		a.extraStatus = nil
 		a.session.StartFrozen()
 	})
 	a.pinShortErr = mygo.GlobalShortcut.Register(a.cfg.PinShortcut, a.PasteClipboardPin)
@@ -282,7 +279,7 @@ func (a *app) registerAllShortcuts() {
 		a.startDelayedCapture(a.cfg.DelaySeconds)
 	})
 	a.colorPickerShortErr = mygo.GlobalShortcut.Register(a.cfg.ColorPickerShortcut, func() {
-		a.extraStatus = ""
+		a.extraStatus = nil
 		a.session.StartColorPicker()
 	})
 	_ = mygo.GlobalShortcut.Register(restoreShortcut, a.RestoreLastPin)
@@ -322,7 +319,7 @@ func (a *app) currentDisplays() ([]capture.Display, error) {
 	for _, d := range list {
 		b := d.Bounds
 		if b.Width <= 0 || b.Height <= 0 || d.ScaleFactor <= 0 {
-			return nil, fmt.Errorf("显示器 %d 的尺寸无效", d.ID)
+			return nil, uitext.WithText(fmt.Errorf("显示器 %d 的尺寸无效", d.ID), func() string { return locales.CaptureDisplaySize(int(d.ID)) })
 		}
 		displays = append(displays, capture.Display{
 			ID:     d.ID,
@@ -487,11 +484,10 @@ func (a *app) trackPerm(err error) {
 // permissionPromptOptions 是屏幕录制权限提示：同时照顾「从未授权」和「签名变化后旧授权失效」两种情况。
 func permissionPromptOptions() mygo.MessageOptions {
 	return mygo.MessageOptions{
-		Title:   "需要屏幕录制权限",
-		Message: "SnipGo 当前没有可用的屏幕录制授权，无法截图与贴图。",
-		Detail: "如果从未授权：在系统设置「隐私与安全性 → 录屏与系统录音」中打开 SnipGo 开关，再点「已开启，重启 SnipGo」。\n" +
-			"如果之前授权过（例如刚从 0.1.6 或更早版本升级）：旧授权绑定在旧版本的签名上，直接开关无效，请点「重置旧记录并重新授权」。从 0.1.7 起 SnipGo 使用固定签名，这次重新授权后，之后的更新会保留授权。",
-		Buttons:       []string{"重置旧记录并重新授权", "已开启，重启 SnipGo", "取消"},
+		Title:         locales.ScreenPermissionTitle(),
+		Message:       locales.ScreenPermissionMessage(),
+		Detail:        locales.ScreenPermissionDetail(),
+		Buttons:       []string{locales.ScreenPermissionReset(), locales.ScreenPermissionRelaunch(), locales.Cancel()},
 		DefaultButton: 0,
 		CancelButton:  2,
 	}
@@ -525,10 +521,10 @@ func (a *app) promptPermission() {
 		_ = mygo.Shell.OpenExternal(screenSettingsURL)
 		mygo.App.Focus()
 		next, nextErr := mygo.Dialog.Message(mygo.MessageOptions{
-			Title:         "请开启开关后重启 SnipGo",
-			Message:       "已清除旧签名记录并发起新授权请求。",
-			Detail:        "请在系统弹窗点「允许」或在系统设置「录屏与系统录音」中打开新的 SnipGo 开关，完成后点击下方「重启 SnipGo」。",
-			Buttons:       []string{"重启 SnipGo", "稍后"},
+			Title:         locales.ScreenPermissionRestartTitle(),
+			Message:       locales.ScreenPermissionResetDone(),
+			Detail:        locales.ScreenPermissionEnableHint(),
+			Buttons:       []string{locales.RestartSnipGo(), locales.Later()},
 			DefaultButton: 0,
 			CancelButton:  1,
 		})
@@ -549,7 +545,7 @@ func (a *app) showErrorAlert(title, detail string) {
 	_, _ = mygo.Dialog.Message(mygo.MessageOptions{
 		Title:   title,
 		Message: detail,
-		Buttons: []string{"好"},
+		Buttons: []string{locales.Ok()},
 	})
 }
 
@@ -561,10 +557,10 @@ func (a *app) showAbortedAlert(msg string) {
 	defer a.alertShowing.Store(false)
 	mygo.App.Focus()
 	res, err := mygo.Dialog.Message(mygo.MessageOptions{
-		Title:         "截图或贴图失败",
+		Title:         locales.CaptureOrPinFailed(),
 		Message:       msg,
-		Detail:        "已保留刚才的选区和标注，可以恢复后重试。",
-		Buttons:       []string{"恢复截图并重试", "放弃"},
+		Detail:        locales.CaptureSelectionRetained(),
+		Buttons:       []string{locales.RestoreCaptureRetry(), locales.Discard()},
 		DefaultButton: 0,
 		CancelButton:  1,
 	})
@@ -576,7 +572,7 @@ func (a *app) showAbortedAlert(msg string) {
 		if res.Button == 0 {
 			if !a.session.RestoreAborted() {
 				a.session.DiscardAborted()
-				a.extraStatus = "无法恢复选区"
+				a.extraStatus = locales.RestoreSelectionFailed
 			}
 		} else {
 			a.session.DiscardAborted()
@@ -588,22 +584,25 @@ func (a *app) showAbortedAlert(msg string) {
 func (a *app) SetStatus(msg string) {
 	if msg != "" {
 		log.Printf("session status: %s", msg)
-		if msg != capture.ErrPermissionDenied.Error() {
+		if a.session == nil || !errors.Is(a.session.StatusError(), capture.ErrPermissionDenied) {
 			if a.session != nil && a.session.HasAborted() {
 				go a.showAbortedAlert(msg)
 			} else {
-				go a.showErrorAlert("截图或贴图失败", msg)
+				go a.showErrorAlert(locales.CaptureOrPinFailed(), msg)
 			}
 		}
 	}
-	a.extraStatus = ""
+	a.extraStatus = nil
 	a.refreshMenu()
 }
 
 func (a *app) refreshMenu() {
-	if a.tray == nil || a.session == nil {
-		return
+	if a.tray != nil && a.session != nil {
+		a.tray.SetMenu(mygo.NewMenu(a.trayMenuItems()))
 	}
+}
+
+func (a *app) trayMenuItems() []*mygo.MenuItem {
 	snipAcc := a.cfg.SnipShortcut
 	if a.shortcutErr != nil {
 		snipAcc = ""
@@ -643,39 +642,39 @@ func (a *app) refreshMenu() {
 
 	items := []*mygo.MenuItem{
 		{
-			Label:       "区域截图",
+			Label:       locales.RegionCapture(),
 			Accelerator: snipAcc,
 			Click: func(*mygo.MenuItem, *mygo.Window) {
-				a.extraStatus = ""
+				a.extraStatus = nil
 				a.session.StartLiveFromMenu()
 			},
 		},
 		{
-			Label:       "截图识图 (OCR)",
+			Label:       locales.ScreenshotOCR(),
 			Accelerator: ocrAcc,
 			Click: func(*mygo.MenuItem, *mygo.Window) {
-				a.extraStatus = ""
+				a.extraStatus = nil
 				a.session.StartLiveOCRFromMenu()
 			},
 		},
 		{
-			Label:       "定格截图与标尺",
+			Label:       locales.FreezeCaptureRuler(),
 			Accelerator: freezeAcc,
 			Click: func(*mygo.MenuItem, *mygo.Window) {
-				a.extraStatus = ""
+				a.extraStatus = nil
 				a.session.StartFrozenFromMenu()
 			},
 		},
 		{
-			Label:       "屏幕取色器",
+			Label:       locales.ScreenColorPicker(),
 			Accelerator: colorPickerAcc,
 			Click: func(*mygo.MenuItem, *mygo.Window) {
-				a.extraStatus = ""
+				a.extraStatus = nil
 				a.session.StartColorPickerFromMenu()
 			},
 		},
 		{
-			Label:       fmt.Sprintf("%d 秒延时定格截图", delaySec),
+			Label:       locales.DelayedCaptureMenu(delaySec),
 			Accelerator: delayAcc,
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				a.startDelayedCapture(delaySec)
@@ -683,12 +682,12 @@ func (a *app) refreshMenu() {
 		},
 		mygo.Separator(),
 		{
-			Label:       "从剪贴板贴图",
+			Label:       locales.PinFromClipboard(),
 			Accelerator: pinAcc,
 			Click:       func(*mygo.MenuItem, *mygo.Window) { a.PasteClipboardPin() },
 		},
 		{
-			Label:       "最近截图历史",
+			Label:       locales.RecentHistory(),
 			Accelerator: histAcc,
 			Badge:       histBadge,
 			Click:       func(*mygo.MenuItem, *mygo.Window) { a.openHistoryWindow() },
@@ -696,7 +695,7 @@ func (a *app) refreshMenu() {
 	}
 	if ghostN := a.passthroughPinCount(); ghostN > 0 {
 		items = append(items, &mygo.MenuItem{
-			Label:       "恢复穿透贴图交互",
+			Label:       locales.RestorePinInteraction(),
 			Accelerator: unghostShortcut,
 			Badge:       strconv.Itoa(ghostN),
 			Click:       func(*mygo.MenuItem, *mygo.Window) { a.restorePassthroughPins() },
@@ -704,7 +703,7 @@ func (a *app) refreshMenu() {
 	}
 	if len(a.closedPins) > 0 {
 		items = append(items, &mygo.MenuItem{
-			Label:       "恢复刚关闭的贴图",
+			Label:       locales.RestoreClosedPin(),
 			Accelerator: restoreShortcut,
 			Badge:       strconv.Itoa(len(a.closedPins)),
 			Click:       func(*mygo.MenuItem, *mygo.Window) { a.RestoreLastPin() },
@@ -712,18 +711,18 @@ func (a *app) refreshMenu() {
 	}
 	if len(a.pins) > 0 {
 		items = append(items, &mygo.MenuItem{
-			Label: "关闭全部贴图",
+			Label: locales.CloseAllPins(),
 			Badge: strconv.Itoa(len(a.pins)),
 			Click: func(*mygo.MenuItem, *mygo.Window) { a.closeAllPins() },
 		})
 	}
 	if a.session.HasAborted() {
 		items = append(items, &mygo.MenuItem{
-			Label: fmt.Sprintf("恢复未完成的截图（%d 个标注）", a.session.AbortedItemCount()),
+			Label: locales.RestoreAbortedWithCount(a.session.AbortedItemCount()),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				if !a.session.RestoreAborted() {
 					a.session.DiscardAborted()
-					a.extraStatus = "无法恢复选区"
+					a.extraStatus = locales.RestoreSelectionFailed
 					a.refreshMenu()
 				}
 			},
@@ -731,7 +730,7 @@ func (a *app) refreshMenu() {
 	}
 	status := a.session.Status()
 	if status == "" {
-		status = a.extraStatus
+		status = a.extraStatus.Text()
 	}
 	if status != "" {
 		items = append(items, &mygo.MenuItem{Label: status, Disabled: true})
@@ -739,22 +738,22 @@ func (a *app) refreshMenu() {
 	var conflictLabels []string
 	for _, def := range shortcutDefs {
 		if a.shortcutError(def.id) != nil {
-			conflictLabels = append(conflictLabels, def.label)
+			conflictLabels = append(conflictLabels, def.label())
 		}
 	}
 	if len(conflictLabels) > 0 {
-		items = append(items, &mygo.MenuItem{Label: "快捷键被占用：" + strings.Join(conflictLabels, "、"), Disabled: true})
+		items = append(items, &mygo.MenuItem{Label: locales.ShortcutConflicts(strings.Join(conflictLabels, locales.ListSeparator())), Disabled: true})
 	}
 	if a.permDenied {
 		items = append(items,
 			&mygo.MenuItem{
-				Label: "重新授权屏幕录制...",
+				Label: locales.RequestScreenPermissionMenu(),
 				Click: func(*mygo.MenuItem, *mygo.Window) {
 					go a.promptPermission()
 				},
 			},
 			&mygo.MenuItem{
-				Label: "重启 SnipGo",
+				Label: locales.RestartSnipGo(),
 				Click: func(*mygo.MenuItem, *mygo.Window) {
 					mygo.App.Relaunch()
 				},
@@ -764,33 +763,33 @@ func (a *app) refreshMenu() {
 	items = append(items, mygo.Separator())
 	if a.upd != nil && a.upd.stagedVersion != "" {
 		items = append(items, &mygo.MenuItem{
-			Label: fmt.Sprintf("重启并更新至 %s...", formatVersion(a.upd.stagedVersion)),
-			Badge: "就绪",
+			Label: locales.RestartAndUpdate(formatVersion(a.upd.stagedVersion)),
+			Badge: locales.Ready(),
 			Click: func(*mygo.MenuItem, *mygo.Window) { a.openUpdateWindow() },
 		})
 	} else if rel := a.availableUpdate(); rel != nil {
 		items = append(items, &mygo.MenuItem{
-			Label: fmt.Sprintf("发现新版本 %s...", formatVersion(rel.Version)),
-			Badge: "新",
+			Label: locales.NewVersionMenu(formatVersion(rel.Version)),
+			Badge: locales.New(),
 			Click: func(*mygo.MenuItem, *mygo.Window) { a.openUpdateWindow() },
 		})
 	}
 	items = append(items,
 		&mygo.MenuItem{
-			Label: "检查更新...",
+			Label: locales.CheckUpdatesMenu(),
 			Click: func(*mygo.MenuItem, *mygo.Window) { a.checkForUpdates(true) },
 		},
 		&mygo.MenuItem{
-			Label:       "偏好设置...",
+			Label:       locales.PreferencesMenu(),
 			Accelerator: "Cmd+,",
 			Click:       func(*mygo.MenuItem, *mygo.Window) { a.openSettingsWindow() },
 		},
-		&mygo.MenuItem{Label: "退出", Role: mygo.RoleQuit},
+		&mygo.MenuItem{Label: locales.Quit(), Role: mygo.RoleQuit},
 	)
 	if r := a.recording; r != nil {
 		items = append(r.menu(a), items...)
 	}
-	a.tray.SetMenu(mygo.NewMenu(items))
+	return items
 }
 
 type sysClip struct{}

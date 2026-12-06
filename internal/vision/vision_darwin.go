@@ -16,6 +16,9 @@ import (
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/cstrings"
 	"github.com/ebitengine/purego/objc"
+
+	"snipgo/internal/uitext"
+	"snipgo/locales"
 )
 
 type cgRect struct {
@@ -87,7 +90,7 @@ func loadVision() error {
 	visOnce.Do(func() {
 		defer func() {
 			if r := recover(); r != nil {
-				visErr = fmt.Errorf("加载 Vision 框架失败: %v", r)
+				visErr = uitext.WithText(fmt.Errorf("加载 Vision 框架失败: %v", r), func() string { return locales.VisionLoadFailed(fmt.Sprint(r)) })
 			}
 		}()
 		for _, lib := range []string{
@@ -142,7 +145,7 @@ func loadVision() error {
 // Recognize 对 NRGBA 图像执行离线中英混排 OCR 与二维码/条码检测。
 func Recognize(img *image.NRGBA) (Result, error) {
 	if img == nil || img.Bounds().Empty() {
-		return Result{}, errors.New("图像为空")
+		return Result{}, uitext.WithText(errors.New("图像为空"), locales.VisionEmptyImage)
 	}
 	if err := loadVision(); err != nil {
 		return Result{}, err
@@ -156,7 +159,7 @@ func Recognize(img *image.NRGBA) (Result, error) {
 
 	cgImg := nrgbaToCGImage(prepared)
 	if cgImg == 0 {
-		return Result{}, errors.New("创建 CGImage 失败")
+		return Result{}, uitext.WithText(errors.New("创建 CGImage 失败"), locales.VisionImageFailed)
 	}
 	defer cgImageRelease(cgImg)
 
@@ -164,7 +167,7 @@ func Recognize(img *image.NRGBA) (Result, error) {
 	textReq, textErr := performTextRequest(cgImg, false)
 	if textErr != nil {
 		if isRunningUnderRosetta() {
-			return Result{}, fmt.Errorf("检测到当前运行的是 Intel (amd64) 转译版（Rosetta 2），macOS Apple Vision 离线引擎无法在 Rosetta 下运行，请安装 Apple Silicon (arm64) 版本（%w）", textErr)
+			return Result{}, uitext.WithText(fmt.Errorf("检测到当前运行的是 Intel (amd64) 转译版（Rosetta 2），macOS Apple Vision 离线引擎无法在 Rosetta 下运行，请安装 Apple Silicon (arm64) 版本（%w）", textErr), func() string { return locales.VisionRosetta(uitext.Error(textErr)) })
 		}
 		if retryReq, retryErr := performTextRequest(cgImg, true); retryErr == nil {
 			textReq = retryReq
@@ -292,26 +295,26 @@ func isRunningUnderRosetta() bool {
 	return err == nil && v == 1
 }
 
-func nsErrorDesc(nsErr objc.ID, fallback string) error {
+func nsErrorDesc(nsErr objc.ID, fallback string, text func() string) error {
 	if nsErr != 0 {
 		if desc := nsErr.Send(selLocalizedDesc); desc != 0 {
 			return errors.New(cstrings.NSStringToString(desc))
 		}
 	}
-	return errors.New(fallback)
+	return uitext.WithText(errors.New(fallback), text)
 }
 
 func performTextRequest(cgImg uintptr, cpuOnly bool) (objc.ID, error) {
 	emptyDict := objc.ID(objc.GetClass("NSDictionary")).Send(selDictionary)
 	handler := objc.ID(objc.GetClass("VNImageRequestHandler")).Send(selAlloc).Send(selInitCGImage, cgImg, emptyDict)
 	if handler == 0 {
-		return 0, errors.New("创建 VNImageRequestHandler 失败")
+		return 0, uitext.WithText(errors.New("创建 VNImageRequestHandler 失败"), locales.VisionRequestHandlerFailed)
 	}
 	handler.Send(selAutorelease)
 
 	textReq := objc.ID(objc.GetClass("VNRecognizeTextRequest")).Send(selAlloc).Send(selInit)
 	if textReq == 0 {
-		return 0, errors.New("创建 VNRecognizeTextRequest 失败")
+		return 0, uitext.WithText(errors.New("创建 VNRecognizeTextRequest 失败"), locales.VisionTextRequestFailed)
 	}
 	textReq.Send(selAutorelease)
 	textReq.Send(selSetRecLevel, uintptr(0)) // Accurate
@@ -331,7 +334,7 @@ func performTextRequest(cgImg uintptr, cpuOnly bool) (objc.ID, error) {
 	ok := objc.Send[bool](handler, selPerformReqs, reqArr, uintptr(unsafe.Pointer(&nsErr)))
 	runtime.KeepAlive(reqs)
 	if !ok {
-		return 0, nsErrorDesc(nsErr, "Vision 识别执行失败")
+		return 0, nsErrorDesc(nsErr, "Vision 识别执行失败", locales.VisionRecognitionFailed)
 	}
 	return textReq, nil
 }
@@ -389,14 +392,14 @@ func detectBarcodes(cgImg uintptr) []string {
 // 离线识别主体并生成透明背景 PNG（自动裁剪四周多余透明边，保留 4px 呼吸留白）。
 func Cutout(img *image.NRGBA) (*image.NRGBA, error) {
 	if img == nil || img.Bounds().Empty() {
-		return nil, errors.New("图像为空")
+		return nil, uitext.WithText(errors.New("图像为空"), locales.VisionEmptyImage)
 	}
 	if err := loadVision(); err != nil {
 		return nil, err
 	}
 	reqCls := objc.GetClass("VNGenerateForegroundInstanceMaskRequest")
 	if reqCls == 0 {
-		return nil, errors.New("当前系统不支持离线主体抠图（需要 macOS 14+）")
+		return nil, uitext.WithText(errors.New("当前系统不支持离线主体抠图（需要 macOS 14+）"), locales.VisionCutoutNeedsNewerSystem)
 	}
 
 	runtime.LockOSThread()
@@ -406,20 +409,20 @@ func Cutout(img *image.NRGBA) (*image.NRGBA, error) {
 
 	cgImg := nrgbaToCGImage(img)
 	if cgImg == 0 {
-		return nil, errors.New("创建 CGImage 失败")
+		return nil, uitext.WithText(errors.New("创建 CGImage 失败"), locales.VisionImageFailed)
 	}
 	defer cgImageRelease(cgImg)
 
 	emptyDict := objc.ID(objc.GetClass("NSDictionary")).Send(selDictionary)
 	handler := objc.ID(objc.GetClass("VNImageRequestHandler")).Send(selAlloc).Send(selInitCGImage, cgImg, emptyDict)
 	if handler == 0 {
-		return nil, errors.New("创建 VNImageRequestHandler 失败")
+		return nil, uitext.WithText(errors.New("创建 VNImageRequestHandler 失败"), locales.VisionRequestHandlerFailed)
 	}
 	handler.Send(selAutorelease)
 
 	req := objc.ID(reqCls).Send(selAlloc).Send(selInit)
 	if req == 0 {
-		return nil, errors.New("创建主体分割请求失败")
+		return nil, uitext.WithText(errors.New("创建主体分割请求失败"), locales.VisionCutoutRequestFailed)
 	}
 	req.Send(selAutorelease)
 
@@ -429,21 +432,21 @@ func Cutout(img *image.NRGBA) (*image.NRGBA, error) {
 	ok := objc.Send[bool](handler, selPerformReqs, reqArr, uintptr(unsafe.Pointer(&nsErr)))
 	runtime.KeepAlive(reqs)
 	if !ok {
-		err := nsErrorDesc(nsErr, "主体抠图分析失败")
+		err := nsErrorDesc(nsErr, "主体抠图分析失败", locales.VisionCutoutAnalysisFailed)
 		if isRunningUnderRosetta() {
-			return nil, fmt.Errorf("检测到当前运行的是 Intel (amd64) 转译版（Rosetta 2），macOS Apple Vision 离线引擎无法在 Rosetta 下运行，请安装 Apple Silicon (arm64) 版本（%w）", err)
+			return nil, uitext.WithText(fmt.Errorf("检测到当前运行的是 Intel (amd64) 转译版（Rosetta 2），macOS Apple Vision 离线引擎无法在 Rosetta 下运行，请安装 Apple Silicon (arm64) 版本（%w）", err), func() string { return locales.VisionRosetta(uitext.Error(err)) })
 		}
 		return nil, err
 	}
 
 	resArr := req.Send(selResults)
 	if resArr == 0 || int(objc.Send[uintptr](resArr, selCount)) == 0 {
-		return nil, errors.New("未检测到明显前景主体")
+		return nil, uitext.WithText(errors.New("未检测到明显前景主体"), locales.VisionSubjectMissing)
 	}
 	obs := resArr.Send(selObjectAtIndex, uintptr(0))
 	instances := obs.Send(selAllInstances)
 	if instances == 0 || int(objc.Send[uintptr](instances, selCount)) == 0 {
-		return nil, errors.New("未检测到明显前景主体")
+		return nil, uitext.WithText(errors.New("未检测到明显前景主体"), locales.VisionSubjectMissing)
 	}
 
 	var maskErr objc.ID
@@ -454,12 +457,12 @@ func Cutout(img *image.NRGBA) (*image.NRGBA, error) {
 				return nil, errors.New(cstrings.NSStringToString(desc))
 			}
 		}
-		return nil, errors.New("生成前景透明度遮罩失败")
+		return nil, uitext.WithText(errors.New("生成前景透明度遮罩失败"), locales.VisionMaskFailed)
 	}
 	defer cvPixelBufferRelease(pb)
 
 	if cvPixelBufferLock(pb, cvPixelBufferLockReadOnly) != 0 {
-		return nil, errors.New("锁定前景遮罩缓冲失败")
+		return nil, uitext.WithText(errors.New("锁定前景遮罩缓冲失败"), locales.VisionMaskLockFailed)
 	}
 	defer cvPixelBufferUnlock(pb, cvPixelBufferLockReadOnly)
 
@@ -469,7 +472,7 @@ func Cutout(img *image.NRGBA) (*image.NRGBA, error) {
 	bpr := int(cvPixelBufferGetBytesPerRow(pb))
 	pixFmt := cvPixelBufferGetFormatType(pb)
 	if base == nil || mw <= 0 || mh <= 0 || bpr <= 0 {
-		return nil, errors.New("前景遮罩数据无效")
+		return nil, uitext.WithText(errors.New("前景遮罩数据无效"), locales.VisionMaskInvalid)
 	}
 
 	b := img.Bounds()
@@ -516,7 +519,7 @@ func Cutout(img *image.NRGBA) (*image.NRGBA, error) {
 		}
 	}
 	if opaqueCount == 0 {
-		return nil, errors.New("未检测到明显前景主体")
+		return nil, uitext.WithText(errors.New("未检测到明显前景主体"), locales.VisionSubjectMissing)
 	}
 	return TrimTransparent(out, 4), nil
 }

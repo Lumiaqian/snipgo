@@ -9,9 +9,11 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"snipgo/internal/beautify"
 	"strconv"
+	"strings"
 	"testing"
+
+	"snipgo/internal/beautify"
 )
 
 func TestJSONContract(t *testing.T) {
@@ -68,5 +70,35 @@ func TestReviewThemeNumbers(t *testing.T) {
 		if err != nil || !bytes.Equal(got, buf.Bytes()) {
 			t.Fatalf("theme %d did not render studio theme %d: %v", index, studio, err)
 		}
+	}
+}
+
+func TestLocaleChangesOnlyHumanHelp(t *testing.T) {
+	run := func(args ...string) (string, string, int) {
+		t.Helper()
+		var out, diag bytes.Buffer
+		code := Run(context.Background(), args, "vTest", nil, &out, &diag)
+		return out.String(), diag.String(), code
+	}
+	t.Setenv("MYGO_LOCALE", "")
+	t.Setenv("LC_ALL", "zh_CN.UTF-8")
+	originalHelp, _, _ := run("help", "record", "--json")
+	originalTemplates, _, _ := run("template", "--list", "--json")
+	originalError, _, originalExit := run("ocr", "--format=invalid", "--json")
+
+	t.Setenv("LC_ALL", "en_US.UTF-8")
+	english, diag, code := run("help", "record")
+	if code != 0 || diag != "" || !strings.Contains(english, "Recordings are silent by default") ||
+		!strings.Contains(english, "--system-audio") {
+		t.Fatalf("human help = %q, stderr=%q, exit=%d", english, diag, code)
+	}
+	if got, _, _ := run("help", "record", "--json"); got != originalHelp || !strings.Contains(got, recordAudioHelp) {
+		t.Fatalf("JSON help changed with locale: %s", got)
+	}
+	if got, _, _ := run("template", "--list", "--json"); got != originalTemplates {
+		t.Fatalf("JSON template metadata changed with locale: %s", got)
+	}
+	if got, _, exit := run("ocr", "--format=invalid", "--json"); got != originalError || exit != originalExit {
+		t.Fatalf("JSON error contract changed: %s, exit %d", got, exit)
 	}
 }

@@ -5,11 +5,12 @@ import (
 	"image"
 	"image/color"
 
-	"snipgo/internal/beautify"
-
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+
+	"snipgo/internal/beautify"
+	"snipgo/locales"
 )
 
 func (a *app) paintPalettePinOverlay(c *ui.Context, p *pinWin, w, h float32) {
@@ -19,7 +20,7 @@ func (a *app) paintPalettePinOverlay(c *ui.Context, p *pinWin, w, h float32) {
 	pal := tahoe.CurrentPalette(c)
 	copyAndToast := func(val string) {
 		a.copyTextToClipboard(val)
-		p.setPinNotice("已复制 " + val)
+		p.setPinNotice(locales.CopiedValue(val))
 	}
 
 	renderHitBtn := func(key string, r image.Rectangle, sx, sy float32, radius float32, label, tip, val string) {
@@ -59,8 +60,8 @@ func (a *app) paintPalettePinOverlay(c *ui.Context, p *pinWin, w, h float32) {
 		fmts := [4]beautify.ColorFormat{beautify.ColorHEX, beautify.ColorRGB, beautify.ColorOKLCH, beautify.ColorTailwind}
 		for i, f := range fmts {
 			val := beautify.FormatColor(col, f)
-			lbl := fmt.Sprintf("复制 %s 色值", beautify.ColorFormatName(f))
-			renderHitBtn(fmt.Sprintf("pin-swatch-row-%d", i), rows[i], sx, sy, 8, lbl, "点击复制 "+val, val)
+			lbl := locales.CopyColorValue(beautify.ColorFormatName(f))
+			renderHitBtn(fmt.Sprintf("pin-swatch-row-%d", i), rows[i], sx, sy, 8, lbl, locales.ClickCopyValue(val), val)
 		}
 	} else {
 		dipW, dipH, rects := beautify.PaletteCardLayout(len(p.paletteColors))
@@ -72,8 +73,8 @@ func (a *app) paintPalettePinOverlay(c *ui.Context, p *pinWin, w, h float32) {
 			}
 			col := p.paletteColors[i]
 			val := beautify.FormatColor(col, p.paletteFmt)
-			lbl := fmt.Sprintf("复制色块 %d (%s)", i+1, val)
-			tip := fmt.Sprintf("点击复制 %s · Tab 切换格式", val)
+			lbl := locales.CopyColorSwatch(i+1, val)
+			tip := locales.CopySwatchTip(val)
 			renderHitBtn(fmt.Sprintf("pin-palette-swatch-%d", i), r, sx, sy, 10, lbl, tip, val)
 		}
 	}
@@ -115,7 +116,7 @@ func (a *app) copyPaletteCSS(p *pinWin) {
 		return
 	}
 	a.copyTextToClipboard(beautify.FormatPaletteCSS(p.paletteColors, p.paletteFmt))
-	p.setPinNotice("已复制 CSS")
+	p.setPinNotice(locales.CopiedCSS())
 }
 
 func cloneColorSlice(colors []color.NRGBA) []color.NRGBA {

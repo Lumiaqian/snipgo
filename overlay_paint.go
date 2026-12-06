@@ -5,13 +5,15 @@ import (
 	"image"
 	"image/color"
 	"math"
-	"snipgo/internal/annotate"
-	"snipgo/internal/beautify"
-	"snipgo/internal/session"
 
 	"github.com/Lumiaqian/mygo-ui-sdk/behaviors"
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo/ui"
+
+	"snipgo/internal/annotate"
+	"snipgo/internal/beautify"
+	"snipgo/internal/session"
+	"snipgo/locales"
 )
 
 func (a *app) paintMask(c *ui.Context, o *overlay, canvasHovered bool) {
@@ -72,7 +74,7 @@ func (a *app) paintMask(c *ui.Context, o *overlay, canvasHovered bool) {
 		pxW, pxH := a.session.PixelSize(rect)
 		if label := formatSizeLabel(rect.Dx(), rect.Dy(), pxW, pxH); label != "" {
 			if a.session.WindowOnly() {
-				label += " · 独立单窗"
+				label = locales.SingleWindowSize(label)
 			}
 			pos := hudTopLeft(win, border)
 			liquidGlassCapsule(
@@ -103,16 +105,17 @@ func (a *app) paintMask(c *ui.Context, o *overlay, canvasHovered bool) {
 				liquidGlassCapsule(
 					c,
 					ui.Row(c.Key("overlay-ocr-banner")).
-						Height(34).
-						Padding(0, 14).
+						MinHeight(34).
+						MaxWidth(float32(max(1, win.Dx()-24))).
+						Padding(6, 14).
 						Gap(7).
 						AlignItems(ui.Center),
 					17,
 					nativeGlass,
 				).Children(func() {
 					ui.Icon(c, iconOCR).FontSize(14).TextColor(pal.Accent)
-					ui.Text(c, "识图模式 · 拖拽框选或单击窗口松手即刻提取文字与二维码 · Esc 取消").
-						FontSize(12).FontWeight(500).NoWrap().TextColor(pal.Text)
+					ui.Text(c, locales.OcrOverlayHint()).
+						FontSize(tahoe.TextSize(c, 12)).FontWeight(500).TextColor(pal.Text)
 				})
 			})
 	}
@@ -126,16 +129,17 @@ func (a *app) paintMask(c *ui.Context, o *overlay, canvasHovered bool) {
 				liquidGlassCapsule(
 					c,
 					ui.Row(c.Key("overlay-picker-banner")).
-						Height(34).
-						Padding(0, 14).
+						MinHeight(34).
+						MaxWidth(float32(max(1, win.Dx()-24))).
+						Padding(6, 14).
 						Gap(7).
 						AlignItems(ui.Center),
 					17,
 					nativeGlass,
 				).Children(func() {
 					ui.Icon(c, iconPalette).FontSize(14).TextColor(pal.Accent)
-					ui.Text(c, "屏幕取色器 · 左键 / C 复制 · ⇧C 去前缀 · P / ⇧左键 采色 · Tab 切格式 · Esc 退出").
-						FontSize(12).FontWeight(500).NoWrap().TextColor(pal.Text)
+					ui.Text(c, locales.PickerOverlayHint()).
+						FontSize(tahoe.TextSize(c, 12)).FontWeight(500).TextColor(pal.Text)
 				})
 			})
 	}
@@ -210,9 +214,9 @@ func paintAnnotTextEditor(
 	_ = box.Clicked()
 	box.Children(func() {
 		inp := tahoe.TextInput(c.Key(inputID), buf).
-			Label("文字批注输入框").
+			Label(locales.AnnotationInput()).
 			Grow(1).
-			Placeholder("输入批注，回车确认").
+			Placeholder(locales.AnnotationPlaceholder()).
 			AutoFocus().
 			Radius(8)
 		if inp.Submitted() && onCommit != nil {
@@ -278,14 +282,18 @@ func (a *app) paintRuler(c *ui.Context, o *overlay, win image.Rectangle) {
 			p.Line(r.X+cx-5, r.Y+y1, r.X+cx+5, r.Y+y1, 1.5, lineCol)
 		})
 
-	badge := fmt.Sprintf("↔ %d px (%d)  ↕ %d px (%d) · 单击复制", rd.WidthPx, rd.WidthDIP, rd.HeightPx, rd.HeightDIP)
-	pos := loupePos(win, image.Pt(int(cx), int(cy)), 240, 32)
+	badge := locales.RulerMeasurements(rd.WidthPx, rd.WidthDIP, rd.HeightPx, rd.HeightDIP)
+	fontSize := tahoe.TextSize(c, 11)
+	width, _ := c.MeasureText(0, ui.Span{Text: badge, Size: fontSize})
+	badgeWidth := min(float32(win.Dx()-16), max(240, width+20))
+	pos := loupePos(win, image.Pt(int(cx), int(cy)), int(badgeWidth), 32)
 	pal := tahoe.CurrentPalette(c)
 	liquidGlassCapsule(
 		c,
 		ui.Row(c.Key("overlay-ruler-badge")).Absolute().
 			Left(float32(pos.X)).Top(float32(pos.Y)).
 			ZIndex(7).
+			MaxWidth(badgeWidth).
 			Padding(5, 10).
 			Gap(6).
 			AlignItems(ui.Center).
@@ -316,19 +324,23 @@ func (a *app) paintLoupe(c *ui.Context, o *overlay, win image.Rectangle) {
 		pad      = 6
 		footerH  = 54
 	)
-	gridPx := loupe.Side * cellSize
-	boxW := max(gridPx+pad*2, 244)
-	boxH := gridPx + pad*2 + footerH
-	gridLeft := (boxW - gridPx) / 2
-	localCursor := image.Pt(pt.X-o.bounds.Min.X, pt.Y-o.bounds.Min.Y)
-	pos := loupePos(win, localCursor, boxW, boxH)
 	cFmt := a.session.ColorFormat()
 	colorText := beautify.FormatColor(loupe.Center, cFmt)
 	if cFmt == beautify.ColorTailwind {
 		colorText = beautify.FormatTailwindLabel(loupe.Center)
 	}
 	fmtTag := beautify.ColorFormatName(cFmt)
-	coordText := fmt.Sprintf("(%d,%d) · Tab 格式 · C/⇧C 复制 · P 色板", loupe.DIP.X, loupe.DIP.Y)
+	coordText := locales.LoupeHint(loupe.DIP.X, loupe.DIP.Y)
+	hintSize := tahoe.TextSize(c, 9.5)
+	hintSpan := ui.Span{Text: coordText, Size: hintSize}
+	hintWidth, _ := c.MeasureText(0, hintSpan)
+	gridPx := loupe.Side * cellSize
+	boxW := min(max(244, win.Dx()-16), max(gridPx+pad*2, 244, int(math.Ceil(float64(hintWidth)))+pad*2))
+	_, hintHeight := c.MeasureText(float32(boxW-pad*2), hintSpan)
+	boxH := gridPx + pad*2 + max(footerH, int(math.Ceil(float64(hintHeight)))+30)
+	gridLeft := (boxW - gridPx) / 2
+	localCursor := image.Pt(pt.X-o.bounds.Min.X, pt.Y-o.bounds.Min.Y)
+	pos := loupePos(win, localCursor, boxW, boxH)
 	pal := tahoe.CurrentPalette(c)
 
 	liquidGlassCapsule(
@@ -373,8 +385,8 @@ func (a *app) paintLoupe(c *ui.Context, o *overlay, win image.Rectangle) {
 					})
 			})
 		ui.Text(c, coordText).Absolute().
-			Left(pad).Top(float32(pad + gridPx + 26)).
-			FontSize(9.5).
+			Left(pad).Right(pad).Top(float32(pad + gridPx + 26)).
+			FontSize(hintSize).
 			FontFeatures("tnum").
 			TextColor(pal.TextSecondary)
 	})
@@ -408,7 +420,7 @@ func (a *app) paintPickedPaletteBar(c *ui.Context, o *overlay, win image.Rectang
 	}
 
 	tb := behaviors.Toolbar(c.Key("overlay-palette-toolbar"), behaviors.ToolbarOptions{
-		Label: "已采集色板栏",
+		Label: locales.CollectedPalette(),
 	})
 	bar := liquidGlassCapsule(
 		c,
@@ -425,17 +437,17 @@ func (a *app) paintPickedPaletteBar(c *ui.Context, o *overlay, win image.Rectang
 	_ = bar.Clicked()
 	bar.Children(func() {
 		ui.Icon(c, iconPalette).FontSize(13.5).TextColor(pal.Accent)
-		ui.Text(c, fmt.Sprintf("色板 (%d)", len(colors))).FontSize(11.5).FontWeight(500).NoWrap().TextColor(pal.Text)
+		ui.Text(c, locales.PaletteSize(len(colors))).FontSize(11.5).FontWeight(500).NoWrap().TextColor(pal.Text)
 		for i, col := range colors {
 			idx := i
 			col := col
 			formatted := beautify.FormatColor(col, cFmt)
-			tip := formatted + " · " + beautify.FormatTailwindLabel(col) + " · 左键复制 / 右键移除"
+			tip := locales.PaletteSwatchTip(locales.FormatSeparator(formatted, beautify.FormatTailwindLabel(col)))
 			btn := ui.ButtonBase(c.Key(fmt.Sprintf("picked-swatch-%d", idx))).
 				Size(18, 18).
 				Radius(9).
 				Shrink(0).
-				Label(fmt.Sprintf("复制色点 %d (%s)", idx+1, formatted)).
+				Label(locales.CopyColorPoint(idx+1, formatted)).
 				Tooltip(tip).
 				Background(ui.RGB(col.R, col.G, col.B)).
 				Border(1.5, swatchAdaptiveBorder(col)).
@@ -456,11 +468,11 @@ func (a *app) paintPickedPaletteBar(c *ui.Context, o *overlay, win image.Rectang
 			if btn.Clicked() {
 				a.copyTextToClipboard(formatted)
 				a.showColorToast(formatted, col)
-				a.paletteBarNotice.Set("已复制 "+formatted, o.win, &a.paletteNoticeText)
+				a.paletteBarNotice.Set(locales.CopiedValue(formatted), o.win, &a.paletteNoticeText)
 				a.invalidateAll()
 			}
 		}
-		if miniPillBtnLabeled(c.Key("palette-fmt-btn"), nil, beautify.ColorFormatName(cFmt), "切换取色格式", false) {
+		if miniPillBtnLabeled(c.Key("palette-fmt-btn"), nil, beautify.ColorFormatName(cFmt), locales.SwitchColorFormat(), false) {
 			a.session.CycleColorFormat()
 			a.invalidateAll()
 		}
@@ -475,7 +487,7 @@ func (a *app) paintPickedPaletteBar(c *ui.Context, o *overlay, win image.Rectang
 			ui.Row(c.Key("palette-wcag-badge")).
 				Height(22).Padding(0, 8).Radius(11).Shrink(0).
 				AlignItems(ui.Center).
-				Tooltip("WCAG 2.1 双色对比度").
+				Tooltip(locales.WcagContrastTip()).
 				Background(bg).
 				Border(1, bd).
 				Children(func() {
@@ -485,17 +497,17 @@ func (a *app) paintPickedPaletteBar(c *ui.Context, o *overlay, win image.Rectang
 		if noticeTxt != "" {
 			tahoe.StatusBadge(c.Key("palette-bar-notice"), noticeTxt, true)
 		}
-		if miniPillBtnLabeled(c.Key("palette-copy-css"), iconCopy, "复制代码", "复制 CSS 变量", false) {
+		if miniPillBtnLabeled(c.Key("palette-copy-css"), iconCopy, locales.CopyCode(), locales.CopyCSSVariables(), false) {
 			css := beautify.FormatPaletteCSS(colors, cFmt)
 			a.copyTextToClipboard(css)
-			a.showColorToast("CSS 变量", colors[0])
-			a.paletteBarNotice.Set("已复制 CSS", o.win, &a.paletteNoticeText)
+			a.showColorToast(locales.CssVariables(), colors[0])
+			a.paletteBarNotice.Set(locales.CopiedCSS(), o.win, &a.paletteNoticeText)
 			a.invalidateAll()
 		}
-		if miniPillBtnLabeled(c.Key("palette-pin"), iconPin, "贴色卡 (⇧P)", "贴出多色卡", true) {
+		if miniPillBtnLabeled(c.Key("palette-pin"), iconPin, locales.PinPaletteShortcut(), locales.PinPaletteTip(), true) {
 			a.deferUI(func() { a.session.PinPickedPalette() })
 		}
-		if miniPillBtnLabeled(c.Key("palette-clear"), iconClose, "清空", "清空已采集色板", false) {
+		if miniPillBtnLabeled(c.Key("palette-clear"), iconClose, locales.Clear(), locales.ClearPaletteTip(), false) {
 			a.session.ClearPickedColors()
 			a.paletteBarNotice.Set("", o.win, &a.paletteNoticeText)
 			a.invalidateAll()

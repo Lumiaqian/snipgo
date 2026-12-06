@@ -29,6 +29,7 @@ jobs:
 
       - name: Run unit tests, visual render checks, and vet
         run: |
+          scripts/check-localizations.sh
           scripts/build-video-helper.sh "$(uname -m)"
           swift test --package-path internal/recordaudio --scratch-path "$RUNNER_TEMP/audio-tests"
           swift test --package-path internal/videocap/swift --scratch-path "$RUNNER_TEMP/video-tests"
@@ -80,6 +81,7 @@ jobs:
         run: |
           VERSION="$(jq -r '.version' mygo.json)"
           go tool mygo build -platform "darwin/arm64,darwin/amd64,darwin/universal"
+          scripts/check-localizations.sh build/darwin-*/*.app
 
           for app in build/darwin-*/*.app; do
             test -s "$app/Contents/Resources/Assets.car"

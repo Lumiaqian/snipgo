@@ -61,6 +61,7 @@ jobs:
 
       - name: Run unit tests, visual render checks, and vet
         run: |
+          scripts/check-localizations.sh
           SNIPGO_PREVIEW_DIR="$(mktemp -d)" CGO_ENABLED=0 go test -count=1 ./...
           go test -race -count=1 ./...
           go tool mygo vet .
@@ -134,6 +135,7 @@ jobs:
           fi
 
           go tool mygo build -platform "darwin/arm64,darwin/amd64,darwin/universal"
+          scripts/check-localizations.sh build/darwin-*/*.app
 
           mkdir -p dist
           cp "build/darwin-arm64/snipgo-${VERSION}-arm64.dmg" "dist/SnipGo-${VERSION}-AppleSilicon-arm64.dmg"

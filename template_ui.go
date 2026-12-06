@@ -16,6 +16,7 @@ import (
 
 	"snipgo/internal/beautify"
 	"snipgo/internal/config"
+	"snipgo/locales"
 )
 
 const (
@@ -121,7 +122,7 @@ func (a *app) openTemplateWindow(img *image.NRGBA, anchor image.Rectangle) {
 
 	pos := a.placeCenteredPanel(templateWinW, templateWinH)
 	tw.win = mygo.NewWindow(mygo.WindowOptions{
-		Title:                "SnipGo 套模板",
+		Title:                locales.TemplateWindowTitle(),
 		Width:                templateWinW,
 		Height:               templateWinH,
 		X:                    pos.X,
@@ -223,6 +224,9 @@ func (a *app) withFullExport(tw *templateWindow, done func(out *image.NRGBA, png
 				tw.win.Invalidate()
 			}
 			if len(pngBytes) == 0 {
+				if a.tplWin == tw && tw.opts == opts {
+					tw.setStatusBadge(locales.TemplateExportFailed())
+				}
 				return
 			}
 			tw.fullCacheImg, tw.fullCachePNG, tw.fullCacheOpts = out, pngBytes, opts
@@ -239,8 +243,8 @@ func (a *app) copyTemplateResult(tw *templateWindow) {
 	a.withFullExport(tw, func(out *image.NRGBA, pngBytes []byte) {
 		_ = mygo.Clipboard.WriteImage(pngBytes)
 		a.recordHistory(pngBytes, out.Bounds().Dx(), out.Bounds().Dy(), tw.srcScale)
-		tw.setStatusBadge(fmt.Sprintf("✓ 已复制 · %d×%d px", out.Bounds().Dx(), out.Bounds().Dy()))
-		a.sessionStatus("模板成图已复制到剪贴板")
+		tw.setStatusBadge(locales.TemplateImageCopiedSize(out.Bounds().Dx(), out.Bounds().Dy()))
+		a.sessionStatus(locales.TemplateCopied)
 		if tw.win != nil && !tw.win.IsDestroyed() {
 			tw.win.Invalidate()
 		}
@@ -260,7 +264,7 @@ func (a *app) saveTemplateResultWithMode(tw *templateWindow, saveAs bool) {
 		} else {
 			a.SavePNG(pngBytes)
 		}
-		tw.setStatusBadge("✓ 已触发保存")
+		tw.setStatusBadge(locales.TemplateSaving())
 		if tw.win != nil && !tw.win.IsDestroyed() {
 			tw.win.Invalidate()
 		}
@@ -276,7 +280,7 @@ func (a *app) pinTemplateResult(tw *templateWindow) {
 		dipH := max(80, int(math.Round(float64(out.Bounds().Dy())/sc)))
 		at := pinPlacementNearCursorOnScreen(dipW, dipH)
 		a.ShowPin(out, pngBytes, at, dipW, dipH)
-		tw.setStatusBadge("✓ 已钉为悬浮贴图")
+		tw.setStatusBadge(locales.TemplatePinned())
 		if tw.win != nil && !tw.win.IsDestroyed() {
 			tw.win.Invalidate()
 		}
@@ -327,10 +331,10 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 
 		root.Children(func() {
 			// 1. 顶部无框拖拽标题栏（右侧轻量状态徽标）
-			tahoe.PanelHeader(c, iconTemplate, "SnipGo 套模板", func() {
+			tahoe.PanelHeader(c, iconTemplate, locales.TemplateWindowTitle(), func() {
 				badge := tw.badge.Text(tw.statusBadge)
 				if tw.exporting {
-					badge = "正在导出…"
+					badge = locales.TemplateExporting()
 				}
 				tahoe.StatusBadge(c, badge, true)
 			})
@@ -377,10 +381,10 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 						col := ui.Column(c).Gap(6)
 						col.Children(func() {
 							// A. 模板网格（2列×3行，全部 6 套模板一屏直达）
-							sectionTitle(c, "模板样式")
-							metas := beautify.AllTemplates()
+							sectionTitle(c, locales.TemplateStyle())
+							metas := beautify.TemplatesIn(c.Locale())
 							tplGroup := behaviors.RadioGroup(c.Key("tpl-kind-group"), behaviors.RadioGroupOptions{
-								Label:       "模板样式",
+								Label:       locales.TemplateStyle(),
 								Orientation: ui.Vertical,
 							})
 							tplGroup.Root.Gap(4).Children(func() {
@@ -399,17 +403,17 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 							})
 
 							// B. 纸张 / 风格配色
-							themes := beautify.TemplateThemes(tw.opts.Kind)
+							themes := beautify.TemplateThemesIn(tw.opts.Kind, c.Locale())
 							if len(themes) > 0 {
 								curIdx := ((tw.opts.Theme % len(themes)) + len(themes)) % len(themes)
 								themeRow := ui.Row(c).AlignItems(ui.Center).Gap(8)
 								themeRow.Children(func() {
-									sectionTitle(c, "纸色风格")
+									sectionTitle(c, locales.PaperStyle())
 									ui.Spacer(c)
 									ui.Text(c, themes[curIdx].Name).FontSize(tahoe.TextSize(c, 11)).FontWeight(500).TextColor(p.ActiveText)
 								})
 								themeGroup := behaviors.RadioGroup(c.Key("tpl-theme-group"), behaviors.RadioGroupOptions{
-									Label: "纸色风格",
+									Label: locales.PaperStyle(),
 								})
 								themeGroup.Root.Gap(8).AlignItems(ui.Center).Children(func() {
 									for i, th := range themes {
@@ -456,14 +460,14 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 							}
 
 							// C. 文案编辑（标题 / 配文）
-							meta := beautify.TemplateMetaByKind(tw.opts.Kind)
-							sectionTitle(c, "卡片文字")
+							meta := beautify.TemplateMetaByKindIn(tw.opts.Kind, c.Locale())
+							sectionTitle(c, locales.CardText())
 							txtCard := tahoe.Card(c, ui.Column(c).Padding(8, 11).Gap(5))
 							txtCard.Children(func() {
 								ui.Column(c).Gap(2).Children(func() {
-									ui.Text(c, "标题").FontSize(tahoe.TextSize(c, 10.5)).FontWeight(500).TextColor(p.TextMuted)
+									ui.Text(c, locales.Title()).FontSize(tahoe.TextSize(c, 10.5)).FontWeight(500).TextColor(p.TextMuted)
 									tahoe.TextInput(c.Key("tpl-title"), &tw.opts.Title).
-										Label("卡片标题").
+										Label(locales.CardTitle()).
 										Height(27).
 										Padding(0, 10).
 										FontSize(12).
@@ -471,9 +475,9 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 								})
 
 								ui.Column(c).Gap(2).Children(func() {
-									ui.Text(c, "配文").FontSize(tahoe.TextSize(c, 10.5)).FontWeight(500).TextColor(p.TextMuted)
+									ui.Text(c, locales.Caption()).FontSize(tahoe.TextSize(c, 10.5)).FontWeight(500).TextColor(p.TextMuted)
 									tahoe.TextInput(c.Key("tpl-caption"), &tw.opts.Caption).
-										Label("卡片配文").
+										Label(locales.CardCaption()).
 										Height(27).
 										Padding(0, 10).
 										FontSize(12).
@@ -483,7 +487,7 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 								if strings.TrimSpace(tw.opts.Title) != "" || strings.TrimSpace(tw.opts.Caption) != "" {
 									clearRow := ui.Row(c).Justify(ui.End)
 									clearRow.Children(func() {
-										if miniPillBtn(c, nil, "清空文字", false) {
+										if miniPillBtn(c, nil, locales.ClearText(), false) {
 											tw.opts.Title = ""
 											tw.opts.Caption = ""
 										}
@@ -492,10 +496,10 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 							})
 
 							// D. 版式与日期选项
-							sectionTitle(c, "版式选项")
+							sectionTitle(c, locales.LayoutOptions())
 							optCard := tahoe.Card(c, ui.Column(c).Padding(8, 11).Gap(7))
 							optCard.Children(func() {
-								tahoe.Switch(c, "tpl-date", &tw.opts.ShowDate, "显示日期水印")
+								tahoe.Switch(c, "tpl-date", &tw.opts.ShowDate, locales.ShowDateWatermark())
 								padSel := 1
 								switch tw.opts.Padding {
 								case beautify.PadCompact:
@@ -505,9 +509,9 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 								}
 								padVals := []beautify.TemplatePadding{beautify.PadCompact, beautify.PadNormal, beautify.PadWide}
 								ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {
-									ui.Text(c, "边距").FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
+									ui.Text(c, locales.Padding()).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
 									ui.Spacer(c)
-									if picked := tahoe.Segmented(c, "tpl-pad", padSel, []string{"紧凑", "标准", "宽幅"}); picked >= 0 {
+									if picked := tahoe.Segmented(c, "tpl-pad", padSel, []string{locales.Compact(), locales.Standard(), locales.Wide()}); picked >= 0 {
 										tw.opts.Padding = padVals[picked]
 									}
 								})
@@ -521,8 +525,8 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 			footer := ui.Row(c).Height(54).Padding(0, 18).Gap(8).AlignItems(ui.Center).ZIndex(2)
 			footer.Children(func() {
 				dragBtn := ui.Row(c).
-					Label("拖出PNG").
-					Tooltip("按住直接将套好模板的高清 PNG 拖入微信 / Slack / 浏览器 / Finder").
+					Label(locales.DragPNG()).
+					Tooltip(locales.DragTemplateHint()).
 					Height(28).
 					Padding(0, 11).
 					Gap(5).
@@ -535,35 +539,35 @@ func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
 				})
 				dragChip.Children(func() {
 					ui.Icon(c, iconDragFile).FontSize(13.5).TextColor(p.Text)
-					ui.Text(c, "拖出 PNG").FontSize(tahoe.TextSize(c, 11.5)).FontWeight(500).NoWrap().TextColor(p.Text)
+					ui.Text(c, locales.DragPNGVisible()).FontSize(tahoe.TextSize(c, 11.5)).FontWeight(500).NoWrap().TextColor(p.Text)
 				})
 
-				meta := beautify.TemplateMetaByKind(tw.opts.Kind)
-				themes := beautify.TemplateThemes(tw.opts.Kind)
+				meta := beautify.TemplateMetaByKindIn(tw.opts.Kind, c.Locale())
+				themes := beautify.TemplateThemesIn(tw.opts.Kind, c.Locale())
 				themeName := ""
 				if len(themes) > 0 {
 					themeName = themes[tw.opts.Theme%len(themes)].Name
 				}
 				estInfo := meta.Name
 				if themeName != "" {
-					estInfo += " · " + themeName
+					estInfo = locales.FormatSeparator(estInfo, themeName)
 				}
 				if tw.srcImg != nil && tw.previewImg != nil && tw.previewSrc != nil && tw.previewSrc.Bounds().Dx() > 0 {
 					ratio := float64(tw.srcImg.Bounds().Dx()) / float64(tw.previewSrc.Bounds().Dx())
 					estW := int(math.Round(float64(tw.previewImg.Bounds().Dx()) * ratio))
 					estH := int(math.Round(float64(tw.previewImg.Bounds().Dy()) * ratio))
-					estInfo += fmt.Sprintf(" · 约 %d×%d px", estW, estH)
+					estInfo = locales.TemplatePreviewDimensions(estInfo, estW, estH)
 				}
 				ui.Text(c, estInfo).FontSize(tahoe.TextSize(c, 11)).TextColor(p.TextSecondary).SingleLine()
 				ui.Spacer(c)
 
-				if actionPillBtn(c, iconSave, "保存 PNG", "保存为 PNG (⌘S 快存 / ⇧⌘S 另存为)", false, true) {
+				if actionPillBtn(c, iconSave, locales.SavePNG(), locales.SaveTemplateTip(), false, true) {
 					a.saveTemplateResult(tw)
 				}
-				if actionPillBtn(c, iconPin, "贴图", "钉到桌面作为悬浮贴图 (T)", false, true) {
+				if actionPillBtn(c, iconPin, locales.Pin(), locales.PinTemplateTip(), false, true) {
 					a.pinTemplateResult(tw)
 				}
-				if actionPillBtn(c, iconCheck, "复制成图", "复制套好模板的高清图到剪贴板 (⌘C)", true, false) {
+				if actionPillBtn(c, iconCheck, locales.CopyRenderedImage(), locales.CopyTemplateTip(), true, false) {
 					a.copyTemplateResult(tw)
 				}
 			})

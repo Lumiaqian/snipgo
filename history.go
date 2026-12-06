@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/store"
+	"snipgo/locales"
 )
 
 const (
@@ -197,7 +198,7 @@ func (hw *historyWindow) historyCopy(e store.Entry) {
 		}
 		err = write(raw)
 	}
-	hw.setStatusBadge(copyResultMessage(err, "已复制到剪贴板"))
+	hw.setStatusBadge(copyResultMessage(err, locales.CopiedToClipboard()))
 }
 
 // historyPin 后台解码后转为悬浮贴图；落点在点击时（主线程）确定。
@@ -208,28 +209,28 @@ func (a *app) historyPin(hw *historyWindow, e store.Entry) {
 	at := pinPlacementNearCursorOnScreen(dipW, dipH)
 	a.historyDecodeAsync(hw, e, func(img *image.NRGBA, raw []byte) {
 		a.ShowPin(img, raw, at, dipW, dipH)
-		hw.setStatusBadge("已转为悬浮贴图")
+		hw.setStatusBadge(locales.PinnedAsFloating())
 	})
 }
 
 func (a *app) historySave(hw *historyWindow, e store.Entry) {
 	raw, err := store.ReadPNG(e)
 	if err != nil {
-		hw.setStatusBadge("保存失败: " + err.Error())
+		hw.setStatusBadge(locales.SaveFailedDetail(err.Error()))
 		return
 	}
-	hw.setStatusBadge("正在保存 PNG…")
+	hw.setStatusBadge(locales.SavingPNG())
 	a.savePNGWithMode(raw, !a.cfg.QuickSave, func(path string, err error) {
 		if hw.dead.Load() {
 			return
 		}
 		switch {
 		case err != nil:
-			hw.setStatusBadge("保存失败: " + err.Error())
+			hw.setStatusBadge(locales.SaveFailedDetail(err.Error()))
 		case path == "":
-			hw.setStatusBadge("已取消保存")
+			hw.setStatusBadge(locales.SaveCanceled())
 		default:
-			hw.setStatusBadge("已保存 PNG")
+			hw.setStatusBadge(locales.SavedPNG())
 		}
 	})
 }
@@ -245,7 +246,7 @@ func (a *app) openHistoryWindow() {
 
 	pos := a.placeCenteredPanel(historyWinW, historyWinH)
 	hw.win = mygo.NewWindow(mygo.WindowOptions{
-		Title:                "SnipGo 截图历史",
+		Title:                locales.HistoryWindowTitle(),
 		Width:                historyWinW,
 		Height:               historyWinH,
 		X:                    pos.X,
@@ -316,10 +317,10 @@ func (a *app) paintHistoryView(c *ui.Context, hw *historyWindow) {
 		card := tahoe.PanelEnter(c, tahoe.ContentPanel(c, hw.win), hw.enter)
 
 		card.Children(func() {
-			tahoe.PanelHeader(c, iconHistory, fmt.Sprintf("最近截图历史（%d）", len(hw.entries)), func() {
+			tahoe.PanelHeader(c, iconHistory, locales.HistoryCount(len(hw.entries)), func() {
 				tahoe.StatusBadge(c, hw.badge.Text(hw.statusBadge), true)
 				if len(hw.entries) > 0 {
-					if miniPillBtn(c, iconTrash, "清空全部", false) {
+					if miniPillBtn(c, iconTrash, locales.ClearAll(), false) {
 						if a.history != nil {
 							a.history.Clear()
 							a.reloadHistoryWindow()
@@ -332,13 +333,13 @@ func (a *app) paintHistoryView(c *ui.Context, hw *historyWindow) {
 			if len(hw.entries) == 0 {
 				ui.Column(c).Grow(1).Padding(16, 18, 24, 18).AlignItems(ui.Center).Justify(ui.Center).Gap(8).Children(func() {
 					ui.Icon(c, iconHistory).FontSize(26).TextColor(p.TextMuted)
-					ui.Text(c, "暂无截图记录").FontSize(tahoe.TextSize(c, 13.5)).TextColor(p.TextSecondary)
-					ui.Text(c, "完成复制、贴图或保存后会自动归档到这里（最多保留 20 张）").
+					ui.Text(c, locales.HistoryEmpty()).FontSize(tahoe.TextSize(c, 13.5)).TextColor(p.TextSecondary)
+					ui.Text(c, locales.HistoryEmptyHint()).
 						FontSize(11.5).TextColor(p.TextMuted)
 				})
 			} else {
 				ui.Row(c).Height(22).Padding(0, 18, 4, 18).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, "按住缩略图可拖出 PNG · 单击复制 · 双击贴图 · 按 1~9 快拷").FontSize(tahoe.TextSize(c, 11)).TextColor(p.TextMuted)
+					ui.Text(c, locales.HistoryInstructions()).FontSize(tahoe.TextSize(c, 11)).TextColor(p.TextMuted)
 				})
 				scrollWrap := ui.Box(c).Grow(1).FillWidth().Clip()
 				scrollWrap.Children(func() {
@@ -393,7 +394,7 @@ func (a *app) paintHistoryCard(c *ui.Context, hw *historyWindow, idx int, e stor
 	itemCard.Children(func() {
 		// 缩略图区域：拖拽导 PNG、单击复制、双击直接转为贴图
 		thumbBox := ui.ButtonBase(c.Key("hc-thumb-"+e.ID)).
-			Label(fmt.Sprintf("历史截图 %d", idx)).
+			Label(locales.HistoryEntry(idx)).
 			Height(116).
 			Radius(10).
 			Clip().
@@ -402,7 +403,7 @@ func (a *app) paintHistoryCard(c *ui.Context, hw *historyWindow, idx int, e stor
 			AlignItems(ui.Center).
 			Justify(ui.Center).
 			Cursor(ui.CursorPointer).
-			Tooltip("拖出 PNG · 单击复制 · 双击贴图")
+			Tooltip(locales.HistoryThumbnailTip())
 		if e.FilePath != "" {
 			fpath := e.FilePath
 			thumbBox.DragDataFrom(func() transfer.Data {
@@ -429,29 +430,29 @@ func (a *app) paintHistoryCard(c *ui.Context, hw *historyWindow, idx int, e stor
 		metaRow.Children(func() {
 			ui.Text(c, fmt.Sprintf("%d×%d", e.Width, e.Height)).
 				FontSize(11).FontFeatures("tnum").NoWrap().TextColor(p.Text)
-			ui.Text(c, e.CreatedAt.Format("15:04")).
+			ui.Text(c, locales.In(c.Region().FormatLocale(c.Locale())).HistoryTime(e.CreatedAt)).
 				FontSize(10.5).FontFeatures("tnum").NoWrap().TextColor(p.TextMuted)
 			ui.Spacer(c)
-			if pinMiniIconBtn(c, iconCopy, fmt.Sprintf("复制历史 %d", idx), "复制到剪贴板") {
+			if pinMiniIconBtn(c.Key("copy"), iconCopy, locales.CopyHistoryEntry(idx), locales.CopyToClipboard()) {
 				hw.historyCopy(e)
 			}
-			if pinMiniIconBtn(c, iconPin, fmt.Sprintf("贴图历史 %d", idx), "转为悬浮贴图") {
+			if pinMiniIconBtn(c.Key("pin"), iconPin, locales.PinHistoryEntry(idx), locales.PinAsFloating()) {
 				a.historyPin(hw, e)
 			}
-			if pinMiniIconBtn(c, iconSave, fmt.Sprintf("保存历史 %d", idx), "保存为 PNG") {
+			if pinMiniIconBtn(c.Key("save"), iconSave, locales.SaveHistoryEntry(idx), locales.SaveAsPNG()) {
 				a.historySave(hw, e)
 			}
-			if pinMiniIconBtn(c, iconTemplate, fmt.Sprintf("套模板历史 %d", idx), "套模板（便签 / 拍立得 / 浏览器…）") {
+			if pinMiniIconBtn(c.Key("template"), iconTemplate, locales.TemplateHistoryEntry(idx), locales.ApplyTemplateTip()) {
 				a.historyDecodeAsync(hw, e, func(img *image.NRGBA, _ []byte) {
 					a.openTemplateWindow(img, image.Rectangle{})
 				})
 			}
-			if pinMiniIconBtn(c, iconOCR, fmt.Sprintf("识图历史 %d", idx), "识图提取文字") {
+			if pinMiniIconBtn(c.Key("ocr"), iconOCR, locales.OcrHistoryEntry(idx), locales.ExtractText()) {
 				a.historyDecodeAsync(hw, e, func(img *image.NRGBA, _ []byte) {
 					a.RecognizeImage(img)
 				})
 			}
-			if pinMiniIconBtn(c, iconTrash, fmt.Sprintf("删除历史 %d", idx), "删除此记录") {
+			if pinMiniIconBtn(c.Key("trash"), iconTrash, locales.DeleteHistoryEntryNumber(idx), locales.DeleteHistoryEntry()) {
 				if a.history != nil {
 					a.history.Delete(e.ID)
 					a.reloadHistoryWindow()
@@ -464,7 +465,7 @@ func (a *app) paintHistoryCard(c *ui.Context, hw *historyWindow, idx int, e stor
 
 func copyResultMessage(err error, success string) string {
 	if err != nil {
-		return "复制失败: " + err.Error()
+		return locales.CopyFailedDetail(err.Error())
 	}
 	return success
 }

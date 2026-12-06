@@ -171,8 +171,8 @@ func TestUpdateManagerFlowAndSkippedVersion(t *testing.T) {
 	backend.checkErr = mygo.ErrUpdatesDisabled
 	a.checkForUpdates(true)
 	drainMainTasks(t, mainCh, 1)
-	if a.upd.state != updError || !strings.Contains(a.upd.errMsg, "未启用应用内签名更新") {
-		t.Fatalf("expected updError with friendly disabled hint, got state=%v err=%q", a.upd.state, a.upd.errMsg)
+	if a.upd.state != updError || !strings.Contains(friendlyUpdateError(a.upd.err), "未启用应用内签名更新") {
+		t.Fatalf("expected updError with friendly disabled hint, got state=%v err=%q", a.upd.state, friendlyUpdateError(a.upd.err))
 	}
 }
 

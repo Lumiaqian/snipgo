@@ -227,7 +227,7 @@ func glassGroupBtn(c *ui.Context, add func(ui.Element) ui.Element, ic *ui.SVG, l
 }
 
 func macTrafficCloseBtn(c *ui.Context, label, tip string) bool {
-	btn := ui.ButtonBase(c.Key("traffic-close-"+label)).
+	btn := ui.ButtonBase(c.Key("traffic-close")).
 		Label(label).
 		Tooltip(tip).
 		Size(20, 20).

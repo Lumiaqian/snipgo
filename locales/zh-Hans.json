@@ -1,0 +1,1674 @@
+{
+  "@@locale": "zh-Hans",
+  "accentBlue": "海湾蓝",
+  "accentColor": "主题色",
+  "accentGraphite": "石墨灰",
+  "accentGreen": "翡翠绿",
+  "accentOrange": "暖日橙",
+  "accentPink": "珊瑚粉",
+  "accentPurple": "极光紫",
+  "accentTeal": "松石青",
+  "actionToastTitle": "操作提示",
+  "agentCapturing": "Agent 正在截图",
+  "agentConsentDetail": "开启后，同一账户下的本机程序可读取截图历史、列举窗口、抓图、录制或贴图。",
+  "agentConsentSwitch": "允许本机命令行与 Agent 访问桌面与历史",
+  "agentRecording": "🔴 Agent 正在录制",
+  "annotationInput": "文字批注输入框",
+  "annotationPlaceholder": "输入批注，回车确认",
+  "annotationStyleToolbar": "标注样式栏",
+  "annotationToolbar": "标注工具栏",
+  "appearance": "外观",
+  "appearanceAndTheme": "外观与主题",
+  "appearanceMode": "外观模式",
+  "appearancePreview": "实时外观预览",
+  "appearancePreviewDetail": "所有浮窗实时同步 Liquid Glass 材质与主题强调色",
+  "appearancePreviewReady": "效果就绪",
+  "appliedLive": "✓ 已实时生效",
+  "applyTemplate": "套模板",
+  "applyTemplateTip": "套模板（便签 / 拍立得 / 浏览器…）",
+  "applyTrim": "应用裁切",
+  "arrow": "箭头",
+  "arrowShortcut": "箭头 (3)",
+  "arrowToolTip": "箭头指示 (3)",
+  "autoCheck": "自动检测",
+  "autoCheckUpdatesSwitch": "启动时自动检查更新（每 24 小时后台静默检测）",
+  "automatic": "自动",
+  "betaRelease": "Beta 预览版",
+  "cancel": "取消",
+  "cancelDownload": "取消下载",
+  "cancelDownloadTip": "中止本次下载",
+  "cancelEsc": "取消 (Esc)",
+  "cancelExport": "取消导出",
+  "cancelPanelTip": "取消 (⌘W / Esc)",
+  "cancelRecordingCountdown": "取消录屏倒计时",
+  "cancelScrollCapture": "取消长截图",
+  "caption": "配文",
+  "captureBadWindow": "无效窗口 ID",
+  "captureBindFailed": "绑定屏幕采集库失败: {detail}",
+  "@captureBindFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "captureBufferSize": "画面缓冲区是 {width}x{height} stride {stride}，字节 {length}",
+  "@captureBufferSize": {
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      },
+      "stride": {
+        "type": "int"
+      },
+      "length": {
+        "type": "int"
+      }
+    }
+  },
+  "captureBuildExclusions": "建不了排除窗口列表",
+  "captureCallbackFailed": "截图回调失败: {detail}",
+  "@captureCallbackFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "captureClipboardFailed": "复制到剪贴板失败",
+  "captureConfigFailed": "建不了截图配置",
+  "captureCountdown": "{seconds, plural, other {# 秒后定格屏幕…}}",
+  "@captureCountdown": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "captureDisplayNotFound": "找不到显示器 {id, number, ::group-off}",
+  "@captureDisplayNotFound": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "captureDisplayPixelMismatch": "显示器 {id, number, ::group-off} 的画面是 {width}×{height}，按缩放应为 {expectedWidth}×{expectedHeight}",
+  "@captureDisplayPixelMismatch": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      },
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      },
+      "expectedWidth": {
+        "type": "int"
+      },
+      "expectedHeight": {
+        "type": "int"
+      }
+    }
+  },
+  "captureDisplayScale": "显示器 {id, number, ::group-off} 的缩放无效",
+  "@captureDisplayScale": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "captureDisplaySize": "显示器 {id, number, ::group-off} 的尺寸无效",
+  "@captureDisplaySize": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "captureEmptyPixelBuffer": "像素是空的",
+  "captureEmptySelection": "选区为空",
+  "captureFailed": "截图失败",
+  "captureFrame": "截图画面",
+  "captureImmediately": "立即定格",
+  "captureMissingDisplay": "没有显示器",
+  "captureMissingLiveSource": "未配置实时屏幕信息",
+  "captureMissingRegionSource": "未配置局部屏幕采集",
+  "captureNeedsNewerSystem": "系统没有 SCScreenshotManager，需要 macOS 14 或更新版本",
+  "captureNoCapturableScreens": "没有可截的屏幕",
+  "captureNoDisplay": "没有检测到显示器",
+  "captureNoImage": "没有截到图像",
+  "captureNoPixels": "图像没有像素",
+  "captureNoScreens": "没有截到屏幕",
+  "captureNow": "立即",
+  "captureOrPinFailed": "截图或贴图失败",
+  "captureOutsideScreens": "选区不在屏幕上",
+  "capturePixelDepth": "每像素 {bits} 位，需要 32 位 BGRA",
+  "@capturePixelDepth": {
+    "placeholders": {
+      "bits": {
+        "type": "int"
+      }
+    }
+  },
+  "captureReadPixelsFailed": "读不到像素",
+  "captureScreenFilterFailed": "建不了屏幕过滤器",
+  "captureSelectionRetained": "已保留刚才的选区和标注，可以恢复后重试。",
+  "captureTimeout": "截图超时，请重试",
+  "captureUnknownBitmap": "无法识别的画面格式 bitmapInfo={info}",
+  "@captureUnknownBitmap": {
+    "placeholders": {
+      "info": {
+        "type": "String"
+      }
+    }
+  },
+  "captureWindowFilterFailed": "建不了独立窗口过滤器",
+  "captureWindowNotFound": "找不到窗口 {id, number, ::group-off}",
+  "@captureWindowNotFound": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "cardCaption": "卡片配文",
+  "cardText": "卡片文字",
+  "cardTitle": "卡片标题",
+  "changeDirectory": "更改目录…",
+  "checkAgain": "重新检查",
+  "checkAgainTip": "重试检查更新",
+  "checkForUpdates": "检查更新",
+  "checkUpdatesMenu": "检查更新...",
+  "chooseQuickSaveDirectory": "选择默认快存目录",
+  "clear": "清空",
+  "clearAll": "清空全部",
+  "clearPaletteTip": "清空已采集色板",
+  "clearSkipped": "清除跳过",
+  "clearText": "清空文字",
+  "clearedSkipped": "✓ 已清除跳过版本",
+  "cliAlreadyInstalled": "命令行工具已安装",
+  "cliInstallDone": "已安装命令行工具",
+  "cliInstallFailed": "安装失败：{detail}",
+  "@cliInstallFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "cliInstalled": "已安装 · ~/.local/bin/snipgo",
+  "cliInstalledNeedsPath": "已安装 · ~/.local/bin/snipgo · 请将 ~/.local/bin 加入 PATH",
+  "cliNotInstalled": "未安装",
+  "cliPathNotFound": "无法定位用户目录或 SnipGo",
+  "cliRecordHelp": "默认静音。--window 配合 --system-audio 仅录制目标应用的音频，可能包含该应用其他窗口或标签页的声音。无法确认隔离时，在采集前报错。--rect 配合 --system-audio 录制系统音频。Agent 不可开启麦克风。GIF 无音轨，请使用 MP4 验证声音。",
+  "cliTemplateHelp": "--theme 使用 template --list --json 返回的从 0 开始的主题序号。review 保留旧版顺序：0 问题、1 待评审、2 已修复、3 说明。省略 --theme 时使用 0。",
+  "clickCopyValue": "点击复制 {value}",
+  "@clickCopyValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "clickThrough": "点击穿透",
+  "clickThroughCompare": "鼠标穿透比对",
+  "clickThroughTip": "鼠标点击穿透 (P)",
+  "clipboardDecodeFailed": "无法解析剪贴板图像: {detail}",
+  "@clipboardDecodeFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "clipboardEmpty": "剪贴板为空（支持图片、图片文件、文字、代码或 #HEX / rgb() / oklch() / Tailwind 色号贴图）",
+  "close": "关闭",
+  "closeAllPins": "关闭全部贴图",
+  "closePin": "关闭贴图",
+  "closePinTip": "关闭贴图 (Esc)",
+  "closeWindow": "关闭窗口",
+  "collapseLinks": "收起链接",
+  "collapsePin": "折叠胶囊",
+  "collapsePinMenu": "折叠为迷你胶囊",
+  "collapsePinTip": "折叠为胶囊 (M)",
+  "collectedPalette": "已采集色板栏",
+  "colorFormat": "格式: {format}",
+  "@colorFormat": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "colorHex": "颜色 {hex}",
+  "@colorHex": {
+    "placeholders": {
+      "hex": {
+        "type": "String"
+      }
+    }
+  },
+  "colorNumber": "颜色 {index}",
+  "@colorNumber": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "commandLine": "命令行",
+  "commandLineAndAgent": "命令行与 Agent",
+  "compact": "紧凑",
+  "compareA": "对比 A",
+  "compareB": "当前 B",
+  "compareNeedsTwoPins": "需要至少 2 张贴图才能开启拉帘/像素对比",
+  "confirmDiscard": "确认丢弃?",
+  "confirmDiscardRecording": "确认丢弃录制?",
+  "connectingGitHub": "正在连接 GitHub Releases…",
+  "copiedCSS": "已复制 CSS",
+  "copiedCell": "已复制单元格",
+  "copiedComparison": "已复制贴图对比结果",
+  "copiedComparisonImage": "已复制对比图",
+  "copiedFile": "已复制文件",
+  "copiedImage": "已复制图像",
+  "copiedLink": "已复制链接",
+  "copiedMarkdown": "已复制 Markdown",
+  "copiedPlainText": "已复制纯文本",
+  "copiedTSV": "已复制 TSV",
+  "copiedToClipboard": "已复制到剪贴板",
+  "copiedValue": "已复制 {value}",
+  "@copiedValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "copy": "复制",
+  "copyAllText": "复制全文",
+  "copyAllTextTip": "复制文本框中的全部内容",
+  "copyCSS": "复制 CSS",
+  "copyCSSVariables": "复制 CSS 变量",
+  "copyCellTip": "点击复制单元格",
+  "copyCode": "复制代码",
+  "copyColorPoint": "复制色点 {index} ({value})",
+  "@copyColorPoint": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "copyColorSwatch": "复制色块 {index} ({value})",
+  "@copyColorSwatch": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "copyColorValue": "复制 {format} 色值",
+  "@copyColorValue": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "copyEnterTip": "复制到剪贴板 (Enter)",
+  "copyFailedDetail": "复制失败: {detail}",
+  "@copyFailedDetail": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "copyFile": "复制文件",
+  "copyFileTip": "将文件复制到剪贴板 (⌘C)",
+  "copyFormat": "点击复制格式",
+  "copyHistoryEntry": "复制历史 {index}",
+  "@copyHistoryEntry": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "copyImage": "复制图像",
+  "copyImageTip": "复制图像 (⌘C)",
+  "copyLink": "复制链接",
+  "copyMarkdown": "复制 Markdown",
+  "copyMarkdownTable": "复制 Markdown 格式表格",
+  "copyOnSaveSwitch": "保存 PNG 文件时自动同时复制图像到剪贴板",
+  "copyPaletteCSS": "复制色板 CSS 变量",
+  "copyPin": "复制贴图",
+  "copyRenderedImage": "复制成图",
+  "copySelection": "复制选中",
+  "copySwatchTip": "点击复制 {value} · Tab 切换格式",
+  "@copySwatchTip": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "copyTSV": "复制表格 TSV",
+  "copyTSVTip": "复制 TSV，可直接 ⌘V 粘贴到 Excel 或飞书表格",
+  "copyTemplateTip": "复制套好模板的高清图到剪贴板 (⌘C)",
+  "copyToClipboard": "复制到剪贴板",
+  "cropBadScale": "显示器缩放无效",
+  "cropFrameSize": "画面是 {width}x{height} 像素，按缩放应为 {expectedWidth}x{expectedHeight}",
+  "@cropFrameSize": {
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      },
+      "expectedWidth": {
+        "type": "int"
+      },
+      "expectedHeight": {
+        "type": "int"
+      }
+    }
+  },
+  "cropNoFrame": "没有可裁剪的画面",
+  "cssVariables": "CSS 变量",
+  "currentVersion": "当前版本：{version}",
+  "@currentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "cutout": "抠图",
+  "cutoutCopied": "已抠出透明主体并复制",
+  "cutoutExtractedAndCopied": "已抠出并复制",
+  "cutoutExtracting": "正在离线 AI 抠取主体…",
+  "cutoutFailed": "抠图失败",
+  "cutoutFailureDetail": "抠图失败: {detail}",
+  "@cutoutFailureDetail": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "cutoutNoClearSubject": "主体抠图未检测到清晰主体",
+  "cutoutPNGFailed": "抠图失败: 编码 PNG 出错",
+  "cutoutPinned": "主体抠图已复制并贴为透明贴纸",
+  "cutoutToolTip": "离线 AI 主体抠图并贴为异形贴纸 (K)",
+  "cutoutWorking": "正在离线 AI 抠图…",
+  "darkAppearance": "深色",
+  "defaultColorFormat": "默认取色格式：",
+  "delayCountdown": "延时定格倒计时：",
+  "delayedCapture": "延时定格截图",
+  "delayedCaptureMenu": "{seconds, plural, other {# 秒延时定格截图}}",
+  "@delayedCaptureMenu": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteAnnotation": "删除标注",
+  "deleteAnnotationTip": "删除当前选中的标注 (⌫)",
+  "deleteHistoryEntry": "删除此记录",
+  "deleteHistoryEntryNumber": "删除历史 {index}",
+  "@deleteHistoryEntryNumber": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "deletePinAnnotation": "删除贴图标注",
+  "dimensions": "尺寸",
+  "directoryUpdated": "✓ 目录已更新",
+  "discard": "放弃",
+  "discardAgain": "再点一次丢弃本次录制",
+  "discardRecording": "取消录制",
+  "discardRecordingTip": "丢弃录制（聚焦时 Esc）",
+  "dismissUpdateTip": "暂时关闭更新窗口",
+  "done": "完成",
+  "dragFile": "拖出文件",
+  "dragPNG": "拖出PNG",
+  "dragPNGVisible": "拖出 PNG",
+  "dragPinTip": "按住直接拖出为 PNG 文件（可拖入微信 / Slack / 浏览器）",
+  "dragTemplateHint": "按住直接将套好模板的高清 PNG 拖入微信 / Slack / 浏览器 / Finder",
+  "duration": "{seconds, number, ::.0}s",
+  "@duration": {
+    "placeholders": {
+      "seconds": {
+        "type": "double"
+      }
+    }
+  },
+  "editAnnotations": "原地标注",
+  "editAnnotationsMenu": "原地编辑标注",
+  "editAnnotationsTip": "原地编辑标注 (E)",
+  "ellipse": "椭圆",
+  "ellipseShort": "圆",
+  "ellipseShortcut": "椭圆 (2)",
+  "ellipseTip": "椭圆框 (2)",
+  "emptyScreenshot": "截图为空",
+  "erase": "擦除",
+  "eraseToolTip": "无痕擦除文字 (9)",
+  "exit": "退出",
+  "expand": "展开",
+  "exportProgress": "导出进度",
+  "extractText": "识图提取文字",
+  "filenameConflicts": "文件名冲突过多: {path}",
+  "@filenameConflicts": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "finishCopy": "完成复制",
+  "finishCopyTip": "完成并复制到剪贴板 (Enter)",
+  "followSystem": "跟随系统",
+  "format": "格式",
+  "formatSeparator": "{value} · {format}",
+  "@formatSeparator": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "frameRateFPS": "帧率 fps",
+  "freezeCaptureRuler": "定格截图与标尺",
+  "freezeRulerShortcut": "定格与像素标尺",
+  "general": "通用",
+  "generalAndUpdates": "通用与更新",
+  "generateBeforeDrag": "先生成后可拖出",
+  "generateEnterTip": "回车立即生成 (Enter)",
+  "generateGIF": "生成 GIF",
+  "gitHubReleases": "GitHub 发布页",
+  "glassClear": "清透",
+  "glassFrosted": "浓磨砂",
+  "globalShortcuts": "全局快捷键",
+  "heatmapPercent": "热力图 · {percent, number, ::.00}%",
+  "@heatmapPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "double"
+      }
+    }
+  },
+  "heatmapWait": "热力图仍在计算，请稍后再复制",
+  "heatmapWorking": "热力图 · 计算中…",
+  "hideExtraLinks": "收起多余链接",
+  "highlightShort": "荧光",
+  "highlightToolTip": "荧光马克笔 (4)",
+  "highlighter": "荧光笔",
+  "highlighterShortcut": "荧光笔 (4)",
+  "historyCount": "最近截图历史（{count}）",
+  "@historyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyEmpty": "暂无截图记录",
+  "historyEmptyHint": "完成复制、贴图或保存后会自动归档到这里（最多保留 20 张）",
+  "historyEntry": "历史截图 {index}",
+  "@historyEntry": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "historyInstructions": "按住缩略图可拖出 PNG · 单击复制 · 双击贴图 · 按 1~9 快拷",
+  "historyThumbnailTip": "拖出 PNG · 单击复制 · 双击贴图",
+  "historyTime": "{stamp, time, short}",
+  "@historyTime": {
+    "placeholders": {
+      "stamp": {
+        "type": "DateTime"
+      }
+    }
+  },
+  "historyWindowTitle": "SnipGo 截图历史",
+  "inPalette": "{value} 已在色板",
+  "@inPalette": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "installCLI": "安装命令行工具",
+  "keepStartupFrame": "保留启动画面",
+  "keepStartupFrameHint": "区域截图先显示启动画面，可在框选前后切回实时画面。",
+  "language": "语言",
+  "largeGIF": "GIF 就绪 · 超过 10 MB，建议调低宽度或帧率",
+  "later": "稍后",
+  "layoutOptions": "版式选项",
+  "lightAppearance": "浅色",
+  "link": "链接",
+  "liquidGlass": "液态玻璃",
+  "listSeparator": "、",
+  "liveFrame": "实时画面",
+  "longCapture": "长图",
+  "loupeHint": "({x}, {y}) · Tab 格式 · C/⇧C 复制 · P 色板",
+  "@loupeHint": {
+    "placeholders": {
+      "x": {
+        "type": "int"
+      },
+      "y": {
+        "type": "int"
+      }
+    }
+  },
+  "magnifier": "放大镜特写",
+  "magnifierShortcut": "放大镜特写 (0)",
+  "magnify": "放大",
+  "magnifyToolTip": "局部放大镜特写 (0)",
+  "manualDownload": "手动下载",
+  "micUnavailable": "麦克风未开启",
+  "microphone": "麦克风",
+  "missingSignedUpdateMetadata": "缺少签名更新元数据",
+  "muteExport": "静音导出",
+  "muted": "静音",
+  "mutedMicFailed": "静音 · 开麦失败",
+  "new": "新",
+  "newVersionFound": "发现新版本",
+  "newVersionMenu": "发现新版本 {version}…",
+  "@newVersionMenu": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "ocr": "识图",
+  "ocrCell": "单元格 {row}-{column}",
+  "@ocrCell": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      },
+      "column": {
+        "type": "int"
+      }
+    }
+  },
+  "ocrCellValue": "单元格 {row}-{column}：{value}",
+  "@ocrCellValue": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      },
+      "column": {
+        "type": "int"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ocrCopiedChars": "{count, plural, other {已复制 · # 字}}",
+  "@ocrCopiedChars": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ocrCopiedStatus": "{count, plural, other {识图已复制（# 字）}}",
+  "@ocrCopiedStatus": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ocrCopyCellHint": "点击单元格可单独复制",
+  "ocrCopyLinkNumber": "复制链接 {index}",
+  "@ocrCopyLinkNumber": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "ocrEditMarkdown": "编辑 Markdown 源码",
+  "ocrEditTSV": "编辑 TSV 源码",
+  "ocrEditTextHint": "可直接编辑或局部选中复制",
+  "ocrEmpty": "未在所选区域检测到可提取的文字或二维码",
+  "ocrEmptyHint": "试试框选更清晰的文字区域，或点击下方「重新识图」",
+  "ocrFailed": "识别遇到问题",
+  "ocrHistoryEntry": "识图历史 {index}",
+  "@ocrHistoryEntry": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "ocrLocalHint": "基于 macOS Vision 引擎，全程本地处理不联网",
+  "ocrMarkdownDimensions": "Markdown · {rows} 行 × {columns} 列",
+  "@ocrMarkdownDimensions": {
+    "placeholders": {
+      "rows": {
+        "type": "int"
+      },
+      "columns": {
+        "type": "int"
+      }
+    }
+  },
+  "ocrOpenLinkNumber": "打开链接 {index}",
+  "@ocrOpenLinkNumber": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "ocrOverlayHint": "识图模式 · 拖拽框选或单击窗口松手即刻提取文字与二维码 · Esc 取消",
+  "ocrPinTip": "识图提取文字 (O)",
+  "ocrRecognizing": "正在识别…",
+  "ocrResults": "识图提取",
+  "ocrRetry": "重新识图",
+  "ocrRetryTip": "框选新区域识图 (⌥⌘O)",
+  "ocrTSVDimensions": "TSV · 可直接 ⌘V 粘贴 · {rows} 行 × {columns} 列",
+  "@ocrTSVDimensions": {
+    "placeholders": {
+      "rows": {
+        "type": "int"
+      },
+      "columns": {
+        "type": "int"
+      }
+    }
+  },
+  "ocrText": "识图文本",
+  "ocrTextCount": "{lines} 行 · {characters} 字",
+  "@ocrTextCount": {
+    "placeholders": {
+      "lines": {
+        "type": "int"
+      },
+      "characters": {
+        "type": "int"
+      }
+    }
+  },
+  "ocrToolTip": "提取图中文字与二维码 (O)",
+  "ocrViewMarkdown": "视图: Markdown",
+  "ocrViewTSV": "视图: 表格 TSV",
+  "ocrViewText": "视图: 纯文本",
+  "ocrWindowTitle": "SnipGo 识图",
+  "ocrWorking": "正在离线识别文字与二维码…",
+  "ok": "好",
+  "opacity": "不透明度",
+  "opacityPercent": "不透明度 {percent, number, percent}",
+  "@opacityPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "double"
+      }
+    }
+  },
+  "open": "打开",
+  "openAtLogin": "登录 macOS 时自动启动 SnipGo",
+  "openDownload": "前往下载",
+  "openReleasePageTip": "在浏览器打开 GitHub 发布页",
+  "openSettings": "打开设置",
+  "optionalCaption": "配文（可选）",
+  "optionalTitle": "标题（可选）",
+  "original": "原始",
+  "padding": "边距",
+  "paletteSize": "色板 ({count})",
+  "@paletteSize": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paletteSwatchTip": "{value} · 左键复制 / 右键移除",
+  "@paletteSwatchTip": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "paperStyle": "纸色风格",
+  "pause": "暂停",
+  "pauseRecording": "暂停录制",
+  "pauseRecordingTip": "暂停录制（聚焦时 Space）",
+  "pauseStitching": "暂停拼接",
+  "pauseStitchingTip": "暂停自动拼接 (Space)",
+  "paused": "已暂停",
+  "pickerOverlayHint": "屏幕取色器 · 左键 / C 复制 · ⇧C 去前缀 · P / ⇧左键 采色 · Tab 切格式 · Esc 退出",
+  "pin": "贴图",
+  "pinAnnotationToolbar": "贴图标注栏",
+  "pinApplyTemplateTip": "套模板（便签 / 拍立得 / 浏览器…）(B)",
+  "pinAsFloating": "转为悬浮贴图",
+  "pinClipboardFailed": "剪贴板贴图失败",
+  "pinCompareMenu": "与相邻贴图拉帘对比 / 像素 Diff",
+  "pinCompareToolbar": "贴图对比栏",
+  "pinCutoutCopied": "贴图已抠出透明主体并复制",
+  "pinCutoutExtracting": "正在抠取贴图主体…",
+  "pinCutoutMenu": "离线 AI 主体抠图（去背景）",
+  "pinCutoutTip": "离线 AI 主体抠图去背景 (K)",
+  "pinCutoutWorking": "正在抠图…",
+  "pinDimensions": "贴图 {width}×{height}",
+  "@pinDimensions": {
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "pinFromClipboard": "从剪贴板贴图",
+  "pinHistoryEntry": "贴图历史 {index}",
+  "@pinHistoryEntry": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "pinImageTooLarge": "图片尺寸过大（{width}×{height}），已拒绝贴图",
+  "@pinImageTooLarge": {
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "pinNote": "贴为便签",
+  "pinNoteTip": "将提取的文字钉在桌面上",
+  "pinPaletteShortcut": "贴色卡 (⇧P)",
+  "pinPaletteTip": "贴出多色卡",
+  "pinScrollCapture": "长图贴图",
+  "pinScrollCaptureTip": "转为桌面贴图 (T)",
+  "pinStyleToolbar": "贴图样式栏",
+  "pinTemplateTip": "钉到桌面作为悬浮贴图 (T)",
+  "pinTitle": "贴图",
+  "pinToolTip": "钉在桌面悬浮贴图 (T)",
+  "pinToolbar": "贴图工具栏",
+  "pinnedAsFloating": "已转为悬浮贴图",
+  "pixelRuler": "像素测量尺",
+  "pixelate": "马赛克",
+  "pixelateShort": "打码",
+  "pixelateShortcut": "马赛克 (6)",
+  "pixelateToolTip": "像素马赛克 (6)",
+  "plainText": "纯文本",
+  "playPause": "播放 / 暂停",
+  "playPauseTip": "播放或暂停预览 (Space)",
+  "playerTime": "{position, number, ::.0} / {duration, number, ::.0}s",
+  "@playerTime": {
+    "placeholders": {
+      "position": {
+        "type": "double"
+      },
+      "duration": {
+        "type": "double"
+      }
+    }
+  },
+  "pngImage": "PNG 图像",
+  "preferencesMenu": "偏好设置...",
+  "preparingCapture": "准备采集中…",
+  "prereleaseUpdatesSwitch": "接收测试预览版（Beta / Pre-release）",
+  "pressShortcut": "按下组合键… (Esc 取消)",
+  "qrCode": "二维码",
+  "quickSaveAndWorkflow": "快存与通用工作流",
+  "quickSaveSwitch": "按 ⌘S 免弹窗一键快存到默认文件夹（⇧⌘S 另存为）",
+  "quickSavedStatus": "已快存: {path}",
+  "@quickSavedStatus": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "quickSavedToast": "已快存 {path}",
+  "@quickSavedToast": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "quit": "退出",
+  "ready": "就绪",
+  "recentHistory": "最近截图历史",
+  "record": "录屏",
+  "recordControlFailed": "无法更改录屏控制：{detail}",
+  "@recordControlFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "recordControlTitle": "SnipGo 录制控制",
+  "recordControls": "录制控制",
+  "recordCountdown": "{seconds, plural, other {# 秒后开始录屏}}",
+  "@recordCountdown": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "recordCountdownLive": "{seconds, plural, other {# 秒后开始录屏 · 已切回实时}}",
+  "@recordCountdownLive": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "recordCountdownSwitch": "录屏前 3 秒倒计时",
+  "recordDragFormat": "拖出 {format}",
+  "@recordDragFormat": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "recordExportFailed": "无法导出录屏：{detail}",
+  "@recordExportFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "recordFinishFailed": "无法完成录屏：{detail}",
+  "@recordFinishFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "recordFrameSizeMismatch": "视频帧尺寸不一致",
+  "recordGenerating": "正在生成 {format} · {progress, number, percent}",
+  "@recordGenerating": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      },
+      "progress": {
+        "type": "double"
+      }
+    }
+  },
+  "recordInterrupted": "屏幕变化，已自动保存已录片段",
+  "recordLoadingPreview": "正在加载预览…",
+  "recordMediaSummary": "{summary} · {duration, number, ::.0}s · {size, number, ::.0} MB",
+  "@recordMediaSummary": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "double"
+      },
+      "size": {
+        "type": "double"
+      }
+    }
+  },
+  "recordNoFrames": "无可导出的画面",
+  "recordPending": "待生成 {format}",
+  "@recordPending": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "recordPreviewFailed": "无法加载录屏预览：{detail}",
+  "@recordPreviewFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "recordPreviewUnavailable": "预览不可用",
+  "recordReady": "{format} 就绪 · 可直接拖出",
+  "@recordReady": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "recordReadyDimensions": "{format} 就绪 · 可直接拖出 · {width}×{height}",
+  "@recordReadyDimensions": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      },
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "recordRegionTip": "录制当前选区为 MP4 / GIF (R)",
+  "recordSaved": "已保存 {name}",
+  "@recordSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recordShortcutIdle": "录制{action}",
+  "@recordShortcutIdle": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "recordShortcutLabel": "录制{action}快捷键",
+  "@recordShortcutLabel": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "recordStartFailed": "无法开始录屏：{detail}",
+  "@recordStartFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "recordWindowTitle": "SnipGo 录屏",
+  "recordingDisplayChoice": "将录制选区覆盖面积最大的显示器",
+  "recordingDisplayDisconnected": "选区所在显示器已断开",
+  "recordingHelperMissing": "找不到录屏助手",
+  "recordingRequiresMacOS": "录屏需要 macOS",
+  "recordingSelectionTooSmall": "选区过小，至少 64×48",
+  "rectangle": "矩形",
+  "rectangleShort": "框",
+  "rectangleShortcut": "矩形 (1)",
+  "rectangleTip": "矩形框 (1)",
+  "redact": "脱敏",
+  "redactTip": "自动识别并遮盖 API Key / 手机 / 邮箱 / IP (X)",
+  "redactedCount": "{count, plural, other {已自动脱敏 # 处敏感信息}}",
+  "@redactedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "regionCapture": "区域截图",
+  "releaseNotes": "更新日志",
+  "releasePage": "发布页",
+  "releasePageTip": "在浏览器中查看发布详情",
+  "requestScreenPermissionMenu": "重新授权屏幕录制...",
+  "reset": "重置",
+  "resetShortcutLabel": "重置{action}快捷键",
+  "@resetShortcutLabel": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "restartAndUpdate": "重启并更新至 {version}…",
+  "@restartAndUpdate": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "restartNow": "立即重启应用",
+  "restartNowTip": "退出并原子替换到新版本后自动重开",
+  "restartSnipGo": "重启 SnipGo",
+  "restoreAbortedWithCount": "{count, plural, other {恢复未完成的截图（# 个标注）}}",
+  "@restoreAbortedWithCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restoreCaptureRetry": "恢复截图并重试",
+  "restoreClosedPin": "恢复刚关闭的贴图",
+  "restoreDefaults": "恢复默认",
+  "restoreDefaultsTip": "恢复所有默认快捷键、主题和通用设置",
+  "restoreOriginalSize": "恢复原始尺寸 (100%)",
+  "restorePinInteraction": "恢复穿透贴图交互",
+  "restoreSelectionFailed": "无法恢复选区",
+  "restoredDefaults": "✓ 已恢复默认",
+  "resume": "继续",
+  "resumeRecording": "继续录制",
+  "resumeRecordingTip": "继续录制（聚焦时 Space）",
+  "resumeStitching": "继续拼接",
+  "resumeStitchingTip": "继续自动拼接 (Space)",
+  "ruler": "标尺",
+  "rulerMeasurements": "↔ {xPixels} px ({xPoints})  ↕ {yPixels} px ({yPoints}) · 单击复制",
+  "@rulerMeasurements": {
+    "placeholders": {
+      "xPixels": {
+        "type": "int"
+      },
+      "xPoints": {
+        "type": "int"
+      },
+      "yPixels": {
+        "type": "int"
+      },
+      "yPoints": {
+        "type": "int"
+      }
+    }
+  },
+  "rulerToolTip": "像素间距测量尺",
+  "save": "保存",
+  "saveAsPNG": "保存为 PNG",
+  "saveCanceled": "已取消保存",
+  "saveCloseSettingsTip": "保存并关闭设置 (⌘W / Esc)",
+  "saveFailedDetail": "保存失败: {detail}",
+  "@saveFailedDetail": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "saveHistoryEntry": "保存历史 {index}",
+  "@saveHistoryEntry": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "saveHistorySwitch": "保存最近截图历史（关闭后不再记录新的截图）",
+  "savePNG": "保存 PNG",
+  "savePNGMenu": "保存为 PNG...",
+  "savePNGTip": "保存为 PNG (⌘S)",
+  "saveRecording": "保存录屏",
+  "saveRecordingTip": "保存 (⌘S) / 另存为 (⇧⌘S)",
+  "saveScreenshot": "保存截图",
+  "saveScrollCapture": "保存长图",
+  "saveScrollCaptureTip": "保存长图 PNG (⌘S / ⇧⌘S)",
+  "saveTemplateTip": "保存为 PNG (⌘S 快存 / ⇧⌘S 另存为)",
+  "savedPNG": "已保存 PNG",
+  "savingPNG": "正在保存 PNG…",
+  "screenColorPicker": "屏幕取色器",
+  "screenPermissionDetail": "如果从未授权：在系统设置「隐私与安全性 → 录屏与系统录音」中打开 SnipGo 开关，再点「已开启，重启 SnipGo」。\n如果之前授权过（例如刚从 0.1.6 或更早版本升级）：旧授权绑定在旧版本的签名上，直接开关无效，请点「重置旧记录并重新授权」。从 0.1.7 起 SnipGo 使用固定签名，这次重新授权后，之后的更新会保留授权。",
+  "screenPermissionEnableHint": "请在系统弹窗点「允许」或在系统设置「录屏与系统录音」中打开新的 SnipGo 开关，完成后点击下方「重启 SnipGo」。",
+  "screenPermissionMessage": "SnipGo 当前没有可用的屏幕录制授权，无法截图与贴图。",
+  "screenPermissionRelaunch": "已开启，重启 SnipGo",
+  "screenPermissionReset": "重置旧记录并重新授权",
+  "screenPermissionResetDone": "已清除旧签名记录并发起新授权请求。",
+  "screenPermissionRestartTitle": "请开启开关后重启 SnipGo",
+  "screenPermissionTitle": "需要屏幕录制权限",
+  "screenshotOCR": "截图识图 (OCR)",
+  "scrollCaptureTip": "滚动长截图 (L)",
+  "scrollCopied": "长截图已复制（{width}×{height} px）",
+  "@scrollCopied": {
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "scrollInsideSelection": "请在绿框内缓慢向下滚动鼠标",
+  "scrollLengthLimit": "已达长度上限（{pixels} px）",
+  "@scrollLengthLimit": {
+    "placeholders": {
+      "pixels": {
+        "type": "int"
+      }
+    }
+  },
+  "scrollStartHint": "{width} × {height} px · 向下滚轮开始拼接",
+  "@scrollStartHint": {
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "scrollStitched": "{width} × {height} px · {frames, plural, other {已拼接 # 帧}}",
+  "@scrollStitched": {
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      },
+      "frames": {
+        "type": "int"
+      }
+    }
+  },
+  "scrollingCapture": "滚动长截图",
+  "seamlessErase": "无痕擦除",
+  "seamlessEraseShortcut": "无痕擦除 (9)",
+  "seconds": "{seconds, plural, other {# 秒}}",
+  "@seconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsRecovered": "设置文件损坏，已备份并恢复默认",
+  "settingsSaveFailed": "⚠ 设置保存失败",
+  "settingsSaved": "✓ 已保存",
+  "settingsWindowTitle": "SnipGo 偏好设置",
+  "shortcutActive": "✓ 快捷键已生效",
+  "shortcutConflict": "快捷键冲突",
+  "shortcutConflicts": "快捷键被占用：{names}",
+  "@shortcutConflicts": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "shortcutDefaultTip": "恢复默认：{shortcut}",
+  "@shortcutDefaultTip": {
+    "placeholders": {
+      "shortcut": {
+        "type": "String"
+      }
+    }
+  },
+  "shortcutDuplicate": "与「{action}」冲突，请换一组",
+  "@shortcutDuplicate": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "shortcutIdleTip": "点击后直接按下新组合键",
+  "shortcutInstructions": "点击右侧按键后直接按下新组合键即可保存 · 按 Esc 取消录制",
+  "shortcutModifierRequired": "请搭配 ⌘ / ⌃ / ⌥ 修饰键或使用 F1–F12",
+  "shortcutOccupied": "占用",
+  "shortcutPossiblyInUse": "快捷键 {shortcut} 可能已被系统或其他应用占用，请换一组",
+  "@shortcutPossiblyInUse": {
+    "placeholders": {
+      "shortcut": {
+        "type": "String"
+      }
+    }
+  },
+  "shortcutRecordingTip": "按下新组合键，按 Esc 取消，点击退出录制",
+  "shortcutResetDone": "✓ 已恢复默认快捷键",
+  "shortcuts": "快捷键",
+  "showAllLinks": "展开全部链接",
+  "showDateWatermark": "显示日期水印",
+  "showLinksCount": "{count, plural, other {展开全部 # 条}}",
+  "@showLinksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "singleWindow": "单窗",
+  "singleWindowSize": "{dimensions} · 独立单窗",
+  "@singleWindowSize": {
+    "placeholders": {
+      "dimensions": {
+        "type": "String"
+      }
+    }
+  },
+  "singleWindowToolTip": "纯净单窗抠图（去壁纸遮挡）(W)",
+  "skip": "跳过",
+  "skipVersionTip": "跳过此版本，以后不再自动弹窗提示",
+  "skippedVersion": "已跳过版本：{version}",
+  "@skippedVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "snipGoUpToDate": "SnipGo 已是最新版本",
+  "softwareUpdates": "软件更新",
+  "sourceText": "源码",
+  "spotlight": "聚光",
+  "spotlightToolTip": "聚光灯高亮 (8)",
+  "stageUpdate": "正在解包并准备原子替换…",
+  "stageUpdateDetail": "准备就绪后可一键平滑重启",
+  "standard": "标准",
+  "startNow": "立即开始",
+  "startRecordingNow": "立即开始录屏",
+  "startupFrame": "启动画面",
+  "startupFrameUnavailable": "未能保留启动画面，已继续实时截图",
+  "stepNumber": "序号",
+  "stepNumberShortcut": "序号 (5)",
+  "stepNumberToolTip": "自动步骤序号 (5)",
+  "stitchPinsHorizontal": "横向拼接所有贴图为一张图",
+  "stitchPinsVertical": "纵向拼接所有贴图为一张图",
+  "stitchedPins": "{count, plural, other {已拼接 # 张贴图并复制到剪贴板}}",
+  "@stitchedPins": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stitching": "拼接中",
+  "stitchingPins": "正在拼接贴图…",
+  "stop": "停止",
+  "stopAgentRecording": "停止 Agent 录制",
+  "stopRecordingClock": "停止录制（{time}）",
+  "@stopRecordingClock": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stopRecordingGlobalTip": "停止录制（全局 {shortcut} / 聚焦时 Enter）",
+  "@stopRecordingGlobalTip": {
+    "placeholders": {
+      "shortcut": {
+        "type": "String"
+      }
+    }
+  },
+  "stopRecordingTip": "停止录制（聚焦时 Enter）",
+  "strokeFine": "细",
+  "strokeFineTip": "细笔画",
+  "strokeMedium": "中",
+  "strokeMediumTip": "中笔画",
+  "strokeThick": "粗",
+  "strokeThickTip": "粗笔画",
+  "subjectCutout": "主体抠图",
+  "subjectCutoutFailed": "主体抠图失败",
+  "switchColorFormat": "切换取色格式",
+  "switchMic": "切换麦克风…",
+  "switchSystemAudio": "切换系统音…",
+  "systemAudio": "系统音",
+  "systemAudioAndMic": "系统音 + 麦克风",
+  "systemAudioMicFailed": "系统音 · 开麦失败",
+  "table": "表格",
+  "tableTSV": "表格 TSV",
+  "template": "模板",
+  "templateBackdrop": "光影画布",
+  "templateBackdropDescription": "渐变画布 · 玻璃画框",
+  "templateCopied": "模板成图已复制到剪贴板",
+  "templateEditorial": "刊物卡片",
+  "templateEditorialDescription": "刊物标题 · 引用配文",
+  "templateExportFailed": "无法导出模板图像",
+  "templateExporting": "正在导出…",
+  "templateHistoryEntry": "套模板历史 {index}",
+  "@templateHistoryEntry": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "templateImageCopiedSize": "✓ 已复制 · {width}×{height} px",
+  "@templateImageCopiedSize": {
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "templatePinned": "✓ 已钉为悬浮贴图",
+  "templatePreviewDimensions": "{info} · 约 {width}×{height} px",
+  "@templatePreviewDimensions": {
+    "placeholders": {
+      "info": {
+        "type": "String"
+      },
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "templateReview": "评审工单",
+  "templateReviewDescription": "状态标记 · 评审意见",
+  "templateSaving": "✓ 已触发保存",
+  "templateSpotlight": "发布分栏",
+  "templateSpotlightDescription": "发布标题 · 双栏展示",
+  "templateStyle": "模板样式",
+  "templateTerminal": "终端展台",
+  "templateTerminalDescription": "终端窗口 · 状态栏",
+  "templateToolTip": "套用便签 / 拍立得 / 浏览器 / 分享卡等模板 (B)",
+  "templateWindow": "原生窗口",
+  "templateWindowDescription": "窗口顶栏 · 独立注脚",
+  "templateWindowTitle": "SnipGo 套模板",
+  "text": "文字",
+  "textToolTip": "文字批注 (7)",
+  "themeBlueWindow": "极光深窗",
+  "themeDuskBlue": "极光暮蓝",
+  "themeEmerald": "翡翠极客",
+  "themeFixed": "已修复",
+  "themeForReview": "待评审",
+  "themeFrostedNight": "暗夜磨砂",
+  "themeGlacier": "冰川雾青",
+  "themeGraphite": "石墨极简",
+  "themeIssue": "问题",
+  "themeIvory": "象牙刊物",
+  "themeMidnightGraphite": "暗夜石墨",
+  "themeMinimalWhite": "极简纯净",
+  "themeNightPurple": "Ray暗夜紫",
+  "themeNote": "说明",
+  "themeObsidian": "曜石特辑",
+  "themeOceanAurora": "深海极光",
+  "themePaleGray": "清透浅灰",
+  "themeSage": "鼠尾草绿",
+  "themeSandGallery": "暖砂画廊",
+  "themeSunset": "落日余晖",
+  "themeSwissWhite": "瑞士白纸",
+  "themeWarmApricot": "晨曦暖杏",
+  "themeWarmObsidian": "暖岩黑曜",
+  "themeWhiteWindow": "明净白窗",
+  "title": "标题",
+  "toggleMicrophoneTip": "{status} · 切换麦克风（聚焦时 M）",
+  "@toggleMicrophoneTip": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "toggleSystemAudioTip": "{status} · 切换系统音（聚焦时 A）",
+  "@toggleSystemAudioTip": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "toolsAndZoom": "工具与缩放",
+  "trimRange": "裁切区间",
+  "trimTimes": "{start, number, ::.0}–{end, number, ::.0}s",
+  "@trimTimes": {
+    "placeholders": {
+      "start": {
+        "type": "double"
+      },
+      "end": {
+        "type": "double"
+      }
+    }
+  },
+  "undo": "撤销",
+  "undoAnnotationTip": "撤销上一笔 (⌘Z)",
+  "undoPinAnnotation": "撤销贴图标注",
+  "undoShortcut": "撤销 (⌘Z)",
+  "upToDate": "已是最新",
+  "updateAvailableHeadline": "SnipGo {version} 现已可用",
+  "@updateAvailableHeadline": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateCheckOrDownloadFailed": "检查或下载更新失败",
+  "updateChecking": "正在检查 SnipGo 更新…",
+  "updateConnecting": "正在连接更新下载通道…",
+  "updateDefaultNotes": "本次更新包含稳定性改进与性能优化。",
+  "updateDownloaded": "已下载 {received}…",
+  "@updateDownloaded": {
+    "placeholders": {
+      "received": {
+        "type": "String"
+      }
+    }
+  },
+  "updateDownloadedOfTotal": "已下载 {received} / {total}",
+  "@updateDownloadedOfTotal": {
+    "placeholders": {
+      "received": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "updateDownloading": "正在下载 SnipGo {version}…",
+  "@updateDownloading": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateDownloadingDetail": "当前 {current} → {target} · Ed25519 签名与增量更新校验",
+  "@updateDownloadingDetail": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "updateErrorDetail": "更新失败：{detail}",
+  "@updateErrorDetail": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "updateFailedTitle": "更新过程中遇到问题",
+  "updateFailureVersion": "当前版本 {version} · 可重试或直接打开 GitHub 发布页下载",
+  "@updateFailureVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateFetchingManifest": "正在拉取签名更新清单…",
+  "updateFetchingManifestDetail": "读取 GitHub Releases 静态签名索引",
+  "updateLastChecked": "上次检查时间：{time, time, medium}",
+  "@updateLastChecked": {
+    "placeholders": {
+      "time": {
+        "type": "DateTime"
+      }
+    }
+  },
+  "updateLatestStable": "当前安装的 SnipGo 已是最新正式版",
+  "updateManualInstallHint": "当前安装位置不可直接原地替换（或未签名启用自动更新），点击右侧按钮可在浏览器下载安装",
+  "updateNativeVersion": "当前版本 {version}（macOS 原生纯 Go 构建）",
+  "@updateNativeVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateNetworkFailed": "网络请求失败，请检查网络连接或系统代理设置",
+  "updateNetworkTimeout": "网络连接超时，请检查代理或网络状况后重试。",
+  "updateNewVersion": "有新版本 {version}",
+  "@updateNewVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateNoActionNeeded": "无需更新，所有功能均处于最新状态",
+  "updateNoManifest": "最新 Release 尚未附带签名更新清单（update-*.json），可点击「手动下载」前往发布页安装。",
+  "updateNow": "立即更新",
+  "updateNowTip": "下载、验签并准备重启升级",
+  "updateOnExit": "下次启动生效",
+  "updateOnNextLaunchHint": "若选择「下次启动生效」，新版本会在你下一次退出 SnipGo 后自动无感完成替换。",
+  "updatePrereleaseLimited": "预览版检索请求受限（HTTP 403）；关闭「接收测试预览版」可直接走稳定版静态通道，或稍后重试。",
+  "updateReady": "✓ 更新就绪",
+  "updateReadyHint": "新版 SnipGo 已准备就绪，点击下方「立即重启应用」即可完成替换并重新打开。",
+  "updateRestartAvailable": "可重启更新 {version}",
+  "@updateRestartAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateRestartDetail": "重启后立即切换新版，保留全部快捷键与截图历史",
+  "updateSignatureFailed": "更新包 Ed25519 数字签名校验未通过，已中止更新以确保安全。",
+  "updateSignatureRequired": "更新包通过 Ed25519 验签完成后才会生效",
+  "updateStagedHeadline": "SnipGo {version} 已下载并验签",
+  "@updateStagedHeadline": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateTimeout": "检查或下载更新超时，请检查网络连接或系统代理设置后重试。",
+  "updateUnpacking": "正在解包并完成替换准备…",
+  "updateUnsupported": "当前构建未启用应用内签名更新（如开发模式或无写入权限目录），请前往 GitHub Releases 手动下载安装。",
+  "updateVerified": "Ed25519 签名与安装包校验已通过",
+  "updateVerifyAndReplaceHint": "更新包通过 Ed25519 签名校验后才会在退出时原子替换 .app，不会中断当前贴图或录屏工作。",
+  "updateVerifyingPackage": "正在验证 Ed25519 签名并准备替换 .app…",
+  "updateVersionDiff": "当前 {current} → 最新 {target}",
+  "@updateVersionDiff": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "updateVersionDiffWithSize": "当前 {current} → 最新 {target} · 约 {size}",
+  "@updateVersionDiffWithSize": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "updateWindowTitle": "SnipGo 软件更新",
+  "verifyUpdate": "正在校验签名并应用更新…",
+  "verifyUpdateDetail": "核对 Ed25519 数字签名与安装包完整性",
+  "visionCutoutAnalysisFailed": "主体抠图分析失败",
+  "visionCutoutNeedsNewerSystem": "当前系统不支持离线主体抠图（需要 macOS 14+）",
+  "visionCutoutRequestFailed": "创建主体分割请求失败",
+  "visionCutoutUnavailable": "当前平台不支持离线主体抠图",
+  "visionEmptyImage": "图像为空",
+  "visionImageFailed": "创建 CGImage 失败",
+  "visionLoadFailed": "加载 Vision 框架失败: {detail}",
+  "@visionLoadFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "visionMaskFailed": "生成前景透明度遮罩失败",
+  "visionMaskInvalid": "前景遮罩数据无效",
+  "visionMaskLockFailed": "锁定前景遮罩缓冲失败",
+  "visionOCRUnavailable": "当前平台不支持离线 OCR",
+  "visionRecognitionFailed": "Vision 识别执行失败",
+  "visionRequestHandlerFailed": "创建 VNImageRequestHandler 失败",
+  "visionRosetta": "检测到当前运行的是 Intel (amd64) 转译版（Rosetta 2），macOS Apple Vision 离线引擎无法在 Rosetta 下运行，请安装 Apple Silicon (arm64) 版本（{detail}）",
+  "@visionRosetta": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "visionSubjectMissing": "未检测到明显前景主体",
+  "visionTextRequestFailed": "创建 VNRecognizeTextRequest 失败",
+  "wcagContrast": "WCAG 对比度  {ratio, number, ::.00}:1",
+  "@wcagContrast": {
+    "placeholders": {
+      "ratio": {
+        "type": "double"
+      }
+    }
+  },
+  "wcagContrastTip": "WCAG 2.1 双色对比度",
+  "wide": "宽幅",
+  "widthPx": "宽度 px",
+  "wipe": "拉帘",
+  "wipeCompare": "拉帘对比",
+  "wipeCompareTip": "拉帘对比 / 像素 Diff (D)",
+  "zoomPercent": "{zoom, number, percent}",
+  "@zoomPercent": {
+    "placeholders": {
+      "zoom": {
+        "type": "double"
+      }
+    }
+  }
+}

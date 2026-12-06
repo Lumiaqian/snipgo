@@ -18,6 +18,8 @@ import (
 	"github.com/ebitengine/purego/objc"
 
 	"snipgo/internal/crop"
+	"snipgo/internal/uitext"
+	"snipgo/locales"
 )
 
 // macOS 14 的 SCScreenshotManager.captureImageWithFilter。
@@ -79,7 +81,7 @@ func loadFrameworks() error {
 	loadOnce.Do(func() {
 		defer func() {
 			if r := recover(); r != nil {
-				loadErr = fmt.Errorf("绑定屏幕采集库失败: %v", r)
+				loadErr = uitext.WithText(fmt.Errorf("绑定屏幕采集库失败: %v", r), func() string { return locales.CaptureBindFailed(fmt.Sprint(r)) })
 			}
 		}()
 		for _, path := range []string{
@@ -146,10 +148,10 @@ func Grab(ctx context.Context, displays []Display, excludeTitle string) ([]crop.
 		return nil, err
 	}
 	if objc.GetClass("SCScreenshotManager") == 0 {
-		return nil, errors.New("系统没有 SCScreenshotManager，需要 macOS 14 或更新版本")
+		return nil, uitext.WithText(errors.New("系统没有 SCScreenshotManager，需要 macOS 14 或更新版本"), locales.CaptureNeedsNewerSystem)
 	}
 	if len(displays) == 0 {
-		return nil, errors.New("没有显示器")
+		return nil, uitext.WithText(errors.New("没有显示器"), locales.CaptureMissingDisplay)
 	}
 	// 自动释放池只能在创建它的线程上 drain，等回调期间 goroutine 不能换线程。
 	runtime.LockOSThread()
@@ -175,7 +177,7 @@ func Grab(ctx context.Context, displays []Display, excludeTitle string) ([]crop.
 
 	excluded := ownWindows(content, excludeTitle)
 	if excluded == 0 {
-		return nil, errors.New("建不了排除窗口列表")
+		return nil, uitext.WithText(errors.New("建不了排除窗口列表"), locales.CaptureBuildExclusions)
 	}
 
 	out := make([]crop.Screen, len(displays))
@@ -185,23 +187,25 @@ func Grab(ctx context.Context, displays []Display, excludeTitle string) ([]crop.
 		}
 		d := found[s.ID]
 		if d == 0 {
-			return nil, fmt.Errorf("找不到显示器 %d", s.ID)
+			return nil, uitext.WithText(fmt.Errorf("找不到显示器 %d", s.ID), func() string { return locales.CaptureDisplayNotFound(int(s.ID)) })
 		}
 		if s.Scale <= 0 || math.IsNaN(s.Scale) || math.IsInf(s.Scale, 0) {
-			return nil, fmt.Errorf("显示器 %d 的缩放无效", s.ID)
+			return nil, uitext.WithText(fmt.Errorf("显示器 %d 的缩放无效", s.ID), func() string { return locales.CaptureDisplayScale(int(s.ID)) })
 		}
 		b := s.Bounds.Canon()
 		wantW := crop.DIPToPixel(b.Max.X, b.Min.X, s.Scale)
 		wantH := crop.DIPToPixel(b.Max.Y, b.Min.Y, s.Scale)
 		if wantW <= 0 || wantH <= 0 {
-			return nil, fmt.Errorf("显示器 %d 的尺寸无效", s.ID)
+			return nil, uitext.WithText(fmt.Errorf("显示器 %d 的尺寸无效", s.ID), func() string { return locales.CaptureDisplaySize(int(s.ID)) })
 		}
 		img, err := captureDisplay(ctx, d, excluded, nil, wantW, wantH)
 		if err != nil {
 			return nil, err
 		}
-		if img.Bounds().Dx() != wantW || img.Bounds().Dy() != wantH {
-			return nil, fmt.Errorf("显示器 %d 的画面是 %dx%d，按缩放应为 %dx%d", s.ID, img.Bounds().Dx(), img.Bounds().Dy(), wantW, wantH)
+		if width, height := img.Bounds().Dx(), img.Bounds().Dy(); width != wantW || height != wantH {
+			return nil, uitext.WithText(fmt.Errorf("显示器 %d 的画面是 %dx%d，按缩放应为 %dx%d", s.ID, width, height, wantW, wantH), func() string {
+				return locales.CaptureDisplayPixelMismatch(int(s.ID), width, height, wantW, wantH)
+			})
 		}
 		out[i] = crop.Screen{Bounds: b, Scale: s.Scale, Pixels: img}
 	}
@@ -216,7 +220,7 @@ func GrabRect(ctx context.Context, displays []Display, sel image.Rectangle, excl
 	}
 	sel = sel.Canon()
 	if sel.Empty() {
-		return nil, errors.New("选区为空")
+		return nil, uitext.WithText(errors.New("选区为空"), locales.CaptureEmptySelection)
 	}
 	var hits []Display
 	for _, s := range displays {
@@ -225,13 +229,13 @@ func GrabRect(ctx context.Context, displays []Display, sel image.Rectangle, excl
 		}
 	}
 	if len(hits) == 0 {
-		return nil, errors.New("选区不在屏幕上")
+		return nil, uitext.WithText(errors.New("选区不在屏幕上"), locales.CaptureOutsideScreens)
 	}
 	if err := loadFrameworks(); err != nil {
 		return nil, err
 	}
 	if objc.GetClass("SCScreenshotManager") == 0 {
-		return nil, errors.New("系统没有 SCScreenshotManager，需要 macOS 14 或更新版本")
+		return nil, uitext.WithText(errors.New("系统没有 SCScreenshotManager，需要 macOS 14 或更新版本"), locales.CaptureNeedsNewerSystem)
 	}
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -256,7 +260,7 @@ func GrabRect(ctx context.Context, displays []Display, sel image.Rectangle, excl
 
 	excluded := ownWindows(content, excludeTitle)
 	if excluded == 0 {
-		return nil, errors.New("建不了排除窗口列表")
+		return nil, uitext.WithText(errors.New("建不了排除窗口列表"), locales.CaptureBuildExclusions)
 	}
 
 	tiles := make([]crop.Tile, 0, len(hits))
@@ -266,10 +270,10 @@ func GrabRect(ctx context.Context, displays []Display, sel image.Rectangle, excl
 		}
 		d := found[s.ID]
 		if d == 0 {
-			return nil, fmt.Errorf("找不到显示器 %d", s.ID)
+			return nil, uitext.WithText(fmt.Errorf("找不到显示器 %d", s.ID), func() string { return locales.CaptureDisplayNotFound(int(s.ID)) })
 		}
 		if s.Scale <= 0 || math.IsNaN(s.Scale) || math.IsInf(s.Scale, 0) {
-			return nil, fmt.Errorf("显示器 %d 的缩放无效", s.ID)
+			return nil, uitext.WithText(fmt.Errorf("显示器 %d 的缩放无效", s.ID), func() string { return locales.CaptureDisplayScale(int(s.ID)) })
 		}
 		b := s.Bounds.Canon()
 		inter := sel.Intersect(b)
@@ -317,7 +321,7 @@ func GrabWindow(ctx context.Context, winID uint32, scale float64) (*image.NRGBA,
 		return nil, err
 	}
 	if winID == 0 {
-		return nil, errors.New("无效窗口 ID")
+		return nil, uitext.WithText(errors.New("无效窗口 ID"), locales.CaptureBadWindow)
 	}
 	if scale <= 0 || math.IsNaN(scale) || math.IsInf(scale, 0) {
 		scale = 2.0
@@ -326,7 +330,7 @@ func GrabWindow(ctx context.Context, winID uint32, scale float64) (*image.NRGBA,
 		return nil, err
 	}
 	if objc.GetClass("SCScreenshotManager") == 0 {
-		return nil, errors.New("系统没有 SCScreenshotManager，需要 macOS 14 或更新版本")
+		return nil, uitext.WithText(errors.New("系统没有 SCScreenshotManager，需要 macOS 14 或更新版本"), locales.CaptureNeedsNewerSystem)
 	}
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -350,7 +354,7 @@ func GrabWindow(ctx context.Context, winID uint32, scale float64) (*image.NRGBA,
 		}
 	}
 	if scWin == 0 {
-		return nil, fmt.Errorf("找不到窗口 %d", winID)
+		return nil, uitext.WithText(fmt.Errorf("找不到窗口 %d", winID), func() string { return locales.CaptureWindowNotFound(int(winID)) })
 	}
 	frame := objc.Send[cgRect](scWin, selFrame)
 	wantW := max(2, int(math.Round(frame.W*scale)))
@@ -358,12 +362,12 @@ func GrabWindow(ctx context.Context, winID uint32, scale float64) (*image.NRGBA,
 
 	filter := objc.ID(objc.GetClass("SCContentFilter")).Send(selAlloc).Send(selInitIndepWin, scWin)
 	if filter == 0 {
-		return nil, errors.New("建不了独立窗口过滤器")
+		return nil, uitext.WithText(errors.New("建不了独立窗口过滤器"), locales.CaptureWindowFilterFailed)
 	}
 	config := objc.ID(objc.GetClass("SCStreamConfiguration")).Send(selAlloc).Send(selInit)
 	if config == 0 {
 		filter.Send(selRelease)
-		return nil, errors.New("建不了截图配置")
+		return nil, uitext.WithText(errors.New("建不了截图配置"), locales.CaptureConfigFailed)
 	}
 	config.Send(selSetWidth, uintptr(wantW))
 	config.Send(selSetHeight, uintptr(wantH))
@@ -402,11 +406,11 @@ func shareableContent(ctx context.Context) (objc.ID, error) {
 				ch <- objcResult{err: ErrPermissionDenied}
 				return
 			}
-			ch <- objcResult{err: errors.New(errorText(nsErr))}
+			ch <- objcResult{err: captureNSError(nsErr)}
 			return
 		}
 		if content == 0 {
-			ch <- objcResult{err: errors.New("没有可截的屏幕")}
+			ch <- objcResult{err: uitext.WithText(errors.New("没有可截的屏幕"), locales.CaptureNoCapturableScreens)}
 			return
 		}
 		content.Send(selRetain)
@@ -446,12 +450,12 @@ func ownWindows(content objc.ID, title string) objc.ID {
 func captureDisplay(ctx context.Context, display, excluded objc.ID, srcRect *cgRect, width, height int) (*image.NRGBA, error) {
 	filter := objc.ID(objc.GetClass("SCContentFilter")).Send(selAlloc).Send(selInitFilter, display, excluded)
 	if filter == 0 {
-		return nil, errors.New("建不了屏幕过滤器")
+		return nil, uitext.WithText(errors.New("建不了屏幕过滤器"), locales.CaptureScreenFilterFailed)
 	}
 	config := objc.ID(objc.GetClass("SCStreamConfiguration")).Send(selAlloc).Send(selInit)
 	if config == 0 {
 		filter.Send(selRelease)
-		return nil, errors.New("建不了截图配置")
+		return nil, uitext.WithText(errors.New("建不了截图配置"), locales.CaptureConfigFailed)
 	}
 	if srcRect != nil {
 		msgSetRect(config, selSetSourceRect, *srcRect)
@@ -518,41 +522,42 @@ func waitObjC(ctx context.Context, ch <-chan objcResult, done <-chan struct{}, b
 func shotResult(cg unsafe.Pointer, nsErr objc.ID) (r objcResult) {
 	defer func() {
 		if p := recover(); p != nil {
-			r = objcResult{err: fmt.Errorf("截图回调失败: %v", p)}
+			r = objcResult{err: uitext.WithText(fmt.Errorf("截图回调失败: %v", p), func() string { return locales.CaptureCallbackFailed(fmt.Sprint(p)) })}
 		}
 	}()
 	if nsErr != 0 {
-		return objcResult{err: errors.New(errorText(nsErr))}
+		return objcResult{err: captureNSError(nsErr)}
 	}
 	img, err := copyCGImage(uintptr(cg))
 	return objcResult{img: img, err: err}
 }
 
-func errorText(id objc.ID) (msg string) {
+func captureNSError(id objc.ID) (err error) {
+	fallback := uitext.WithText(errors.New("截图失败"), locales.CaptureFailed)
 	if id == 0 {
-		return "截图失败"
+		return fallback
 	}
 	// localizedDescription 应是 NSString。不是的话 purego 会 panic，这里接住，避免回调把进程带走。
 	defer func() {
 		if recover() != nil {
-			msg = "截图失败"
+			err = fallback
 		}
 	}()
 	s := id.Send(selLocalized)
 	if s == 0 {
-		return "截图失败"
+		return fallback
 	}
 	text := cstrings.NSStringToString(s)
 	if text == "" {
-		return "截图失败"
+		return fallback
 	}
-	return text
+	return errors.New(text)
 }
 
 // copyCGImage 在回调里把像素拷进 Go 内存。CGImage 只在回调期间有效，先 retain 再复制。
 func copyCGImage(img uintptr) (*image.NRGBA, error) {
 	if img == 0 {
-		return nil, errors.New("没有截到图像")
+		return nil, uitext.WithText(errors.New("没有截到图像"), locales.CaptureNoImage)
 	}
 	cfRetain(img)
 	defer cfRelease(img)
@@ -560,23 +565,23 @@ func copyCGImage(img uintptr) (*image.NRGBA, error) {
 	h := int(cgImageGetHeight(img))
 	bpp := int(cgImageGetBitsPerPixel(img))
 	if bpp != 32 {
-		return nil, fmt.Errorf("每像素 %d 位，需要 32 位 BGRA", bpp)
+		return nil, uitext.WithText(fmt.Errorf("每像素 %d 位，需要 32 位 BGRA", bpp), func() string { return locales.CapturePixelDepth(int(bpp)) })
 	}
 	stride := int(cgImageGetBytesPerRow(img))
 	info := cgImageGetBitmapInfo(img)
 	provider := cgImageGetDataProvider(img)
 	if provider == 0 {
-		return nil, errors.New("图像没有像素")
+		return nil, uitext.WithText(errors.New("图像没有像素"), locales.CaptureNoPixels)
 	}
 	data := cgDataProviderCopyData(provider)
 	if data == 0 {
-		return nil, errors.New("读不到像素")
+		return nil, uitext.WithText(errors.New("读不到像素"), locales.CaptureReadPixelsFailed)
 	}
 	defer cfRelease(data)
 	ptr := cfDataGetBytePtr(data)
 	n := cfDataGetLength(data)
 	if ptr == nil || n <= 0 {
-		return nil, errors.New("像素是空的")
+		return nil, uitext.WithText(errors.New("像素是空的"), locales.CaptureEmptyPixelBuffer)
 	}
 	raw := unsafe.Slice(ptr, n)
 	return imageFromBGRA(raw, w, h, stride, info)

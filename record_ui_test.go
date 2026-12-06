@@ -1,14 +1,15 @@
 package main
 
 import (
-	"github.com/Lumiaqian/mygo-ui-sdk/uitest"
-	"github.com/egoist/mygo/ui"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/Lumiaqian/mygo-ui-sdk/uitest"
+	"github.com/egoist/mygo/ui"
 )
 
 func TestRecordingViewsAcrossThemesAndDirections(t *testing.T) {
@@ -146,7 +147,7 @@ func TestRecordCapsuleReportsConfirmedAudio(t *testing.T) {
 		{regionRecording{system: true}, "系统音"},
 		{regionRecording{mic: true}, "麦克风"},
 		{regionRecording{mic: true, system: true}, "系统音 + 麦克风"},
-		{regionRecording{busy: true, pendingAudio: "切换麦克风…"}, "切换麦克风…"},
+		{regionRecording{busy: true, pendingAudio: "mic"}, "切换麦克风…"},
 		{regionRecording{system: true, micDenied: true}, "系统音 · 开麦失败"},
 	} {
 		tt := ui.NewTester(func(c *ui.Context) { a.paintRecording(c, &tc.r) }, 370, 44)

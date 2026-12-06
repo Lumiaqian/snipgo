@@ -16,6 +16,7 @@ import (
 	"snipgo/internal/annotate"
 	"snipgo/internal/beautify"
 	"snipgo/internal/pinops"
+	"snipgo/locales"
 )
 
 const (
@@ -139,7 +140,7 @@ func (a *app) showPinFull(img *image.NRGBA, pngBytes []byte, at image.Point, dip
 		paletteFmt:    paletteFmt,
 	}
 	p.win = mygo.NewWindow(mygo.WindowOptions{
-		Title:           "贴图",
+		Title:           locales.PinTitle(),
 		Width:           curW,
 		Height:          curH,
 		X:               40,
@@ -284,7 +285,7 @@ func (a *app) pinView(c *ui.Context, p *pinWin) {
 		if !typing {
 			if tabKey && len(p.paletteColors) > 0 && !p.collapsed && !p.editMode && !p.rulerMode && !p.compareMode {
 				p.paletteFmt = beautify.NextColorFormat(p.paletteFmt)
-				p.setPinNotice("格式: " + beautify.ColorFormatName(p.paletteFmt))
+				p.setPinNotice(locales.ColorFormat(beautify.ColorFormatName(p.paletteFmt)))
 				return
 			}
 			if cmdC {
@@ -296,7 +297,7 @@ func (a *app) pinView(c *ui.Context, p *pinWin) {
 					if mygo.App.IsReady() {
 						go mygo.RunOnMain(func() { _ = mygo.Clipboard.WriteImage(pngCopy) })
 					}
-					p.setPinNotice("已复制图像")
+					p.setPinNotice(locales.CopiedImage())
 				}
 				return
 			}
@@ -533,7 +534,7 @@ func (a *app) pinView(c *ui.Context, p *pinWin) {
 						if mygo.App.IsReady() {
 							go mygo.RunOnMain(func() { mygo.Clipboard.WriteText(txt) })
 						}
-						p.setPinNotice("已复制 " + txt)
+						p.setPinNotice(locales.CopiedValue(txt))
 					}
 					return true
 				}
@@ -563,7 +564,7 @@ func (a *app) pinView(c *ui.Context, p *pinWin) {
 							if p.win != nil && !p.win.IsDestroyed() {
 								p.win.SetOpacity(float64(next) / 100)
 							}
-							p.setPinNotice(fmt.Sprintf("不透明度 %d%%", next))
+							p.setPinNotice(locales.OpacityPercent(float64(next) / 100))
 						}
 					})
 					return true
@@ -680,7 +681,7 @@ func (a *app) RestoreLastPin() {
 	}()
 }
 
-func (a *app) sessionStatus(msg string) {
+func (a *app) sessionStatus(msg textMessage) {
 	a.extraStatus = msg
 	a.refreshMenu()
 }

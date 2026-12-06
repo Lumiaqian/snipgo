@@ -4,6 +4,7 @@
   "identifier": "app.snipgo",
   "version": "0.1.17",
   "out": "build",
+  "bindings": ".mygo/mygo.ts",
   "buildCommand": "scripts/build-video-helper.sh arm64 x86_64",
   "macos": {
     "icon": "resources/SnipGo.icon",
@@ -13,14 +14,15 @@
       "LSUIElement": true,
       "NSMicrophoneUsageDescription": "仅当你开启麦克风时，SnipGo 才会将麦克风声音录入当前选区视频。",
       "LSApplicationCategoryType": "public.app-category.utilities",
-      "CFBundleDevelopmentRegion": "zh-Hans",
-      "CFBundleLocalizations": [
-        "zh-Hans"
-      ]
+      "NSAudioCaptureUsageDescription": "仅当你开启系统声音时，SnipGo 才会将系统声音录入当前选区视频。"
     }
   },
   "updates": {
     "publicKey": "M7t1xf5IPxaZ7gn0HWJuM6IU8DeodGur1be305H+yvM=",
     "github": "Lumiaqian/snipgo"
+  },
+  "i18n": {
+    "dir": "locales",
+    "source": "zh-Hans"
   }
 }

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"image"
 	"image/color"
 	"image/png"
@@ -676,7 +677,7 @@ func TestAgentReadyScrollUpdateCountdown(t *testing.T) {
 		})
 
 		u.state = updError
-		u.errMsg = "网络超时"
+		u.err = errors.New("网络超时")
 		tt.Frame()
 		uitest.AssertAgentReady(t, tt, uitest.AuditOptions{
 			RequiredInteractive: []string{"手动下载", "重新检查"},
@@ -698,30 +699,25 @@ func TestAgentReadyScrollUpdateCountdown(t *testing.T) {
 	})
 }
 
-func TestAppAndBundleLocaleUseSimplifiedChinese(t *testing.T) {
-	configureAppLocale()
-
-	if langs := mygo.App.Languages(); !slices.Equal(langs, []string{"zh-Hans"}) {
-		t.Fatalf("App.Languages() = %v, want [zh-Hans]", langs)
+func TestAppAndBundleLanguages(t *testing.T) {
+	if langs := mygo.App.Languages(); !slices.Equal(langs, []string{"zh-Hans", "en"}) {
+		t.Fatalf("App.Languages() = %v, want [zh-Hans en]", langs)
 	}
-
 	raw, err := os.ReadFile("mygo.json")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var cfg struct {
-		MacOS struct {
-			InfoPlist struct {
-				Region        string   `json:"CFBundleDevelopmentRegion"`
-				Localizations []string `json:"CFBundleLocalizations"`
-			} `json:"infoPlist"`
-		} `json:"macos"`
+		I18n struct {
+			Dir    string
+			Source string
+		}
 	}
 	if err := json.Unmarshal(raw, &cfg); err != nil {
 		t.Fatal(err)
 	}
-	if cfg.MacOS.InfoPlist.Region != "zh-Hans" || !slices.Contains(cfg.MacOS.InfoPlist.Localizations, "zh-Hans") {
-		t.Fatalf("mygo.json macos.infoPlist localization = (%q, %v), want zh-Hans", cfg.MacOS.InfoPlist.Region, cfg.MacOS.InfoPlist.Localizations)
+	if cfg.I18n.Dir != "locales" || cfg.I18n.Source != "zh-Hans" {
+		t.Fatalf("catalog config = %+v, want locales with zh-Hans source", cfg.I18n)
 	}
 }
 
