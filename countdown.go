@@ -2,13 +2,14 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"image"
 	"time"
 
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+
+	"snipgo/locales"
 )
 
 type countdownSession struct {
@@ -163,18 +164,13 @@ func (a *app) paintCountdownView(c *ui.Context, cd *countdownSession) {
 		pill = tahoe.FloatingCapsule(c, pill, 21, p.ActiveBorder)
 		pill.Children(func() {
 			ui.Icon(c, iconTimer).FontSize(15).TextColor(p.Accent)
-			ui.Row(c).AlignItems(ui.Center).Gap(3).Children(func() {
-				ui.Text(c, fmt.Sprintf("%d", cd.remaining)).
-					FontSize(12.5).FontWeight(700).FontFeatures("tnum").NoWrap().TextColor(p.Accent).
-					ContentTransition(ui.ContentTransition{Numeric: true, Down: true})
-				ui.Text(c, "秒后定格屏幕…").
-					FontSize(12.5).FontWeight(600).NoWrap().TextColor(p.Text)
-			})
-			ui.Spacer(c)
-			if miniPillBtnLabeled(c.Key("cd-now"), nil, "立即", "立即定格", true) {
+			ui.Text(c, locales.CaptureCountdown(cd.remaining)).Grow(1).
+				FontSize(12.5).FontWeight(600).FontFeatures("tnum").TextColor(p.Text).
+				ContentTransition(ui.ContentTransition{Numeric: true, Down: true})
+			if miniPillBtnLabeled(c.Key("cd-now"), nil, locales.CaptureNow(), locales.CaptureImmediately(), true) {
 				go mygo.RunOnMain(func() { a.triggerCountdownNow() })
 			}
-			if miniPillBtn(c, nil, "取消", false) {
+			if miniPillBtn(c, nil, locales.Cancel(), false) {
 				go mygo.RunOnMain(func() { a.stopCountdown() })
 			}
 		})

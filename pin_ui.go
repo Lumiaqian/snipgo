@@ -4,14 +4,16 @@ import (
 	"fmt"
 	"image"
 	"math"
-	"snipgo/internal/beautify"
-	"snipgo/internal/pinops"
 
 	"github.com/Lumiaqian/mygo-ui-sdk/behaviors"
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
+
+	"snipgo/internal/beautify"
+	"snipgo/internal/pinops"
+	"snipgo/locales"
 )
 
 func (a *app) recognizePin(p *pinWin) {
@@ -29,7 +31,7 @@ func (a *app) recognizePin(p *pinWin) {
 func (a *app) paintPinHoverBar(c *ui.Context, p *pinWin) {
 	pal := tahoe.CurrentPalette(c)
 	tb := behaviors.Toolbar(c.Key("pin-hover-toolbar"), behaviors.ToolbarOptions{
-		Label: "贴图工具栏",
+		Label: locales.PinToolbar(),
 	})
 	bar := liquidGlassCapsule(
 		c,
@@ -48,8 +50,8 @@ func (a *app) paintPinHoverBar(c *ui.Context, p *pinWin) {
 		// 1. 原生文件拖出手柄：按住直接将贴图作为 .png 文件拖进微信/Slack/浏览器/Finder！
 		if len(p.png) > 0 {
 			dragBtn := ui.Row(c).
-				Label("拖出文件").
-				Tooltip("按住直接拖出为 PNG 文件（可拖入微信 / Slack / 浏览器）").
+				Label(locales.DragFile()).
+				Tooltip(locales.DragPinTip()).
 				Size(24, 24).
 				AlignItems(ui.Center).
 				Justify(ui.Center).
@@ -68,38 +70,38 @@ func (a *app) paintPinHoverBar(c *ui.Context, p *pinWin) {
 			})
 		}
 		// 2. 贴图原地二次矢量标注 / 一键主体抠图 / 套模板 / 像素对比
-		if pinMiniIconBtn(c, iconEdit, "原地标注", "原地编辑标注 (E)") {
+		if pinMiniIconBtn(c.Key("edit"), iconEdit, locales.EditAnnotations(), locales.EditAnnotationsTip()) {
 			p.togglePinEdit()
 		}
-		if pinMiniIconBtn(c, iconTemplate, "套模板", "套模板（便签 / 拍立得 / 浏览器…）(B)") {
+		if pinMiniIconBtn(c.Key("template"), iconTemplate, locales.ApplyTemplate(), locales.PinApplyTemplateTip()) {
 			a.openPinTemplate(p)
 		}
-		if pinMiniIconBtn(c, iconCutout, "主体抠图", "离线 AI 主体抠图去背景 (K)") && !p.cutting {
+		if pinMiniIconBtn(c.Key("cutout"), iconCutout, locales.SubjectCutout(), locales.PinCutoutTip()) && !p.cutting {
 			a.cutoutPinInPlace(p)
 		}
-		if len(a.pins) >= 2 && pinMiniIconBtn(c, iconCompare, "拉帘对比", "拉帘对比 / 像素 Diff (D)") {
+		if len(a.pins) >= 2 && pinMiniIconBtn(c.Key("compare"), iconCompare, locales.WipeCompare(), locales.WipeCompareTip()) {
 			a.togglePinCompare(p)
 		}
-		if pinMiniIconBtn(c, iconOCR, "识图", "识图提取文字 (O)") {
+		if pinMiniIconBtn(c.Key("ocr"), iconOCR, locales.Ocr(), locales.OcrPinTip()) {
 			a.recognizePin(p)
 		}
-		if pinMiniIconBtn(c, iconGhost, "点击穿透", "鼠标点击穿透 (P)") {
+		if pinMiniIconBtn(c.Key("ghost"), iconGhost, locales.ClickThrough(), locales.ClickThroughTip()) {
 			go mygo.RunOnMain(func() { a.togglePinPassthrough(p) })
 		}
-		if pinMiniIconBtn(c, iconCollapse, "折叠胶囊", "折叠为胶囊 (M)") {
+		if pinMiniIconBtn(c.Key("collapse"), iconCollapse, locales.CollapsePin(), locales.CollapsePinTip()) {
 			go mygo.RunOnMain(func() { p.toggleCollapsed() })
 		}
-		if len(p.paletteColors) > 0 && pinMiniIconBtn(c, iconPalette, "复制 CSS", "复制色板 CSS 变量") {
+		if len(p.paletteColors) > 0 && pinMiniIconBtn(c.Key("palette"), iconPalette, locales.CopyCSS(), locales.CopyPaletteCSS()) {
 			a.copyPaletteCSS(p)
 		}
-		if len(p.png) > 0 && pinMiniIconBtn(c, iconCopy, "复制贴图", "复制图像 (⌘C)") {
+		if len(p.png) > 0 && pinMiniIconBtn(c.Key("copy"), iconCopy, locales.CopyPin(), locales.CopyImageTip()) {
 			pngCopy := p.exportPNG()
 			if mygo.App.IsReady() {
 				go mygo.RunOnMain(func() { _ = mygo.Clipboard.WriteImage(pngCopy) })
 			}
-			p.setPinNotice("已复制图像")
+			p.setPinNotice(locales.CopiedImage())
 		}
-		if pinMiniIconBtn(c, iconClose, "关闭贴图", "关闭贴图 (Esc)") {
+		if pinMiniIconBtn(c.Key("close"), iconClose, locales.ClosePin(), locales.ClosePinTip()) {
 			go mygo.RunOnMain(func() {
 				if p.win != nil && !p.win.IsDestroyed() {
 					p.win.Close()
@@ -127,11 +129,12 @@ func (a *app) paintCollapsedPill(c *ui.Context, p *pinWin) {
 		go mygo.RunOnMain(func() { p.toggleCollapsed() })
 	}
 	pill.Children(func() {
-		ui.Text(c, fmt.Sprintf("贴图 %d×%d", p.origW, p.origH)).
-			FontSize(11.5).
+		ui.Text(c, locales.PinDimensions(p.origW, p.origH)).
+			Grow(1).MaxLines(1).Ellipsis("…").
+			FontSize(tahoe.TextSize(c, 11.5)).
 			FontFeatures("tnum").
 			TextColor(pal.Text)
-		if miniPillBtn(c, nil, "展开", false) {
+		if miniPillBtn(c, nil, locales.Expand(), false) {
 			go mygo.RunOnMain(func() { p.toggleCollapsed() })
 		}
 	})
@@ -265,14 +268,14 @@ func (a *app) popupPinMenu(p *pinWin) {
 				if p.win != nil && !p.win.IsDestroyed() {
 					p.win.SetOpacity(float64(pct) / 100)
 				}
-				p.setPinNotice(fmt.Sprintf("不透明度 %d%%", pct))
+				p.setPinNotice(locales.OpacityPercent(float64(pct) / 100))
 			},
 		})
 	}
 	zoomPct := int(math.Round(p.zoom * 100))
 	moreItems := []*mygo.MenuItem{
 		{
-			Label:       "像素测量尺",
+			Label:       locales.PixelRuler(),
 			Accelerator: "R",
 			Type:        mygo.MenuItemCheckbox,
 			Checked:     p.rulerMode,
@@ -285,7 +288,7 @@ func (a *app) popupPinMenu(p *pinWin) {
 			},
 		},
 		{
-			Label:       "套模板（便签 / 拍立得 / 浏览器…）",
+			Label:       locales.ApplyTemplateTip(),
 			Accelerator: "B",
 			Disabled:    p.img == nil,
 			Click: func(*mygo.MenuItem, *mygo.Window) {
@@ -293,9 +296,9 @@ func (a *app) popupPinMenu(p *pinWin) {
 			},
 		},
 		{
-			Label:       "恢复原始尺寸 (100%)",
+			Label:       locales.RestoreOriginalSize(),
 			Accelerator: "Cmd+0",
-			Badge:       fmt.Sprintf("%d%%", zoomPct),
+			Badge:       locales.ZoomPercent(float64(zoomPct) / 100),
 			Disabled:    zoomPct == 100 || p.collapsed,
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				p.applyZoom(1.0, float64(p.curW)/2, float64(p.curH)/2)
@@ -314,19 +317,19 @@ func (a *app) popupPinMenu(p *pinWin) {
 				Checked: p.paletteFmt == f,
 				Click: func(*mygo.MenuItem, *mygo.Window) {
 					p.paletteFmt = f
-					p.setPinNotice("格式: " + beautify.ColorFormatName(f))
+					p.setPinNotice(locales.ColorFormat(beautify.ColorFormatName(f)))
 				},
 			})
 		}
 		items = append(items,
 			&mygo.MenuItem{
-				Label: "复制色板 CSS 变量",
+				Label: locales.CopyPaletteCSS(),
 				Click: func(*mygo.MenuItem, *mygo.Window) {
 					a.copyPaletteCSS(p)
 				},
 			},
 			&mygo.MenuItem{
-				Label:   "点击复制格式",
+				Label:   locales.CopyFormat(),
 				Submenu: fmtSub,
 			},
 			mygo.Separator(),
@@ -335,16 +338,16 @@ func (a *app) popupPinMenu(p *pinWin) {
 
 	baseItems := []*mygo.MenuItem{
 		{
-			Label:       "复制图像",
+			Label:       locales.CopyImage(),
 			Accelerator: "Cmd+C",
 			Disabled:    len(p.png) == 0,
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				_ = mygo.Clipboard.WriteImage(p.exportPNG())
-				p.setPinNotice("已复制图像")
+				p.setPinNotice(locales.CopiedImage())
 			},
 		},
 		{
-			Label:       "原地编辑标注",
+			Label:       locales.EditAnnotationsMenu(),
 			Accelerator: "E",
 			Disabled:    p.collapsed,
 			Click: func(*mygo.MenuItem, *mygo.Window) {
@@ -352,7 +355,7 @@ func (a *app) popupPinMenu(p *pinWin) {
 			},
 		},
 		{
-			Label:       "离线 AI 主体抠图（去背景）",
+			Label:       locales.PinCutoutMenu(),
 			Accelerator: "K",
 			Disabled:    p.collapsed || p.img == nil || p.cutting,
 			Click: func(*mygo.MenuItem, *mygo.Window) {
@@ -360,7 +363,7 @@ func (a *app) popupPinMenu(p *pinWin) {
 			},
 		},
 		{
-			Label:       "与相邻贴图拉帘对比 / 像素 Diff",
+			Label:       locales.PinCompareMenu(),
 			Accelerator: "D",
 			Type:        mygo.MenuItemCheckbox,
 			Checked:     p.compareMode,
@@ -370,7 +373,7 @@ func (a *app) popupPinMenu(p *pinWin) {
 			},
 		},
 		{
-			Label:       "识图提取文字",
+			Label:       locales.ExtractText(),
 			Accelerator: "O",
 			Disabled:    p.img == nil,
 			Click: func(*mygo.MenuItem, *mygo.Window) {
@@ -378,7 +381,7 @@ func (a *app) popupPinMenu(p *pinWin) {
 			},
 		},
 		{
-			Label:       "保存为 PNG...",
+			Label:       locales.SavePNGMenu(),
 			Accelerator: "Cmd+S",
 			Disabled:    len(p.png) == 0,
 			Click: func(*mygo.MenuItem, *mygo.Window) {
@@ -387,7 +390,7 @@ func (a *app) popupPinMenu(p *pinWin) {
 		},
 		mygo.Separator(),
 		{
-			Label:       "鼠标穿透比对",
+			Label:       locales.ClickThroughCompare(),
 			Accelerator: "P",
 			Type:        mygo.MenuItemCheckbox,
 			Checked:     p.clickThrough,
@@ -396,7 +399,7 @@ func (a *app) popupPinMenu(p *pinWin) {
 			},
 		},
 		{
-			Label:       "折叠为迷你胶囊",
+			Label:       locales.CollapsePinMenu(),
 			Accelerator: "M",
 			Type:        mygo.MenuItemCheckbox,
 			Checked:     p.collapsed,
@@ -405,16 +408,16 @@ func (a *app) popupPinMenu(p *pinWin) {
 			},
 		},
 		{
-			Label:   "工具与缩放",
+			Label:   locales.ToolsAndZoom(),
 			Submenu: moreItems,
 		},
 		{
-			Label:   "不透明度",
+			Label:   locales.Opacity(),
 			Submenu: opacityItems,
 		},
 		mygo.Separator(),
 		{
-			Label:       "关闭",
+			Label:       locales.Close(),
 			Accelerator: "Esc",
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				if p.win != nil {
@@ -428,15 +431,15 @@ func (a *app) popupPinMenu(p *pinWin) {
 		items = append(items,
 			mygo.Separator(),
 			&mygo.MenuItem{
-				Label: "横向拼接所有贴图为一张图",
+				Label: locales.StitchPinsHorizontal(),
 				Click: func(*mygo.MenuItem, *mygo.Window) { a.mergeAllPins(true) },
 			},
 			&mygo.MenuItem{
-				Label: "纵向拼接所有贴图为一张图",
+				Label: locales.StitchPinsVertical(),
 				Click: func(*mygo.MenuItem, *mygo.Window) { a.mergeAllPins(false) },
 			},
 			&mygo.MenuItem{
-				Label: "关闭全部贴图",
+				Label: locales.CloseAllPins(),
 				Click: func(*mygo.MenuItem, *mygo.Window) { a.closeAllPins() },
 			},
 		)

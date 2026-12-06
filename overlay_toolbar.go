@@ -4,11 +4,13 @@ import (
 	"fmt"
 	"image"
 	"math"
-	"snipgo/internal/annotate"
 
 	"github.com/Lumiaqian/mygo-ui-sdk/behaviors"
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo/ui"
+
+	"snipgo/internal/annotate"
+	"snipgo/locales"
 )
 
 func (a *app) paintStartupSource(c *ui.Context) func() {
@@ -16,7 +18,10 @@ func (a *app) paintStartupSource(c *ui.Context) func() {
 	if a.session.IsLive() {
 		selected = 1
 	}
-	changed := tahoe.CompactSegmented(c.Key("startup-preview-source"), "截图画面", selected, []string{"启动画面", "实时画面"})
+	changed := -1
+	ui.Row(c.Key("startup-preview-source")).Role(ui.RoleGroup).Label(locales.CaptureFrame()).Children(func() {
+		changed = tahoe.CompactSegmented(c, "capture-frame", selected, []string{locales.StartupFrame(), locales.LiveFrame()})
+	})
 	if changed < 0 {
 		return nil
 	}
@@ -74,7 +79,7 @@ func (a *app) paintToolbar(c *ui.Context, o *overlay) func() {
 	nativeGlass := o.bitmap == nil
 	wrap.Children(func() {
 		mainTB := behaviors.Toolbar(c.Key("overlay-main-toolbar"), behaviors.ToolbarOptions{
-			Label: "标注工具栏",
+			Label: locales.AnnotationToolbar(),
 		})
 		capsule := func(children func()) {
 			bar := liquidGlassCapsule(c, ui.Row(c).Height(mainBarH).Padding(4, 8).Gap(1.5).AlignItems(ui.Center).Shrink(0), mainBarH/2, nativeGlass)
@@ -89,16 +94,16 @@ func (a *app) paintToolbar(c *ui.Context, o *overlay) func() {
 					icon  *ui.SVG
 					tool  annotate.Tool
 				}{
-					{"框", "矩形框 (1)", iconRect, annotate.ToolRect},
-					{"圆", "椭圆框 (2)", iconEllipse, annotate.ToolEllipse},
-					{"箭头", "箭头指示 (3)", iconArrow, annotate.ToolArrow},
-					{"荧光", "荧光马克笔 (4)", iconHighlighter, annotate.ToolPen},
-					{"序号", "自动步骤序号 (5)", iconStep, annotate.ToolStep},
-					{"打码", "像素马赛克 (6)", iconMosaic, annotate.ToolMosaic},
-					{"擦除", "无痕擦除文字 (9)", iconErase, annotate.ToolErase},
-					{"聚光", "聚光灯高亮 (8)", iconSpotlight, annotate.ToolSpotlight},
-					{"文字", "文字批注 (7)", iconText, annotate.ToolText},
-					{"放大", "局部放大镜特写 (0)", iconLoupe, annotate.ToolLoupe},
+					{locales.RectangleShort(), locales.RectangleTip(), iconRect, annotate.ToolRect},
+					{locales.EllipseShort(), locales.EllipseTip(), iconEllipse, annotate.ToolEllipse},
+					{locales.Arrow(), locales.ArrowToolTip(), iconArrow, annotate.ToolArrow},
+					{locales.HighlightShort(), locales.HighlightToolTip(), iconHighlighter, annotate.ToolPen},
+					{locales.StepNumber(), locales.StepNumberToolTip(), iconStep, annotate.ToolStep},
+					{locales.PixelateShort(), locales.PixelateToolTip(), iconMosaic, annotate.ToolMosaic},
+					{locales.Erase(), locales.EraseToolTip(), iconErase, annotate.ToolErase},
+					{locales.Spotlight(), locales.SpotlightToolTip(), iconSpotlight, annotate.ToolSpotlight},
+					{locales.Text(), locales.TextToolTip(), iconText, annotate.ToolText},
+					{locales.Magnify(), locales.MagnifyToolTip(), iconLoupe, annotate.ToolLoupe},
 				}
 				for i, t := range tools {
 					if tahoe.IconToolButton(c.Key(100+i), t.icon, t.label, t.tip, ac.Tool == t.tool, false) {
@@ -116,38 +121,38 @@ func (a *app) paintToolbar(c *ui.Context, o *overlay) func() {
 			capsule(func() {
 				// 撤销槽位保持固定 30×30 宽度，防止绘制首笔后整个工具栏发生水平跳动。
 				canUndo := ac.CanUndo()
-				if tahoe.IconToolButton(c, iconUndo, "撤销", "撤销上一笔 (⌘Z)", false, !canUndo) && canUndo {
+				if tahoe.IconToolButton(c, iconUndo, locales.Undo(), locales.UndoAnnotationTip(), false, !canUndo) && canUndo {
 					ac.Undo()
 					a.invalidateAll()
 				}
 
 				tahoe.ToolbarDivider(c)
 
-				if tahoe.IconToolButton(c, iconShield, "脱敏", "自动识别并遮盖 API Key / 手机 / 邮箱 / IP (X)", false, a.redacting) && !a.redacting {
+				if tahoe.IconToolButton(c, iconShield, locales.Redact(), locales.RedactTip(), false, a.redacting) && !a.redacting {
 					a.commitOrCloseTextEdit()
 					a.autoRedactSelection()
 				}
-				if tahoe.IconToolButton(c, iconCutout, "抠图", "离线 AI 主体抠图并贴为异形贴纸 (K)", false, false) {
+				if tahoe.IconToolButton(c, iconCutout, locales.Cutout(), locales.CutoutToolTip(), false, false) {
 					a.commitOrCloseTextEdit()
 					chosen = a.session.Cutout
 				}
 				if a.session.CanWindowOnly() {
-					if tahoe.IconToolButton(c, iconWindowOnly, "单窗", "纯净单窗抠图（去壁纸遮挡）(W)", a.session.WindowOnly(), false) {
+					if tahoe.IconToolButton(c, iconWindowOnly, locales.SingleWindow(), locales.SingleWindowToolTip(), a.session.WindowOnly(), false) {
 						a.session.ToggleWindowOnly()
 						a.invalidateAll()
 					}
 				}
-				if tahoe.IconToolButton(c, iconTemplate, "模板", "套用便签 / 拍立得 / 浏览器 / 分享卡等模板 (B)", false, false) {
+				if tahoe.IconToolButton(c, iconTemplate, locales.Template(), locales.TemplateToolTip(), false, false) {
 					a.commitOrCloseTextEdit()
 					chosen = a.session.Template
 				}
 				if !a.session.IsLive() {
-					if tahoe.IconToolButton(c, iconRuler, "标尺", "像素间距测量尺", a.session.MeasureMode(), false) {
+					if tahoe.IconToolButton(c, iconRuler, locales.Ruler(), locales.RulerToolTip(), a.session.MeasureMode(), false) {
 						a.session.ToggleMeasure()
 						a.invalidateAll()
 					}
 				}
-				if tahoe.IconToolButton(c, iconScrollCap, "长图", "滚动长截图 (L)", false, false) {
+				if tahoe.IconToolButton(c, iconScrollCap, locales.LongCapture(), locales.ScrollCaptureTip(), false, false) {
 					a.commitOrCloseTextEdit()
 					selCopy := sel
 					chosen = func() { a.startScrollCapture(selCopy) }
@@ -159,22 +164,22 @@ func (a *app) paintToolbar(c *ui.Context, o *overlay) func() {
 
 				tahoe.ToolbarDivider(c)
 
-				if actionPillBtn(c, iconOCR, "识图", "提取图中文字与二维码 (O)", false, true) {
+				if actionPillBtn(c, iconOCR, locales.Ocr(), locales.OcrToolTip(), false, true) {
 					a.commitOrCloseTextEdit()
 					chosen = a.session.OCR
 				}
-				if actionPillBtn(c, iconPin, "贴图", "钉在桌面悬浮贴图 (T)", false, true) {
+				if actionPillBtn(c, iconPin, locales.Pin(), locales.PinToolTip(), false, true) {
 					a.commitOrCloseTextEdit()
 					chosen = a.session.Pin
 				}
-				if tahoe.IconToolButton(c, iconSave, "保存", "保存为 PNG (⌘S)", false, false) {
+				if tahoe.IconToolButton(c, iconSave, locales.Save(), locales.SavePNGTip(), false, false) {
 					a.commitOrCloseTextEdit()
 					chosen = a.session.Save
 				}
-				if tahoe.IconToolButton(c, iconClose, "取消", "取消 (Esc)", false, false) {
+				if tahoe.IconToolButton(c, iconClose, locales.Cancel(), locales.CancelEsc(), false, false) {
 					chosen = a.session.Cancel
 				}
-				if actionPillBtn(c, iconCheck, "复制", "复制到剪贴板 (Enter)", true, false) {
+				if actionPillBtn(c, iconCheck, locales.Copy(), locales.CopyEnterTip(), true, false) {
 					a.commitOrCloseTextEdit()
 					chosen = a.session.Copy
 				}
@@ -190,7 +195,7 @@ func (a *app) paintToolbar(c *ui.Context, o *overlay) func() {
 		}
 		if showSubBar {
 			subTB := behaviors.Toolbar(c.Key("overlay-style-toolbar"), behaviors.ToolbarOptions{
-				Label: "标注样式栏",
+				Label: locales.AnnotationStyleToolbar(),
 			})
 			sub := liquidGlassCapsule(
 				c,
@@ -213,7 +218,7 @@ func (a *app) paintToolbar(c *ui.Context, o *overlay) func() {
 						hasSelected,
 						"palette",
 						200,
-						"删除标注",
+						locales.DeleteAnnotation(),
 						"loupe-zoom",
 						a.invalidateAll,
 					)
@@ -247,10 +252,10 @@ func paintAnnotStyleControls(
 		active := curCol == pal
 		dot := tb.RadioItem(
 			c.Key(fmt.Sprintf("%s-%d", palettePrefix, i)),
-			fmt.Sprintf("颜色 %d", i+1),
+			locales.ColorNumber(i+1),
 			active,
 			behaviors.ToolbarItemOptions{
-				Tooltip: fmt.Sprintf("颜色 #%02X%02X%02X", pal.R, pal.G, pal.B),
+				Tooltip: locales.ColorHex(fmt.Sprintf("#%02X%02X%02X", pal.R, pal.G, pal.B)),
 			},
 		).
 			Size(18, 18).Radius(9).
@@ -280,9 +285,9 @@ func paintAnnotStyleControls(
 		w     float64
 		dotR  float32
 	}{
-		{"细", "细笔画", 2.0, 2.0},
-		{"中", "中笔画", 3.0, 3.5},
-		{"粗", "粗笔画", 6.0, 5.2},
+		{locales.StrokeFine(), locales.StrokeFineTip(), 2.0, 2.0},
+		{locales.StrokeMedium(), locales.StrokeMediumTip(), 3.0, 3.5},
+		{locales.StrokeThick(), locales.StrokeThickTip(), 6.0, 5.2},
 	} {
 		if strokeDotBtn(c.Key(strokeKeyBase+i), st.label, st.tip, st.dotR, math.Abs(curStroke-st.w) < 0.4) {
 			ac.SetStroke(st.w)
@@ -293,7 +298,7 @@ func paintAnnotStyleControls(
 	}
 	if hasSelected {
 		tahoe.ToolbarDivider(c)
-		if tahoe.IconToolButton(c, iconTrash, delLabel, "删除当前选中的标注 (⌫)", false, false) {
+		if tahoe.IconToolButton(c, iconTrash, delLabel, locales.DeleteAnnotationTip(), false, false) {
 			ac.DeleteSelected()
 			if onChange != nil {
 				onChange()

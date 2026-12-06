@@ -12,6 +12,8 @@ import (
 	"snipgo/internal/annotate"
 	"snipgo/internal/beautify"
 	"snipgo/internal/crop"
+	"snipgo/internal/uitext"
+	"snipgo/locales"
 )
 
 // Copy 把当前选区复制到剪贴板并结束本轮截图。
@@ -56,7 +58,7 @@ func (s *Session) confirm(act ConfirmAction) {
 	if !s.live && !useWinOnly {
 		img, err := crop.Crop(s.frames, r)
 		if err != nil {
-			s.fail(err.Error())
+			s.fail(err)
 			return
 		}
 		if act == ActionOCR || act == ActionCutout || act == ActionTemplate {
@@ -95,7 +97,7 @@ func (s *Session) confirm(act ConfirmAction) {
 		return
 	}
 	if s.CaptureRect == nil && !useWinOnly {
-		s.fail("未配置局部屏幕采集")
+		s.fail(uitext.WithText(errors.New("未配置局部屏幕采集"), locales.CaptureMissingRegionSource))
 		return
 	}
 	// 实时模式或独立单窗模式：先立刻关掉透明选区蒙层，再后台采集像素。
@@ -147,7 +149,7 @@ func (s *Session) confirm(act ConfirmAction) {
 			img, err = s.CaptureRect(ctx, r)
 		}
 		if errors.Is(err, context.DeadlineExceeded) {
-			err = errors.New("截图超时，请重试")
+			err = uitext.WithText(errors.New("截图超时，请重试"), locales.CaptureTimeout)
 		}
 		var outR = r
 		if err == nil && img != nil && !img.Bounds().Empty() && act != ActionOCR && act != ActionCutout {
@@ -262,21 +264,21 @@ func (s *Session) DeliverEncoded(gen int, act ConfirmAction, r image.Rectangle, 
 			s.aborted = pending
 		}
 		if err != nil {
-			s.fail(err.Error())
+			s.fail(err)
 		} else {
-			s.fail("没有截到图像")
+			s.fail(uitext.WithText(errors.New("没有截到图像"), locales.CaptureNoImage))
 		}
 		return
 	}
 	s.aborted = nil
 	if act == ActionOCR {
-		s.status = ""
+		s.status = nil
 		s.UI.SetStatus("")
 		s.UI.RecognizeImage(img)
 		return
 	}
 	if act == ActionCutout {
-		s.status = ""
+		s.status = nil
 		s.UI.SetStatus("")
 		if s.OnCutout != nil {
 			s.OnCutout(img, r)
@@ -284,7 +286,7 @@ func (s *Session) DeliverEncoded(gen int, act ConfirmAction, r image.Rectangle, 
 		return
 	}
 	if act == ActionTemplate {
-		s.status = ""
+		s.status = nil
 		s.UI.SetStatus("")
 		if s.OnTemplate != nil {
 			s.OnTemplate(img, r)
@@ -313,21 +315,21 @@ func (s *Session) applyOutput(act ConfirmAction, r image.Rectangle, img *image.N
 	switch act {
 	case ActionCopy:
 		if err := s.Clip.WritePNG(pngBytes); err != nil {
-			s.fail("复制到剪贴板失败")
+			s.fail(uitext.WithText(errors.New("复制到剪贴板失败"), locales.CaptureClipboardFailed))
 			return
 		}
-		s.status = ""
+		s.status = nil
 		s.UI.SetStatus("")
 	case ActionPin:
-		s.status = ""
+		s.status = nil
 		s.UI.SetStatus("")
 		s.UI.ShowPin(img, pngBytes, r.Min, r.Dx(), r.Dy())
 	case ActionSave:
-		s.status = ""
+		s.status = nil
 		s.UI.SetStatus("")
 		s.UI.SavePNG(pngBytes)
 	case ActionSaveAs:
-		s.status = ""
+		s.status = nil
 		s.UI.SetStatus("")
 		if s.OnSaveAs != nil {
 			s.OnSaveAs(pngBytes)
@@ -335,17 +337,17 @@ func (s *Session) applyOutput(act ConfirmAction, r image.Rectangle, img *image.N
 			s.UI.SavePNG(pngBytes)
 		}
 	case ActionOCR:
-		s.status = ""
+		s.status = nil
 		s.UI.SetStatus("")
 		s.UI.RecognizeImage(img)
 	case ActionCutout:
-		s.status = ""
+		s.status = nil
 		s.UI.SetStatus("")
 		if s.OnCutout != nil {
 			s.OnCutout(img, r)
 		}
 	case ActionTemplate:
-		s.status = ""
+		s.status = nil
 		s.UI.SetStatus("")
 		if s.OnTemplate != nil {
 			s.OnTemplate(img, r)

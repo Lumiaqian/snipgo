@@ -13,10 +13,12 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+
 	"snipgo/internal/agentipc"
 	"snipgo/internal/capture"
 	"snipgo/internal/recordsess"
 	"snipgo/internal/videocap"
+	"snipgo/locales"
 )
 
 func agentError(code, msg string) agentipc.Response {
@@ -97,7 +99,7 @@ func (a *app) beginAgentMedia(ctx context.Context, method string, p agentParams,
 		return
 	}
 	if method == "capture" {
-		a.showActionToast("Agent 正在截图")
+		a.showActionToast(locales.AgentCapturing())
 		go func() {
 			var img *image.NRGBA
 			var err error

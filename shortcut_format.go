@@ -2,11 +2,13 @@ package main
 
 import (
 	"fmt"
-	"snipgo/internal/config"
 	"strings"
 
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo/ui"
+
+	"snipgo/internal/config"
+	"snipgo/locales"
 )
 
 func (a *app) shortcutRecorderRow(c *ui.Context, p tahoe.Palette, sw *settingsWindow, def shortcutItemDef, defCfg config.Settings) {
@@ -15,18 +17,17 @@ func (a *app) shortcutRecorderRow(c *ui.Context, p tahoe.Palette, sw *settingsWi
 	recording := sw.recordingID == def.id
 	regErr := a.shortcutError(def.id)
 
-	row := ui.Row(c.Key("sc-row-" + def.id)).Height(30).AlignItems(ui.Center).Gap(8)
+	row := ui.Row(c.Key("sc-row-" + def.id)).MinHeight(30).AlignItems(ui.Center).Gap(8)
 	row.Children(func() {
-		ui.Text(c, def.label).Width(134).FontSize(12).NoWrap().TextColor(p.Text)
+		ui.Text(c, def.label()).Grow(1).FontSize(tahoe.TextSize(c, 12)).TextColor(p.Text)
 		if regErr != nil && !recording {
-			ui.Text(c, "占用").FontSize(10.5).FontWeight(600).TextColor(ui.RGB(235, 68, 60))
+			ui.Text(c, locales.ShortcutOccupied()).FontSize(10.5).FontWeight(600).TextColor(ui.RGB(235, 68, 60))
 		}
-		ui.Spacer(c)
 
 		if recording {
 			recBtn := ui.ButtonBase(c.Key("sc-rec-"+def.id)).
-				Label("录制"+def.label+"快捷键").
-				Tooltip("按下新组合键，按 Esc 取消，点击退出录制").
+				Label(locales.RecordShortcutLabel(def.label())).
+				Tooltip(locales.ShortcutRecordingTip()).
 				Height(28).
 				Padding(0, 10).
 				Gap(5).
@@ -48,7 +49,7 @@ func (a *app) shortcutRecorderRow(c *ui.Context, p tahoe.Palette, sw *settingsWi
 				case ui.InputKeyDown:
 					sw.recordingMods = ev.Mods
 					if ev.Mods == 0 && (ev.Key == ui.KeyEscape || ev.PhysicalKey == ui.KeyEscape) {
-						sw.recordingErr = ""
+						sw.recordingErr = nil
 						a.stopShortcutRecording(sw, true)
 						c.Invalidate()
 						return true
@@ -59,26 +60,27 @@ func (a *app) shortcutRecorderRow(c *ui.Context, p tahoe.Palette, sw *settingsWi
 					}
 					acc, ok := formatRecordedShortcut(ev.Mods, ev.Key, ev.PhysicalKey)
 					if !ok {
-						sw.recordingErr = "请搭配 ⌘ / ⌃ / ⌥ 修饰键或使用 F1–F12"
+						sw.recordingErr = locales.ShortcutModifierRequired
 						sw.saved = ""
 						c.Invalidate()
 						return true
 					}
-					if conflict := a.findShortcutConflict(sw.draft, def.id, acc); conflict != "" {
-						sw.recordingErr = "与「" + conflict + "」冲突，请换一组"
+					if conflict := a.findShortcutConflict(sw.draft, def.id, acc); conflict != nil {
+						sw.recordingErr = func() string { return locales.ShortcutDuplicate(conflict()) }
 						sw.saved = ""
 						c.Invalidate()
 						return true
 					}
 					*valPtr = acc
-					sw.recordingErr = ""
+					sw.recordingErr = nil
 					a.stopShortcutRecording(sw, false)
 					a.applyAndSaveSettings(sw.draft)
 					if err := a.shortcutError(def.id); err != nil {
-						sw.recordingErr = fmt.Sprintf("快捷键 %s 可能已被系统或其他应用占用，请换一组", strings.Join(formatMacShortcutSymbols(acc), ""))
-						sw.setSavedBadge("快捷键冲突")
+						symbols := strings.Join(formatMacShortcutSymbols(acc), "")
+						sw.recordingErr = func() string { return locales.ShortcutPossiblyInUse(symbols) }
+						sw.setSavedBadge(locales.ShortcutConflict())
 					} else {
-						sw.setSavedBadge("✓ 快捷键已生效")
+						sw.setSavedBadge(locales.ShortcutActive())
 					}
 					c.Invalidate()
 					return true
@@ -92,11 +94,11 @@ func (a *app) shortcutRecorderRow(c *ui.Context, p tahoe.Palette, sw *settingsWi
 					}
 					ui.Text(c, "…").FontSize(12).FontWeight(600).TextColor(p.ActiveText)
 				} else {
-					ui.Text(c, "按下组合键… (Esc 取消)").FontSize(11).FontWeight(500).NoWrap().TextColor(p.ActiveText)
+					ui.Text(c, locales.PressShortcut()).FontSize(11).FontWeight(500).NoWrap().TextColor(p.ActiveText)
 				}
 			})
 			if recBtn.Clicked() {
-				sw.recordingErr = ""
+				sw.recordingErr = nil
 				a.stopShortcutRecording(sw, true)
 			}
 			return
@@ -104,8 +106,8 @@ func (a *app) shortcutRecorderRow(c *ui.Context, p tahoe.Palette, sw *settingsWi
 
 		if *valPtr != defVal {
 			resetBtn := ui.ButtonBase(c.Key("sc-rst-"+def.id)).
-				Label("重置"+def.label+"快捷键").
-				Tooltip("恢复默认："+strings.Join(formatMacShortcutSymbols(defVal), " ")).
+				Label(locales.ResetShortcutLabel(def.label())).
+				Tooltip(locales.ShortcutDefaultTip(strings.Join(formatMacShortcutSymbols(defVal), " "))).
 				Size(24, 24).
 				Radius(12).
 				AlignItems(ui.Center).
@@ -119,15 +121,15 @@ func (a *app) shortcutRecorderRow(c *ui.Context, p tahoe.Palette, sw *settingsWi
 			})
 			if resetBtn.Clicked() {
 				*valPtr = defVal
-				sw.recordingErr = ""
+				sw.recordingErr = nil
 				a.applyAndSaveSettings(sw.draft)
-				sw.setSavedBadge("✓ 已恢复默认快捷键")
+				sw.setSavedBadge(locales.ShortcutResetDone())
 			}
 		}
 
 		idleBtn := ui.ButtonBase(c.Key("sc-idle-"+def.id)).
-			Label("录制"+def.label).
-			Tooltip("点击后直接按下新组合键").
+			Label(locales.RecordShortcutIdle(def.label())).
+			Tooltip(locales.ShortcutIdleTip()).
 			Height(28).
 			Padding(0, 8).
 			Gap(4).
@@ -180,10 +182,10 @@ func paintKeycap(c *ui.Context, p tahoe.Palette, label string, active bool) {
 		})
 }
 
-func (a *app) findShortcutConflict(cfg config.Settings, selfID, candidate string) string {
+func (a *app) findShortcutConflict(cfg config.Settings, selfID, candidate string) textMessage {
 	want := canonicalShortcutKey(candidate)
 	if want == "" {
-		return ""
+		return nil
 	}
 	for _, def := range shortcutDefs {
 		if def.id == selfID {
@@ -194,12 +196,12 @@ func (a *app) findShortcutConflict(cfg config.Settings, selfID, candidate string
 		}
 	}
 	if canonicalShortcutKey(restoreShortcut) == want {
-		return "恢复刚关闭的贴图"
+		return locales.RestoreClosedPin
 	}
 	if canonicalShortcutKey(unghostShortcut) == want {
-		return "恢复穿透贴图交互"
+		return locales.RestorePinInteraction
 	}
-	return ""
+	return nil
 }
 
 func formatRecordedShortcut(mods ui.Modifiers, key, physical ui.Key) (string, bool) {

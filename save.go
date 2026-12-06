@@ -4,13 +4,14 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/egoist/mygo"
+
+	"snipgo/locales"
 )
 
 // SavePNG 根据偏好设置执行免弹窗一键快存（或弹出另存为对话框），并可选自动同时复制到剪贴板。
@@ -25,7 +26,7 @@ func (a *app) SavePNGAs(data []byte) {
 func (a *app) savePNGWithMode(data []byte, forceDialog bool, completed func(string, error)) {
 	if len(data) == 0 {
 		if completed != nil {
-			completed("", errors.New("截图为空"))
+			completed("", errors.New(locales.EmptyScreenshot()))
 		}
 		return
 	}
@@ -51,11 +52,11 @@ func (a *app) savePNGWithMode(data []byte, forceDialog bool, completed func(stri
 				completed(path, err)
 			}
 			if err != nil {
-				a.sessionStatus("保存失败: " + err.Error())
+				a.sessionStatus(func() string { return locales.SaveFailedDetail(err.Error()) })
 			} else if quick {
 				saved := filepath.Base(path)
-				a.sessionStatus("已快存: " + saved)
-				a.showActionToast("已快存 " + saved)
+				a.sessionStatus(func() string { return locales.QuickSavedStatus(saved) })
+				a.showActionToast(locales.QuickSavedToast(saved))
 			}
 		})
 	}()
@@ -104,17 +105,17 @@ func writeUniqueFile(dir, name string, data []byte) (string, error) {
 		}
 		return full, nil
 	}
-	return "", fmt.Errorf("文件名冲突过多: %s", name)
+	return "", errors.New(locales.FilenameConflicts(name))
 }
 
 func choosePNGPath(defaultPath string) (string, error) {
 	mygo.App.Focus()
 	return mygo.Dialog.Save(mygo.SaveDialogOptions{
-		Title:             "保存截图",
+		Title:             locales.SaveScreenshot(),
 		DefaultPath:       defaultPath,
 		CreateDirectories: true,
 		Filters: []mygo.FileFilter{
-			{Name: "PNG 图像", Extensions: []string{"png"}},
+			{Name: locales.PngImage(), Extensions: []string{"png"}},
 		},
 	})
 }

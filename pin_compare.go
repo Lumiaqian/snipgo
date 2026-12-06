@@ -2,15 +2,16 @@ package main
 
 import (
 	"bytes"
-	"fmt"
 	"image"
 	"image/png"
 	"math"
-	"snipgo/internal/pinops"
 
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+
+	"snipgo/internal/pinops"
+	"snipgo/locales"
 )
 
 // togglePinCompare 开关 Before/After 拉帘对比与像素 Diff 热力图模式（自动配对最近/重叠的另一张贴图）。
@@ -24,7 +25,7 @@ func (a *app) togglePinCompare(p *pinWin) {
 	}
 	peer := a.findComparePeer(p)
 	if peer == nil || peer.img == nil || p.img == nil {
-		a.sessionStatus("需要至少 2 张贴图才能开启拉帘/像素对比")
+		a.sessionStatus(locales.CompareNeedsTwoPins)
 		return
 	}
 	if p.editMode {
@@ -183,7 +184,7 @@ func (a *app) paintPinCompareLayer(c *ui.Context, p *pinWin, w, h float32) {
 			10,
 			false,
 		).Children(func() {
-			ui.Text(c, "对比 A").FontSize(10.5).FontWeight(500).NoWrap().TextColor(pal.Text)
+			ui.Text(c, locales.CompareA()).FontSize(10.5).FontWeight(500).NoWrap().TextColor(pal.Text)
 		})
 		liquidGlassCapsule(
 			c,
@@ -192,7 +193,7 @@ func (a *app) paintPinCompareLayer(c *ui.Context, p *pinWin, w, h float32) {
 			10,
 			false,
 		).Children(func() {
-			ui.Text(c, "当前 B").FontSize(10.5).FontWeight(500).NoWrap().TextColor(pal.ActiveText)
+			ui.Text(c, locales.CompareB()).FontSize(10.5).FontWeight(500).NoWrap().TextColor(pal.ActiveText)
 		})
 	}
 
@@ -201,7 +202,7 @@ func (a *app) paintPinCompareLayer(c *ui.Context, p *pinWin, w, h float32) {
 		c,
 		ui.Row(c).Absolute().
 			Role(ui.RoleToolbar).
-			Label("贴图对比栏").
+			Label(locales.PinCompareToolbar()).
 			Right(8).Bottom(8).
 			Height(34).
 			Padding(0, 6).
@@ -213,21 +214,21 @@ func (a *app) paintPinCompareLayer(c *ui.Context, p *pinWin, w, h float32) {
 	)
 	_ = bar.Clicked()
 	bar.Children(func() {
-		diffLabel := fmt.Sprintf("热力图 · %.2f%%", p.compareDiffRes.DiffPercent)
+		diffLabel := locales.HeatmapPercent(p.compareDiffRes.DiffPercent)
 		if p.comparePending {
-			diffLabel = "热力图 · 计算中…"
+			diffLabel = locales.HeatmapWorking()
 		}
 		cmpSel := 0
 		if p.compareDiff {
 			cmpSel = 1
 		}
-		if picked := tahoe.CompactSegmented(c, "pin-cmp", cmpSel, []string{"拉帘", diffLabel}); picked >= 0 {
+		if picked := tahoe.CompactSegmented(c, "pin-cmp", cmpSel, []string{locales.Wipe(), diffLabel}); picked >= 0 {
 			p.compareDiff = picked == 1
 		}
-		if miniPillBtn(c, iconCopy, "复制", true) {
+		if miniPillBtn(c, iconCopy, locales.Copy(), true) {
 			a.copyCompareComposite(p)
 		}
-		if miniPillBtn(c, iconClose, "退出", false) {
+		if miniPillBtn(c, iconClose, locales.Exit(), false) {
 			p.exitCompareMode()
 		}
 	})
@@ -240,7 +241,7 @@ func (a *app) copyCompareComposite(p *pinWin) {
 	}
 	diff := p.compareDiff
 	if diff && p.comparePending {
-		a.sessionStatus("热力图仍在计算，请稍后再复制")
+		a.sessionStatus(locales.HeatmapWait)
 		return
 	}
 	diffImg := p.compareDiffRes.Image
@@ -263,8 +264,8 @@ func (a *app) copyCompareComposite(p *pinWin) {
 		runOnMain(func() {
 			_ = mygo.Clipboard.WriteImage(data)
 			a.recordHistory(data, w, h, 0)
-			a.sessionStatus("已复制贴图对比结果")
-			p.setPinNotice("已复制对比图")
+			a.sessionStatus(locales.CopiedComparison)
+			p.setPinNotice(locales.CopiedComparisonImage())
 		})
 	})
 }

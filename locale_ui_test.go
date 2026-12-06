@@ -1,0 +1,175 @@
+package main
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/Lumiaqian/mygo-ui-sdk/uitest"
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/i18n"
+	"github.com/egoist/mygo/ui"
+
+	"snipgo/internal/beautify"
+	"snipgo/internal/config"
+	"snipgo/internal/session"
+	"snipgo/internal/store"
+	"snipgo/locales"
+)
+
+var testLocale atomic.Pointer[string]
+
+func init() {
+	// The existing UI assertions use source-language labels. Keep the test
+	// binary independent of the language chosen on the host.
+	source := "zh-Hans"
+	testLocale.Store(&source)
+	i18n.SetLocaleFunc(func() string { return *testLocale.Load() })
+}
+
+func useTestLocale(t *testing.T, initial string) func(string) {
+	t.Helper()
+	before := testLocale.Load()
+	set := func(next string) { testLocale.Store(&next) }
+	set(initial)
+	t.Cleanup(func() { testLocale.Store(before) })
+	return set
+}
+
+func TestLanguageSelectorKeepsIdentityAndUsesKeyboard(t *testing.T) {
+	setLocale := useTestLocale(t, "zh-Hans")
+	chosen := ""
+	tt := ui.NewTester(func(c *ui.Context) {
+		paintLanguageSetting(c, chosen, func(tag string) {
+			chosen = tag
+			setLocale(tag)
+		})
+	}, 320, 190)
+	tt.SetLocale("zh-Hans")
+	uitest.AssertAgentReady(t, tt, uitest.AuditOptions{RequireFocusable: true, RequiredInteractive: []string{locales.Language()}})
+	uitest.AssertThemeParity(t, tt, uitest.AuditOptions{RequireFocusable: true})
+	uitest.AssertDirectionParity(t, tt, uitest.AuditOptions{RequireFocusable: true})
+
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeySpace)
+	tt.Key(0, ui.KeyEnd)
+	tt.Key(0, ui.KeyEnter)
+	tt.SetLocale("en")
+	tt.Frame()
+	if chosen != "en" {
+		t.Fatalf("keyboard selected %q", chosen)
+	}
+	node, ok := tt.AccessByRole(ui.RolePopUpButton, "Language")
+	if !ok || !node.Focused {
+		t.Fatalf("lost focus after relabeling: %+v", node)
+	}
+	tt.Key(0, ui.KeySpace)
+	tt.Key(0, ui.KeyHome)
+	tt.Key(0, ui.KeyEnter)
+	if chosen != "" {
+		t.Fatalf("follow system selected %q", chosen)
+	}
+}
+
+func TestTrayRelabelPreservesRecordingAndShortcut(t *testing.T) {
+	set := useTestLocale(t, "zh-Hans")
+	a := &app{
+		cfg:     config.Default(""),
+		session: &session.Session{},
+		recording: &regionRecording{
+			pausedAt: time.Now(),
+		},
+		extraStatus: locales.SettingsRecovered,
+	}
+	find := func(label string) int {
+		t.Helper()
+		return slices.IndexFunc(a.trayMenuItems(), func(item *mygo.MenuItem) bool { return item.Label == label })
+	}
+	if find("继续录制") < 0 {
+		t.Fatal("Chinese recording menu missing")
+	}
+	set("en")
+	items := a.trayMenuItems()
+	for _, label := range []string{"Resume Recording", "Discard Recording", "Capture Region", "Settings were corrupt. SnipGo backed them up and restored defaults."} {
+		if find(label) < 0 {
+			t.Errorf("missing English tray item %q", label)
+		}
+	}
+	if index := find("Capture Region"); index >= 0 {
+		item := items[index]
+		if item.Accelerator != a.cfg.SnipShortcut || item.Click == nil {
+			t.Fatalf("capture accelerator or action changed: %+v", item)
+		}
+	}
+}
+
+func TestLocalizedCompactLayouts(t *testing.T) {
+	set := useTestLocale(t, "en")
+	dir := t.TempDir()
+	a := &app{cfg: config.Default(dir), picturesDir: dir}
+	sample := makeTestSampleImage(320, 200)
+	for _, tag := range []string{"en", "en-XA"} {
+		set(tag)
+		for _, scale := range []float32{1, 1.5} {
+			t.Run(fmt.Sprintf("%s/%.1f", tag, scale), func(t *testing.T) {
+				check := func(name string, width, height int, view func(*ui.Context), labels ...string) {
+					t.Helper()
+					tt := ui.NewTesterWith(view, width, height, ui.TesterOptions{
+						Preferences: ui.Preferences{TextScale: scale, ReduceMotion: true},
+					})
+					tt.SetLocale(tag)
+					tt.SetTitleBar(ui.TitleBar{Height: 46, Left: 76})
+					tt.Advance(time.Second)
+					tt.Frame()
+					for _, label := range labels {
+						node, ok := tt.Access(label)
+						b := node.Bounds
+						if !ok || !node.Focusable || node.Offscreen || b.X < 0 || b.Y < 0 || b.X+b.W > float32(width)+.01 || b.Y+b.H > float32(height)+.01 {
+							t.Errorf("%s: %q isn't within the viewport: %+v", name, label, node)
+						}
+					}
+				}
+				sw := &settingsWindow{draft: a.cfg}
+				check("settings", 500, 570, func(c *ui.Context) {
+					a.paintSettingsView(c, sw)
+				}, locales.Language(), locales.Done(), locales.RestoreDefaults())
+				hw := &historyWindow{entries: []store.Entry{{ID: "fixture", Width: 320, Height: 200, CreatedAt: time.Now()}}, thumbs: map[string]*ui.Bitmap{"fixture": ui.NewBitmap(sample)}}
+				check("history", 540, 320, func(c *ui.Context) {
+					a.paintHistoryView(c, hw)
+				}, locales.ClearAll(), locales.CopyHistoryEntry(1))
+				ow := &ocrWindow{text: "Synthetic input", plainText: "Synthetic input"}
+				check("OCR", 500, 470, func(c *ui.Context) {
+					a.paintOCRView(c, ow)
+				}, locales.OcrRetry(), locales.CopyAllText())
+				tw := &templateWindow{srcImg: sample, srcScale: 2, previewSrc: sample, previewScale: 2, opts: beautify.DefaultTemplateOptions()}
+				tw.refreshPreview()
+				check("template", 800, 540, func(c *ui.Context) {
+					a.paintTemplateView(c, tw)
+				}, locales.SavePNG(), locales.Pin(), locales.CopyRenderedImage())
+				s := &recordStudio{source: "synthetic.mp4", output: "synthetic.mp4", width: 1, rate: 1, duration: 8, end: 8}
+				check("record", 700, 520, func(c *ui.Context) {
+					a.paintRecordStudio(c, s)
+				}, locales.Save(), locales.CopyFile())
+				cd := &countdownSession{remaining: 3}
+				check("countdown", countdownWinW, countdownWinH, func(c *ui.Context) {
+					a.paintCountdownView(c, cd)
+				}, locales.CaptureImmediately(), locales.Cancel())
+			})
+		}
+	}
+}
+
+func TestEnglishCatalogPluralAndPermission(t *testing.T) {
+	m := locales.In("en")
+	if one, many := m.OcrCopiedChars(1), m.OcrCopiedChars(2); one != "Copied · 1 character" || many != "Copied · 2 characters" {
+		t.Fatalf("English quantities = %q, %q", one, many)
+	}
+	useTestLocale(t, "en")
+	opts := permissionPromptOptions()
+	if !strings.Contains(opts.Detail, "Screen & System Audio Recording") || opts.Buttons[opts.CancelButton] != "Cancel" {
+		t.Fatalf("English permission prompt = %+v", opts)
+	}
+}

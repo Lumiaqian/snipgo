@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "SnipGo includes microphone audio in a screen recording only when you turn on the microphone.";
+"NSAudioCaptureUsageDescription" = "SnipGo includes system audio in a screen recording only when you turn on system audio.";

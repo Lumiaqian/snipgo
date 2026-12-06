@@ -13,6 +13,8 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
+
+	"snipgo/locales"
 )
 
 const dragTempDirName = "snipgo-drag"
@@ -76,7 +78,7 @@ func (b *badgeState) setFor(text string, win *mygo.Window, fallback *string, dur
 
 // The recording glyph occupies 16 pt in the SDK's 26 pt control.
 func recordToolButton(c *ui.Context) bool {
-	btn := tahoe.IconToolControl(c, nil, "录屏", "录制当前选区为 MP4 / GIF (R)", false, false, ui.Transparent)
+	btn := tahoe.IconToolControl(c, nil, locales.Record(), locales.RecordRegionTip(), false, false, ui.Transparent)
 	btn.Children(func() {
 		ui.Icon(c, iconRecord).Absolute().Top(5).Left(5).FontSize(16).TextColor(ui.RGB(220, 56, 51)).IgnoreInput(true)
 	})
@@ -134,7 +136,7 @@ func strokeDotBtn(c *ui.Context, label, tip string, dotR float32, active bool) b
 
 func pinMiniIconBtn(c *ui.Context, ic *ui.SVG, label, tip string) bool {
 	p := tahoe.CurrentPalette(c)
-	btn := ui.ButtonBase(c.Key("mini-"+label)).
+	btn := ui.ButtonBase(c).
 		Label(label).
 		Tooltip(tip).
 		Size(26, 26).

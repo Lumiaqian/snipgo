@@ -2,12 +2,14 @@ package main
 
 import (
 	"image/color"
-	"snipgo/internal/annotate"
-	"snipgo/internal/beautify"
-	"snipgo/internal/session"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+
+	"snipgo/internal/annotate"
+	"snipgo/internal/beautify"
+	"snipgo/internal/session"
+	"snipgo/locales"
 )
 
 func (a *app) sampleColorToPaletteWithFeedback() {
@@ -23,7 +25,7 @@ func (a *app) sampleColorToPaletteWithFeedback() {
 	}
 	if a.session.SampleColorToPaletteEx(func(col color.NRGBA, added bool) {
 		if !added {
-			a.paletteBarNotice.Set(beautify.FormatColor(col, a.session.ColorFormat())+" 已在色板", noticeWin, &a.paletteNoticeText)
+			a.paletteBarNotice.Set(locales.InPalette(beautify.FormatColor(col, a.session.ColorFormat())), noticeWin, &a.paletteNoticeText)
 		} else {
 			a.paletteBarNotice.Set("", noticeWin, &a.paletteNoticeText)
 		}

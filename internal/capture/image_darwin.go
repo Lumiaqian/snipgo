@@ -5,6 +5,9 @@ package capture
 import (
 	"fmt"
 	"image"
+
+	"snipgo/internal/uitext"
+	"snipgo/locales"
 )
 
 const (
@@ -23,7 +26,10 @@ func imageFromBGRA(raw []byte, width, height, stride int, bitmapInfo uint32) (*i
 	alpha := bitmapInfo & alphaInfoMask
 	order := bitmapInfo & byteOrderMask
 	if order != byteOrder32Little || (alpha != alphaPremultipliedFirst && alpha != alphaFirst && alpha != alphaNoneSkipFirst) {
-		return nil, fmt.Errorf("无法识别的画面格式 bitmapInfo=%#x", bitmapInfo)
+		info := fmt.Sprintf("%#x", bitmapInfo)
+		return nil, uitext.WithText(fmt.Errorf("无法识别的画面格式 bitmapInfo=%s", info), func() string {
+			return locales.CaptureUnknownBitmap(info)
+		})
 	}
 	premul := alpha == alphaPremultipliedFirst
 	return bgraToNRGBA(raw, width, height, stride, premul)
@@ -31,12 +37,11 @@ func imageFromBGRA(raw []byte, width, height, stride int, bitmapInfo uint32) (*i
 
 // bgraToNRGBA 把 BGRA 行复制成从 (0,0) 起的 NRGBA。premul 为真时按 alpha 还原颜色。
 func bgraToNRGBA(raw []byte, width, height, stride int, premul bool) (*image.NRGBA, error) {
-	if width <= 0 || height <= 0 || stride < width*4 {
-		return nil, fmt.Errorf("画面缓冲区是 %dx%d stride %d，字节 %d", width, height, stride, len(raw))
-	}
-	minBytes := (height-1)*stride + width*4
-	if len(raw) < minBytes {
-		return nil, fmt.Errorf("画面缓冲区是 %dx%d stride %d，字节 %d", width, height, stride, len(raw))
+	length := len(raw)
+	if width <= 0 || height <= 0 || stride < width*4 || length < (height-1)*stride+width*4 {
+		return nil, uitext.WithText(fmt.Errorf("画面缓冲区是 %dx%d stride %d，字节 %d", width, height, stride, length), func() string {
+			return locales.CaptureBufferSize(width, height, stride, length)
+		})
 	}
 	dst := image.NewNRGBA(image.Rect(0, 0, width, height))
 	for y := 0; y < height; y++ {

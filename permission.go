@@ -25,15 +25,15 @@ var (
 const probeTimeout = 1500 * time.Millisecond
 
 // allowCapture 是 Session.Allowed：有权限（或探测未明确被拒）才放行。
-func (a *app) allowCapture() (bool, string) {
+func (a *app) allowCapture() error {
 	if hasScreenPermission() {
-		return true, ""
+		return nil
 	}
 	if err := probeScreenCapture(a); errors.Is(err, capture.ErrPermissionDenied) {
 		promptPermissionAsync(a)
-		return false, capture.ErrPermissionDenied.Error()
+		return capture.ErrPermissionDenied
 	}
-	return true, ""
+	return nil
 }
 
 // defaultProbeScreenCapture 在光标处（落在某块显示器内）采集 2×2 DIP，超时 1.5s。

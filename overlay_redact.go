@@ -2,15 +2,16 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"image"
-	"snipgo/internal/annotate"
-	"snipgo/internal/session"
-	"snipgo/internal/vision"
 	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+
+	"snipgo/internal/annotate"
+	"snipgo/internal/session"
+	"snipgo/internal/vision"
+	"snipgo/locales"
 )
 
 // previewSnapReady / previewCaptureRect 是预览快照的注入点：生产环境为 mygo 就绪判断与 ScreenCaptureKit 采集，测试可替换。
@@ -151,7 +152,7 @@ func (a *app) applyRedactionResult(gen int, boxes []annotate.RectF) {
 	a.redacting = false
 	if a.session != nil && a.session.Gen() == gen && a.session.Phase() == session.PhaseAdjusting && len(boxes) > 0 {
 		n := a.session.Annotations().AddRedactions(boxes, true)
-		a.sessionStatus(fmt.Sprintf("已自动脱敏 %d 处敏感信息", n))
+		a.sessionStatus(func() string { return locales.RedactedCount(n) })
 	}
 	a.invalidateAll()
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/config"
+	"snipgo/locales"
 )
 
 const (
@@ -31,23 +32,23 @@ type settingsWindow struct {
 	enter         *tahoe.PanelEnterState
 	recordingID   string
 	recordingMods ui.Modifiers
-	recordingErr  string
+	recordingErr  textMessage
 }
 
 type shortcutItemDef struct {
 	id    string
-	label string
+	label func() string
 	ptr   func(*config.Settings) *string
 }
 
 var shortcutDefs = []shortcutItemDef{
-	{id: "snip", label: "区域截图", ptr: func(s *config.Settings) *string { return &s.SnipShortcut }},
-	{id: "ocr", label: "截图识图 (OCR)", ptr: func(s *config.Settings) *string { return &s.OCRShortcut }},
-	{id: "freeze", label: "定格与像素标尺", ptr: func(s *config.Settings) *string { return &s.FreezeShortcut }},
-	{id: "delay", label: "延时定格截图", ptr: func(s *config.Settings) *string { return &s.DelayShortcut }},
-	{id: "colorpicker", label: "屏幕取色器", ptr: func(s *config.Settings) *string { return &s.ColorPickerShortcut }},
-	{id: "pin", label: "从剪贴板贴图", ptr: func(s *config.Settings) *string { return &s.PinShortcut }},
-	{id: "history", label: "最近截图历史", ptr: func(s *config.Settings) *string { return &s.HistoryShortcut }},
+	{id: "snip", label: locales.RegionCapture, ptr: func(s *config.Settings) *string { return &s.SnipShortcut }},
+	{id: "ocr", label: locales.ScreenshotOCR, ptr: func(s *config.Settings) *string { return &s.OCRShortcut }},
+	{id: "freeze", label: locales.FreezeRulerShortcut, ptr: func(s *config.Settings) *string { return &s.FreezeShortcut }},
+	{id: "delay", label: locales.DelayedCapture, ptr: func(s *config.Settings) *string { return &s.DelayShortcut }},
+	{id: "colorpicker", label: locales.ScreenColorPicker, ptr: func(s *config.Settings) *string { return &s.ColorPickerShortcut }},
+	{id: "pin", label: locales.PinFromClipboard, ptr: func(s *config.Settings) *string { return &s.PinShortcut }},
+	{id: "history", label: locales.RecentHistory, ptr: func(s *config.Settings) *string { return &s.HistoryShortcut }},
 }
 
 func (a *app) openSettingsWindow() {
@@ -65,7 +66,7 @@ func (a *app) openSettingsWindow() {
 	a.setWin = sw
 	pos := a.placeCenteredPanel(settingsWinW, settingsWinH)
 	sw.win = mygo.NewWindow(mygo.WindowOptions{
-		Title:                "SnipGo 偏好设置",
+		Title:                locales.SettingsWindowTitle(),
 		Width:                settingsWinW,
 		Height:               settingsWinH,
 		X:                    pos.X,
@@ -120,7 +121,7 @@ func (a *app) closeSettingsWindow() {
 func (a *app) startShortcutRecording(sw *settingsWindow, id string) {
 	sw.recordingID = id
 	sw.recordingMods = 0
-	sw.recordingErr = ""
+	sw.recordingErr = nil
 	if mygo.App.IsReady() {
 		mygo.GlobalShortcut.UnregisterAll()
 		mygo.App.Focus()
@@ -179,7 +180,7 @@ func (a *app) historyEnabled() bool { return !a.cfg.DisableHistory }
 // savedBadgeText 在最近一次保存失败时，把“✓ …”成功文案换成失败提示，避免误导用户。
 func savedBadgeText(msg string, saveFailed bool) string {
 	if saveFailed && strings.HasPrefix(msg, "✓") {
-		return "⚠ 设置保存失败"
+		return locales.SettingsSaveFailed()
 	}
 	return msg
 }
@@ -205,19 +206,17 @@ func (a *app) paintSettingsView(c *ui.Context, sw *settingsWindow) {
 		defCfg := config.Default(a.picturesDir)
 
 		card.Children(func() {
-			tahoe.PanelHeader(c, iconSettings, "SnipGo 偏好设置", func() {
+			tahoe.PanelHeader(c, iconSettings, locales.SettingsWindowTitle(), func() {
 				txt := sw.badge.Text(sw.saved)
-				tahoe.StatusBadge(c, txt, !strings.Contains(txt, "冲突"))
+				tahoe.StatusBadge(c, txt, txt != locales.ShortcutConflict() && txt != locales.SettingsSaveFailed())
 			})
 
 			ui.Row(c).Padding(0, 18, 12, 18).AlignItems(ui.Center).Children(func() {
-				tabs := []string{"外观与主题", "全局快捷键", "通用与更新", "命令行与 Agent"}
+				tabs := []string{locales.AppearanceAndTheme(), locales.GlobalShortcuts(), locales.GeneralAndUpdates(), locales.CommandLineAndAgent()}
 				width, _ := c.Size()
 				// Segmented gives every tab the width of the longest label.
-				longest, _ := c.MeasureText(0, ui.Span{Text: tabs[3], Size: tahoe.TextSize(c, 11.5) * 1.08, Weight: 600})
-				tabWidth := float32(math.Ceil(float64(longest + 2*tahoe.TextSize(c, 11))))
-				if float32(len(tabs))*tabWidth+6 > width-36 {
-					tabs = []string{"外观", "快捷键", "通用", "命令行"}
+				if settingsTabsWidth(c, tabs) > width-36 {
+					tabs = []string{locales.Appearance(), locales.Shortcuts(), locales.General(), locales.CommandLine()}
 				}
 				if picked := tahoe.Segmented(c, "set-tab", sw.tab, tabs); picked >= 0 && picked != sw.tab {
 					sw.tab = picked
@@ -248,16 +247,16 @@ func (a *app) paintSettingsView(c *ui.Context, sw *settingsWindow) {
 				AlignItems(ui.Center).
 				ZIndex(2)
 			footer.Children(func() {
-				if actionPillBtn(c, iconUndo, "恢复默认", "恢复所有默认快捷键、主题和通用设置", false, true) {
+				if actionPillBtn(c, iconUndo, locales.RestoreDefaults(), locales.RestoreDefaultsTip(), false, true) {
 					sw.recordingID = ""
 					sw.recordingMods = 0
-					sw.recordingErr = ""
+					sw.recordingErr = nil
 					sw.draft = config.Default(a.picturesDir)
 					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge("✓ 已恢复默认")
+					sw.setSavedBadge(locales.RestoredDefaults())
 				}
 				ui.Spacer(c)
-				if actionPillBtn(c, iconCheck, "完成", "保存并关闭设置 (⌘W / Esc)", true, false) {
+				if actionPillBtn(c, iconCheck, locales.Done(), locales.SaveCloseSettingsTip(), true, false) {
 					a.applyAndSaveSettings(sw.draft)
 					if sw.win != nil {
 						go mygo.RunOnMain(func() { a.closeSettingsWindow() })
@@ -268,66 +267,85 @@ func (a *app) paintSettingsView(c *ui.Context, sw *settingsWindow) {
 	})
 }
 
+func settingsTabsWidth(c *ui.Context, labels []string) float32 {
+	var widest float32
+	for _, label := range labels {
+		width, _ := c.MeasureText(0, ui.Span{Text: label, Size: tahoe.TextSize(c, 11.5) * 1.08, Weight: 600})
+		widest = max(widest, width)
+	}
+	return float32(len(labels))*float32(math.Ceil(float64(widest+2*tahoe.TextSize(c, 11)))) + 6
+}
+
 func (a *app) paintSettingsAppearanceTab(c *ui.Context, p tahoe.Palette, sw *settingsWindow) {
 	ui.Column(c).FillWidth().Gap(12).Children(func() {
+		settingsCard(c.Key("language-card")).Children(func() {
+			chosen := ""
+			if mygo.App.IsReady() {
+				chosen = mygo.App.ChosenLocale()
+			}
+			paintLanguageSetting(c, chosen, func(tag string) {
+				if mygo.App.IsReady() {
+					a.deferUI(func() {
+						mygo.App.SetLocale(tag)
+						// The override can change even when the resolved language stays the same.
+						if sw.win != nil && !sw.win.IsDestroyed() {
+							sw.win.Invalidate()
+						}
+					})
+				}
+			})
+		})
+
 		secTheme := settingsCard(c)
 		secTheme.Children(func() {
-			appModes := []struct{ id, label string }{
-				{"system", "跟随系统"},
-				{"light", "浅色"},
-				{"dark", "深色"},
-			}
+			appModes := []string{"system", "light", "dark"}
 			appSel := 0
 			for i, m := range appModes {
-				if sw.draft.ThemeAppearance == m.id {
+				if sw.draft.ThemeAppearance == m {
 					appSel = i
 					break
 				}
 			}
-			ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
-				ui.Text(c, "外观模式").Width(68).FontSize(tahoe.TextSize(c, 12)).NoWrap().TextColor(p.TextSecondary)
-				if picked := tahoe.Segmented(c, "set-app", appSel, []string{"跟随系统", "浅色", "深色"}); picked >= 0 && appModes[picked].id != sw.draft.ThemeAppearance {
-					sw.draft.ThemeAppearance = appModes[picked].id
+			ui.Row(c).Wrap().AlignItems(ui.Center).Gap(8).Children(func() {
+				ui.Text(c, locales.AppearanceMode()).MinWidth(68).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
+				if picked := tahoe.Segmented(c, "set-app", appSel, []string{locales.FollowSystem(), locales.LightAppearance(), locales.DarkAppearance()}); picked >= 0 && appModes[picked] != sw.draft.ThemeAppearance {
+					sw.draft.ThemeAppearance = appModes[picked]
 					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge("✓ 已实时生效")
+					sw.setSavedBadge(locales.AppliedLive())
 				}
 			})
 
-			glassModes := []struct{ id, label string }{
-				{"clear", "清透"},
-				{"regular", "标准"},
-				{"frosted", "浓磨砂"},
-			}
+			glassModes := []string{"clear", "regular", "frosted"}
 			glassSel := 1
 			for i, g := range glassModes {
-				if sw.draft.GlassLevel == g.id {
+				if sw.draft.GlassLevel == g {
 					glassSel = i
 					break
 				}
 			}
-			ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
-				ui.Text(c, "液态玻璃").Width(68).FontSize(tahoe.TextSize(c, 12)).NoWrap().TextColor(p.TextSecondary)
-				if picked := tahoe.Segmented(c, "set-glass", glassSel, []string{"清透", "标准", "浓磨砂"}); picked >= 0 && glassModes[picked].id != sw.draft.GlassLevel {
-					sw.draft.GlassLevel = glassModes[picked].id
+			ui.Row(c).Wrap().AlignItems(ui.Center).Gap(8).Children(func() {
+				ui.Text(c, locales.LiquidGlass()).MinWidth(68).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
+				if picked := tahoe.Segmented(c, "set-glass", glassSel, []string{locales.GlassClear(), locales.Standard(), locales.GlassFrosted()}); picked >= 0 && glassModes[picked] != sw.draft.GlassLevel {
+					sw.draft.GlassLevel = glassModes[picked]
 					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge("✓ 已实时生效")
+					sw.setSavedBadge(locales.AppliedLive())
 				}
 			})
 
 			accentRow := ui.Row(c).AlignItems(ui.Center).Gap(7)
 			accentRow.Children(func() {
-				ui.Text(c, "主题色").Width(68).FontSize(tahoe.TextSize(c, 12)).NoWrap().TextColor(p.TextSecondary)
+				ui.Text(c, locales.AccentColor()).MinWidth(68).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
 				accentGroup := behaviors.RadioGroup(c.Key("set-accent-group"), behaviors.RadioGroupOptions{
-					Label: "主题色",
+					Label: locales.AccentColor(),
 				})
 				accentGroup.Root.AlignItems(ui.Center).Gap(7).Children(func() {
 					autoActive := sw.draft.AccentColor == "" || sw.draft.AccentColor == "system"
-					if miniPillBtn(c.Key("acc-system"), nil, "自动", autoActive) && !autoActive {
+					if miniPillBtn(c.Key("acc-system"), nil, locales.Automatic(), autoActive) && !autoActive {
 						sw.draft.AccentColor = "system"
 						a.applyAndSaveSettings(sw.draft)
-						sw.setSavedBadge("✓ 已实时生效")
+						sw.setSavedBadge(locales.AppliedLive())
 					}
-					for i, opt := range accentOptions {
+					for _, opt := range accentOptions {
 						if opt.ID == "system" {
 							continue
 						}
@@ -337,8 +355,8 @@ func (a *app) paintSettingsAppearanceTab(c *ui.Context, p tahoe.Palette, sw *set
 						if p.Dark {
 							dotCol = opt.Dark
 						}
-						swBtn := accentGroup.Item(c.Key(840+i), opt.Name, active, behaviors.RadioItemOptions{
-							Tooltip: opt.Name,
+						swBtn := accentGroup.Item(c.Key(opt.ID), accentName(opt), active, behaviors.RadioItemOptions{
+							Tooltip: accentName(opt),
 						}).
 							Size(26, 26).
 							Radius(12).
@@ -368,27 +386,27 @@ func (a *app) paintSettingsAppearanceTab(c *ui.Context, p tahoe.Palette, sw *set
 						if swBtn.Clicked() && !active {
 							sw.draft.AccentColor = opt.ID
 							a.applyAndSaveSettings(sw.draft)
-							sw.setSavedBadge("✓ 已实时生效")
+							sw.setSavedBadge(locales.AppliedLive())
 						}
 					}
 				})
 			})
 		})
 
-		sectionTitle(c, "实时外观预览")
+		sectionTitle(c, locales.AppearancePreview())
 		previewCard := settingsCard(c)
 		previewCard.Children(func() {
 			ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
 				ui.Box(c).Size(8, 8).Radius(4).Background(p.Accent)
-				ui.Text(c, "所有浮窗实时同步 Liquid Glass 材质与主题强调色").
+				ui.Text(c, locales.AppearancePreviewDetail()).
 					FontSize(12).Grow(1).TextColor(p.TextSecondary)
-				tahoe.StatusBadge(c, "效果就绪", true)
+				tahoe.StatusBadge(c, locales.AppearancePreviewReady(), true)
 			})
 			ui.Row(c).Gap(8).AlignItems(ui.Center).IgnoreInput(true).Children(func() {
-				paintPreviewPillChip(c, iconOCR, "识图", false)
-				paintPreviewPillChip(c, iconPin, "贴图", false)
+				paintPreviewPillChip(c, iconOCR, locales.Ocr(), false)
+				paintPreviewPillChip(c, iconPin, locales.Pin(), false)
 				ui.Spacer(c)
-				paintPreviewPillChip(c, iconCheck, "复制选中", true)
+				paintPreviewPillChip(c, iconCheck, locales.CopySelection(), true)
 			})
 		})
 	})
@@ -401,18 +419,18 @@ func (a *app) paintSettingsShortcutTab(c *ui.Context, p tahoe.Palette, sw *setti
 			for _, def := range shortcutDefs {
 				a.shortcutRecorderRow(c, p, sw, def, defCfg)
 			}
-			if sw.recordingErr != "" {
+			if sw.recordingErr != nil {
 				ui.Row(c.Key("sc-err-bar")).
 					Padding(6, 10).Radius(10).Gap(6).AlignItems(ui.Center).
 					Background(ui.RGBA(235, 68, 60, 0.14)).
 					Border(1, ui.RGBA(235, 68, 60, 0.42)).
 					Children(func() {
-						ui.Text(c, sw.recordingErr).FontSize(tahoe.TextSize(c, 11)).TextColor(ui.RGB(235, 68, 60))
+						ui.Text(c, sw.recordingErr.Text()).FontSize(tahoe.TextSize(c, 11)).TextColor(ui.RGB(235, 68, 60))
 					})
 			}
 		})
 		ui.Row(c).Padding(0, 4).Children(func() {
-			ui.Text(c, "点击右侧按键后直接按下新组合键即可保存 · 按 Esc 取消录制").
+			ui.Text(c, locales.ShortcutInstructions()).
 				FontSize(11).TextColor(p.TextMuted)
 		})
 	})
@@ -422,32 +440,32 @@ func (a *app) paintSettingsGeneralTab(c *ui.Context, p tahoe.Palette, sw *settin
 	sc := ui.Scroll(c).Fill().ScrollbarInsets(4, 0, 4)
 	sc.Children(func() {
 		ui.Column(c).FillWidth().Gap(12).Children(func() {
-			sectionTitle(c, "快存与通用工作流")
+			sectionTitle(c, locales.QuickSaveAndWorkflow())
 			sec1 := settingsCard(c)
 			sec1.Children(func() {
-				if tahoe.Switch(c, "keep-startup-frame", &sw.draft.KeepStartupFrame, "保留启动画面") {
+				if tahoe.Switch(c, "keep-startup-frame", &sw.draft.KeepStartupFrame, locales.KeepStartupFrame()) {
 					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge("✓ 已保存")
+					sw.setSavedBadge(locales.SettingsSaved())
 				}
-				ui.Text(c, "区域截图先显示启动画面，可在框选前后切回实时画面。").
+				ui.Text(c, locales.KeepStartupFrameHint()).
 					FontSize(tahoe.TextSize(c, 11)).TextColor(p.TextSecondary)
-				if tahoe.Switch(c, "quicksave", &sw.draft.QuickSave, "按 ⌘S 免弹窗一键快存到默认文件夹（⇧⌘S 另存为）") {
+				if tahoe.Switch(c, "quicksave", &sw.draft.QuickSave, locales.QuickSaveSwitch()) {
 					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge("✓ 已保存")
+					sw.setSavedBadge(locales.SettingsSaved())
 				}
-				if tahoe.Switch(c, "copyonsave", &sw.draft.CopyOnSave, "保存 PNG 文件时自动同时复制图像到剪贴板") {
+				if tahoe.Switch(c, "copyonsave", &sw.draft.CopyOnSave, locales.CopyOnSaveSwitch()) {
 					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge("✓ 已保存")
+					sw.setSavedBadge(locales.SettingsSaved())
 				}
-				if tahoe.Switch(c, "openatlogin", &sw.draft.OpenAtLogin, "登录 macOS 时自动启动 SnipGo") {
+				if tahoe.Switch(c, "openatlogin", &sw.draft.OpenAtLogin, locales.OpenAtLogin()) {
 					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge("✓ 已保存")
+					sw.setSavedBadge(locales.SettingsSaved())
 				}
 				saveHistory := !sw.draft.DisableHistory
-				if tahoe.Switch(c, "savehistory", &saveHistory, "保存最近截图历史（关闭后不再记录新的截图）") {
+				if tahoe.Switch(c, "savehistory", &saveHistory, locales.SaveHistorySwitch()) {
 					sw.draft.DisableHistory = !saveHistory
 					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge("✓ 已保存")
+					sw.setSavedBadge(locales.SettingsSaved())
 				}
 
 				dirRow := ui.Row(c).AlignItems(ui.Center).Gap(6)
@@ -455,11 +473,11 @@ func (a *app) paintSettingsGeneralTab(c *ui.Context, p tahoe.Palette, sw *settin
 					ui.Icon(c, iconFolder).FontSize(14).TextColor(p.TextSecondary)
 					ui.Text(c, sw.draft.QuickSaveDir).FontSize(tahoe.TextSize(c, 11.5)).MaxLines(1).Ellipsis("…").Grow(1).
 						TextColor(p.TextSecondary)
-					if miniPillBtn(c, nil, "更改目录…", false) {
+					if miniPillBtn(c, nil, locales.ChangeDirectory(), false) {
 						curDir := sw.draft.QuickSaveDir
 						go func() {
 							dirs, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
-								Title:             "选择默认快存目录",
+								Title:             locales.ChooseQuickSaveDirectory(),
 								DefaultPath:       curDir,
 								Directory:         true,
 								CreateDirectories: true,
@@ -468,7 +486,7 @@ func (a *app) paintSettingsGeneralTab(c *ui.Context, p tahoe.Palette, sw *settin
 								mygo.RunOnMain(func() {
 									sw.draft.QuickSaveDir = dirs[0]
 									a.applyAndSaveSettings(sw.draft)
-									sw.setSavedBadge("✓ 目录已更新")
+									sw.setSavedBadge(locales.DirectoryUpdated())
 									if sw.win != nil && !sw.win.IsDestroyed() {
 										sw.win.Invalidate()
 									}
@@ -478,9 +496,9 @@ func (a *app) paintSettingsGeneralTab(c *ui.Context, p tahoe.Palette, sw *settin
 					}
 				})
 
-				if tahoe.Switch(c, "record-countdown", &sw.draft.RecordCountdown, "录屏前 3 秒倒计时") {
+				if tahoe.Switch(c, "record-countdown", &sw.draft.RecordCountdown, locales.RecordCountdownSwitch()) {
 					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge("✓ 已保存")
+					sw.setSavedBadge(locales.SettingsSaved())
 				}
 				delayVals := []int{3, 5, 10}
 				delaySel := 0
@@ -490,13 +508,13 @@ func (a *app) paintSettingsGeneralTab(c *ui.Context, p tahoe.Palette, sw *settin
 						break
 					}
 				}
-				ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
-					ui.Text(c, "延时定格倒计时：").FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
+				ui.Row(c).Wrap().AlignItems(ui.Center).Gap(8).Children(func() {
+					ui.Text(c, locales.DelayCountdown()).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
 					ui.Spacer(c)
-					if picked := tahoe.Segmented(c, "set-delay", delaySel, []string{"3 秒", "5 秒", "10 秒"}); picked >= 0 && delayVals[picked] != sw.draft.DelaySeconds {
+					if picked := tahoe.Segmented(c, "set-delay", delaySel, []string{locales.Seconds(3), locales.Seconds(5), locales.Seconds(10)}); picked >= 0 && delayVals[picked] != sw.draft.DelaySeconds {
 						sw.draft.DelaySeconds = delayVals[picked]
 						a.applyAndSaveSettings(sw.draft)
-						sw.setSavedBadge("✓ 已保存")
+						sw.setSavedBadge(locales.SettingsSaved())
 					}
 				})
 
@@ -509,55 +527,55 @@ func (a *app) paintSettingsGeneralTab(c *ui.Context, p tahoe.Palette, sw *settin
 					}
 				}
 				ui.Row(c).Wrap().AlignItems(ui.Center).Gap(8).Children(func() {
-					ui.Text(c, "默认取色格式：").Shrink(0).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
+					ui.Text(c, locales.DefaultColorFormat()).Shrink(0).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
 					ui.Spacer(c)
 					if picked := tahoe.Segmented(c, "set-colorfmt", fmtSel, []string{"HEX", "RGB", "OKLCH", "Tailwind"}); picked >= 0 && fmtVals[picked] != sw.draft.ColorFormat {
 						sw.draft.ColorFormat = fmtVals[picked]
 						a.applyAndSaveSettings(sw.draft)
-						sw.setSavedBadge("✓ 已保存")
+						sw.setSavedBadge(locales.SettingsSaved())
 					}
 				})
 			})
 
-			sectionTitle(c, "软件更新")
+			sectionTitle(c, locales.SoftwareUpdates())
 			sec3 := settingsCard(c)
 			sec3.Children(func() {
-				verRow := ui.Row(c).AlignItems(ui.Center).Gap(8)
+				verRow := ui.Row(c).Wrap().AlignItems(ui.Center).Gap(8)
 				verRow.Children(func() {
-					ui.Text(c, "当前版本："+formatVersion(currentAppVersion())).
+					ui.Text(c, locales.CurrentVersion(formatVersion(currentAppVersion()))).
 						FontSize(12).FontWeight(500).FontFeatures("tnum").NoWrap().TextColor(p.Text)
 					if a.upd != nil && a.upd.stagedVersion != "" {
-						tahoe.StatusBadge(c, "可重启更新 "+formatVersion(a.upd.stagedVersion), true)
+						tahoe.StatusBadge(c, locales.UpdateRestartAvailable(formatVersion(a.upd.stagedVersion)), true)
 					} else if rel := a.availableUpdate(); rel != nil {
-						tahoe.StatusBadge(c, "有新版本 "+formatVersion(rel.Version), false)
+						tahoe.StatusBadge(c, locales.UpdateNewVersion(formatVersion(rel.Version)), false)
 					} else if a.upd != nil && a.upd.state == updUpToDate {
-						tahoe.StatusBadge(c, "已是最新", true)
+						tahoe.StatusBadge(c, locales.UpToDate(), true)
 					} else if sw.draft.AutoCheckUpdates {
-						tahoe.StatusBadge(c, "自动检测", false)
+						tahoe.StatusBadge(c, locales.AutoCheck(), false)
 					}
 					ui.Spacer(c)
-					if miniPillBtn(c, iconUpdate, "检查更新", false) {
+					if miniPillBtn(c, iconUpdate, locales.CheckForUpdates(), false) {
 						a.checkForUpdates(true)
 					}
 				})
-				if tahoe.Switch(c, "autoupd", &sw.draft.AutoCheckUpdates, "启动时自动检查更新（每 24 小时后台静默检测）") {
+				if tahoe.Switch(c, "autoupd", &sw.draft.AutoCheckUpdates, locales.AutoCheckUpdatesSwitch()) {
 					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge("✓ 已保存")
+					sw.setSavedBadge(locales.SettingsSaved())
 				}
-				if tahoe.Switch(c, "preupd", &sw.draft.IncludePrereleases, "接收测试预览版（Beta / Pre-release）") {
+				if tahoe.Switch(c, "preupd", &sw.draft.IncludePrereleases, locales.PrereleaseUpdatesSwitch()) {
 					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge("✓ 已保存")
+					sw.setSavedBadge(locales.SettingsSaved())
 				}
 				if sw.draft.SkippedVersion != "" {
-					skipRow := ui.Row(c).AlignItems(ui.Center).Gap(8)
+					skipRow := ui.Row(c).Wrap().AlignItems(ui.Center).Gap(8)
 					skipRow.Children(func() {
-						ui.Text(c, "已跳过版本："+formatVersion(sw.draft.SkippedVersion)).
+						ui.Text(c, locales.SkippedVersion(formatVersion(sw.draft.SkippedVersion))).
 							FontSize(11.5).FontFeatures("tnum").TextColor(p.TextSecondary)
 						ui.Spacer(c)
-						if miniPillBtn(c, nil, "清除跳过", false) {
+						if miniPillBtn(c, nil, locales.ClearSkipped(), false) {
 							sw.draft.SkippedVersion = ""
 							a.applyAndSaveSettings(sw.draft)
-							sw.setSavedBadge("✓ 已清除跳过版本")
+							sw.setSavedBadge(locales.ClearedSkipped())
 						}
 					})
 				}
@@ -595,40 +613,40 @@ func paintPreviewPillChip(c *ui.Context, ic *ui.SVG, label string, primary bool)
 }
 
 func (a *app) paintCommandLineCard(c *ui.Context, p tahoe.Palette, sw *settingsWindow) {
-	sectionTitle(c, "命令行与 Agent")
+	sectionTitle(c, locales.CommandLineAndAgent())
 	settingsCard(c).Children(func() {
-		if tahoe.Switch(c, "agent-ipc", &sw.draft.AllowAgentIPC, "允许本机命令行与 Agent 访问桌面与历史") {
+		if tahoe.Switch(c, "agent-ipc", &sw.draft.AllowAgentIPC, locales.AgentConsentSwitch()) {
 			a.applyAndSaveSettings(sw.draft)
 		}
-		ui.Text(c, "开启后，同一账户下的本机程序可读取截图历史、列举窗口、抓图、录制或贴图。").FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
+		ui.Text(c, locales.AgentConsentDetail()).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
 		home, homeErr := os.UserHomeDir()
 		exe, exeErr := os.Executable()
 		link := filepath.Join(home, ".local", "bin", "snipgo")
-		status := "未安装"
+		status := locales.CliNotInstalled()
 		target, err := os.Readlink(link)
 		installed := err == nil && target == exe
 		if installed {
-			status = "已安装 · ~/.local/bin/snipgo"
+			status = locales.CliInstalled()
 			if found, _ := exec.LookPath("snipgo"); found != link {
-				status += " · 请将 ~/.local/bin 加入 PATH"
+				status = locales.CliInstalledNeedsPath()
 			}
 		}
 		ui.Text(c, status).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
-		if miniPillBtn(c, nil, "安装命令行工具", false) {
+		if miniPillBtn(c, nil, locales.InstallCLI(), false) {
 			switch {
 			case installed:
-				sw.setSavedBadge("命令行工具已安装")
+				sw.setSavedBadge(locales.CliAlreadyInstalled())
 			case homeErr != nil || exeErr != nil:
-				sw.setSavedBadge("无法定位用户目录或 SnipGo")
+				sw.setSavedBadge(locales.CliPathNotFound())
 			default:
 				err := os.MkdirAll(filepath.Dir(link), 0755)
 				if err == nil {
 					err = os.Symlink(exe, link)
 				}
 				if err != nil {
-					sw.setSavedBadge("安装失败：" + err.Error())
+					sw.setSavedBadge(locales.CliInstallFailed(err.Error()))
 				} else {
-					sw.setSavedBadge("已安装命令行工具")
+					sw.setSavedBadge(locales.CliInstallDone())
 				}
 			}
 		}

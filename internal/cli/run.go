@@ -49,6 +49,9 @@ func Run(ctx context.Context, args []string, version string, export GIFExporter,
 			fail = &Failure{Code: code, Message: err.Error()}
 		}
 	}
+	if cmd == "help" && fail == nil && !jsonMode {
+		localizeHelp(data.(fields))
+	}
 	return writeResponse(stdout, stderr, cmd, data, fail, jsonMode)
 }
 

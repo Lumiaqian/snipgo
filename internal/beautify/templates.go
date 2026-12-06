@@ -5,6 +5,8 @@ import (
 	"image/color"
 	"strings"
 	"time"
+
+	"snipgo/locales"
 )
 
 // TemplateKind 表示预设创意/实用模板类型。
@@ -67,71 +69,80 @@ func DefaultTemplateOptions() TemplateOptions {
 }
 
 // AllTemplates 返回全部 6 套内置模板的元数据。
-func AllTemplates() []TemplateMeta {
+func AllTemplates() []TemplateMeta { return TemplatesIn("") }
+
+// TemplatesIn returns the template metadata in the requested UI language.
+func TemplatesIn(tag string) []TemplateMeta {
+	m := locales.In(tag)
 	return []TemplateMeta{
-		{TemplateBackdrop, "光影画布", "渐变画布 · 玻璃画框", "标题（可选）", "配文（可选）"},
-		{TemplateWindow, "原生窗口", "窗口顶栏 · 独立注脚", "标题（可选）", "配文（可选）"},
-		{TemplateTerminal, "终端展台", "终端窗口 · 状态栏", "标题（可选）", "配文（可选）"},
-		{TemplateEditorial, "刊物卡片", "刊物标题 · 引用配文", "标题（可选）", "配文（可选）"},
-		{TemplateSpotlight, "发布分栏", "发布标题 · 双栏展示", "标题（可选）", "配文（可选）"},
-		{TemplateReview, "评审工单", "状态标记 · 评审意见", "标题（可选）", "配文（可选）"},
+		{TemplateBackdrop, m.TemplateBackdrop(), m.TemplateBackdropDescription(), m.OptionalTitle(), m.OptionalCaption()},
+		{TemplateWindow, m.TemplateWindow(), m.TemplateWindowDescription(), m.OptionalTitle(), m.OptionalCaption()},
+		{TemplateTerminal, m.TemplateTerminal(), m.TemplateTerminalDescription(), m.OptionalTitle(), m.OptionalCaption()},
+		{TemplateEditorial, m.TemplateEditorial(), m.TemplateEditorialDescription(), m.OptionalTitle(), m.OptionalCaption()},
+		{TemplateSpotlight, m.TemplateSpotlight(), m.TemplateSpotlightDescription(), m.OptionalTitle(), m.OptionalCaption()},
+		{TemplateReview, m.TemplateReview(), m.TemplateReviewDescription(), m.OptionalTitle(), m.OptionalCaption()},
 	}
 }
 
-// TemplateMetaByKind 查找指定模板元数据。
-func TemplateMetaByKind(k TemplateKind) TemplateMeta {
-	for _, m := range AllTemplates() {
+// TemplateMetaByKindIn returns the localized metadata for one template.
+func TemplateMetaByKindIn(k TemplateKind, tag string) TemplateMeta {
+	templates := TemplatesIn(tag)
+	for _, m := range templates {
 		if m.Kind == k {
 			return m
 		}
 	}
-	return AllTemplates()[0]
+	return templates[0]
 }
 
 // TemplateThemes 返回指定模板的可选配色方案。
-func TemplateThemes(k TemplateKind) []TemplateTheme {
+func TemplateThemes(k TemplateKind) []TemplateTheme { return TemplateThemesIn(k, "") }
+
+// TemplateThemesIn localizes the display names while preserving theme order and colors.
+func TemplateThemesIn(k TemplateKind, tag string) []TemplateTheme {
+	m := locales.In(tag)
 	switch k {
 	case TemplateBackdrop:
 		return []TemplateTheme{
-			{"极光暮蓝", color.NRGBA{25, 33, 57, 255}, color.NRGBA{12, 16, 28, 255}},
-			{"晨曦暖杏", color.NRGBA{233, 187, 161, 255}, color.NRGBA{116, 93, 80, 255}},
-			{"冰川雾青", color.NRGBA{187, 222, 215, 255}, color.NRGBA{93, 111, 107, 255}},
-			{"石墨极简", color.NRGBA{67, 67, 73, 255}, color.NRGBA{33, 33, 36, 255}},
+			{m.ThemeDuskBlue(), color.NRGBA{25, 33, 57, 255}, color.NRGBA{12, 16, 28, 255}},
+			{m.ThemeWarmApricot(), color.NRGBA{233, 187, 161, 255}, color.NRGBA{116, 93, 80, 255}},
+			{m.ThemeGlacier(), color.NRGBA{187, 222, 215, 255}, color.NRGBA{93, 111, 107, 255}},
+			{m.ThemeGraphite(), color.NRGBA{67, 67, 73, 255}, color.NRGBA{33, 33, 36, 255}},
 		}
 	case TemplateWindow:
 		return []TemplateTheme{
-			{"明净白窗", color.NRGBA{218, 228, 237, 255}, color.NRGBA{109, 114, 118, 255}},
-			{"暗夜磨砂", color.NRGBA{52, 57, 71, 255}, color.NRGBA{26, 28, 35, 255}},
-			{"暖砂画廊", color.NRGBA{230, 217, 200, 255}, color.NRGBA{115, 108, 100, 255}},
-			{"极光深窗", color.NRGBA{52, 66, 117, 255}, color.NRGBA{26, 33, 58, 255}},
+			{m.ThemeWhiteWindow(), color.NRGBA{218, 228, 237, 255}, color.NRGBA{109, 114, 118, 255}},
+			{m.ThemeFrostedNight(), color.NRGBA{52, 57, 71, 255}, color.NRGBA{26, 28, 35, 255}},
+			{m.ThemeSandGallery(), color.NRGBA{230, 217, 200, 255}, color.NRGBA{115, 108, 100, 255}},
+			{m.ThemeBlueWindow(), color.NRGBA{52, 66, 117, 255}, color.NRGBA{26, 33, 58, 255}},
 		}
 	case TemplateTerminal:
 		return []TemplateTheme{
-			{"Ray暗夜紫", color.NRGBA{73, 65, 102, 255}, color.NRGBA{36, 32, 51, 255}},
-			{"暖岩黑曜", color.NRGBA{88, 67, 61, 255}, color.NRGBA{44, 33, 30, 255}},
-			{"翡翠极客", color.NRGBA{40, 77, 67, 255}, color.NRGBA{20, 38, 33, 255}},
-			{"清透浅灰", color.NRGBA{219, 226, 232, 255}, color.NRGBA{109, 113, 116, 255}},
+			{m.ThemeNightPurple(), color.NRGBA{73, 65, 102, 255}, color.NRGBA{36, 32, 51, 255}},
+			{m.ThemeWarmObsidian(), color.NRGBA{88, 67, 61, 255}, color.NRGBA{44, 33, 30, 255}},
+			{m.ThemeEmerald(), color.NRGBA{40, 77, 67, 255}, color.NRGBA{20, 38, 33, 255}},
+			{m.ThemePaleGray(), color.NRGBA{219, 226, 232, 255}, color.NRGBA{109, 113, 116, 255}},
 		}
 	case TemplateEditorial:
 		return []TemplateTheme{
-			{"象牙刊物", color.NRGBA{233, 229, 222, 255}, color.NRGBA{116, 114, 111, 255}},
-			{"瑞士白纸", color.NRGBA{244, 244, 244, 255}, color.NRGBA{122, 122, 122, 255}},
-			{"曜石特辑", color.NRGBA{62, 64, 67, 255}, color.NRGBA{31, 32, 33, 255}},
-			{"鼠尾草绿", color.NRGBA{202, 210, 192, 255}, color.NRGBA{101, 105, 96, 255}},
+			{m.ThemeIvory(), color.NRGBA{233, 229, 222, 255}, color.NRGBA{116, 114, 111, 255}},
+			{m.ThemeSwissWhite(), color.NRGBA{244, 244, 244, 255}, color.NRGBA{122, 122, 122, 255}},
+			{m.ThemeObsidian(), color.NRGBA{62, 64, 67, 255}, color.NRGBA{31, 32, 33, 255}},
+			{m.ThemeSage(), color.NRGBA{202, 210, 192, 255}, color.NRGBA{101, 105, 96, 255}},
 		}
 	case TemplateSpotlight:
 		return []TemplateTheme{
-			{"深海极光", color.NRGBA{37, 57, 97, 255}, color.NRGBA{18, 28, 48, 255}},
-			{"极简纯净", color.NRGBA{239, 239, 239, 255}, color.NRGBA{119, 119, 119, 255}},
-			{"落日余晖", color.NRGBA{220, 147, 126, 255}, color.NRGBA{110, 73, 63, 255}},
-			{"暗夜石墨", color.NRGBA{56, 58, 66, 255}, color.NRGBA{28, 29, 33, 255}},
+			{m.ThemeOceanAurora(), color.NRGBA{37, 57, 97, 255}, color.NRGBA{18, 28, 48, 255}},
+			{m.ThemeMinimalWhite(), color.NRGBA{239, 239, 239, 255}, color.NRGBA{119, 119, 119, 255}},
+			{m.ThemeSunset(), color.NRGBA{220, 147, 126, 255}, color.NRGBA{110, 73, 63, 255}},
+			{m.ThemeMidnightGraphite(), color.NRGBA{56, 58, 66, 255}, color.NRGBA{28, 29, 33, 255}},
 		}
 	case TemplateReview:
 		return []TemplateTheme{
-			{"待评审", color.NRGBA{232, 205, 145, 255}, color.NRGBA{116, 102, 72, 255}},
-			{"问题", color.NRGBA{224, 171, 171, 255}, color.NRGBA{112, 85, 85, 255}},
-			{"已修复", color.NRGBA{169, 215, 188, 255}, color.NRGBA{84, 107, 94, 255}},
-			{"说明", color.NRGBA{169, 197, 223, 255}, color.NRGBA{84, 98, 111, 255}},
+			{m.ThemeForReview(), color.NRGBA{232, 205, 145, 255}, color.NRGBA{116, 102, 72, 255}},
+			{m.ThemeIssue(), color.NRGBA{224, 171, 171, 255}, color.NRGBA{112, 85, 85, 255}},
+			{m.ThemeFixed(), color.NRGBA{169, 215, 188, 255}, color.NRGBA{84, 107, 94, 255}},
+			{m.ThemeNote(), color.NRGBA{169, 197, 223, 255}, color.NRGBA{84, 98, 111, 255}},
 		}
 	}
 	return nil

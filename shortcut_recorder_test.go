@@ -140,8 +140,8 @@ func TestSettingsShortcutRecorderInteractive(t *testing.T) {
 	// 2. 按下与「截图识图 (OCR)」冲突的 Alt+Cmd+O，应拒绝并提示冲突且保持录制态。
 	tt.Key(ui.Alt|ui.Cmd, ui.KeyO)
 	tt.Frame()
-	if sw.recordingID != "snip" || sw.recordingErr == "" {
-		t.Fatalf("expected conflict error while still recording, got id=%q err=%q", sw.recordingID, sw.recordingErr)
+	if sw.recordingID != "snip" || sw.recordingErr == nil {
+		t.Fatalf("expected conflict error while still recording, got id=%q err=%q", sw.recordingID, sw.recordingErr.Text())
 	}
 	if sw.draft.SnipShortcut != "Cmd+Shift+2" {
 		t.Fatalf("conflicting shortcut should not overwrite SnipShortcut: got %q", sw.draft.SnipShortcut)

@@ -14,12 +14,15 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"snipgo/internal/beautify"
-	"snipgo/internal/pinops"
 	"strings"
 	"sync/atomic"
 
 	"github.com/egoist/mygo"
+
+	"snipgo/internal/beautify"
+	"snipgo/internal/pinops"
+	"snipgo/internal/uitext"
+	"snipgo/locales"
 )
 
 // mergeAllPins 将当前桌面所有未折叠贴图按空间位置横向或纵向一键拼接为一张图，复制并新建贴图展示。
@@ -63,7 +66,7 @@ func (a *app) mergeAllPins(horizontal bool) {
 	if !mergePinsBusy.CompareAndSwap(false, true) {
 		return // 上一次拼接仍在后台进行，忽略重复触发
 	}
-	a.sessionStatus("正在拼接贴图…")
+	a.sessionStatus(locales.StitchingPins)
 	// 拼接与 PNG 编码在后台完成，结果回到主线程后再写剪贴板、历史并新建贴图。
 	runBackground(func() {
 		merged := pinops.MergeImages(imgs, horizontal, 16, color.NRGBA{R: 22, G: 24, B: 30, A: 255})
@@ -84,7 +87,7 @@ func (a *app) mergeAllPins(horizontal bool) {
 			dipW := max(120, min(1100, merged.Bounds().Dx()/2))
 			dipH := max(80, min(800, merged.Bounds().Dy()/2))
 			a.ShowPin(merged, data, pinPlacementNearCursorOnScreen(dipW, dipH), dipW, dipH)
-			a.sessionStatus(fmt.Sprintf("已拼接 %d 张贴图并复制到剪贴板", len(imgs)))
+			a.sessionStatus(func() string { return locales.StitchedPins(len(imgs)) })
 		})
 	})
 }
@@ -107,8 +110,8 @@ func (a *app) PasteClipboardPin() {
 	nrgba, paletteColors, err := readClipboardContentAsNRGBA(scale)
 	if err != nil {
 		log.Printf("PasteClipboardPin: %v", err)
-		a.sessionStatus(err.Error())
-		go a.showErrorAlert("剪贴板贴图失败", err.Error())
+		a.sessionStatus(func() string { return uitext.Error(err) })
+		go a.showErrorAlert(locales.PinClipboardFailed(), uitext.Error(err))
 		return
 	}
 	b := nrgba.Bounds()
@@ -155,7 +158,7 @@ func readClipboardContentAsNRGBA(scale float64) (*image.NRGBA, []color.NRGBA, er
 			if errors.Is(err, errImageTooLarge) {
 				return nil, nil, err
 			}
-			return nil, nil, fmt.Errorf("无法解析剪贴板图像: %v", err)
+			return nil, nil, errors.New(locales.ClipboardDecodeFailed(err.Error()))
 		}
 		return toNRGBA(decoded), nil, nil
 	}
@@ -168,7 +171,7 @@ func readClipboardContentAsNRGBA(scale float64) (*image.NRGBA, []color.NRGBA, er
 			return card, nil, nil
 		}
 	}
-	return nil, nil, fmt.Errorf("剪贴板为空（支持图片、图片文件、文字、代码或 #HEX / rgb() / oklch() / Tailwind 色号贴图）")
+	return nil, nil, errors.New(locales.ClipboardEmpty())
 }
 
 var errImageTooLarge = errors.New("图片尺寸超限")
@@ -182,6 +185,10 @@ type imageTooLargeError struct{ w, h int }
 
 func (e *imageTooLargeError) Error() string {
 	return fmt.Sprintf("图片尺寸过大（%d×%d），已拒绝贴图", e.w, e.h)
+}
+
+func (e *imageTooLargeError) LocalizedText() string {
+	return locales.PinImageTooLarge(e.w, e.h)
 }
 
 func (e *imageTooLargeError) Is(target error) bool { return target == errImageTooLarge }

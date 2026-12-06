@@ -14,7 +14,9 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/beautify"
+	"snipgo/internal/uitext"
 	"snipgo/internal/vision"
+	"snipgo/locales"
 )
 
 const (
@@ -35,7 +37,7 @@ type ocrWindow struct {
 	thumb        *ui.Bitmap
 	srcImg       *image.NRGBA
 	loading      bool
-	errMsg       string
+	err          error
 	text         string
 	plainText    string
 	mdText       string
@@ -220,7 +222,7 @@ func (a *app) openOCRWindow(img *image.NRGBA, anchor image.Rectangle) {
 	a.ocr = ow
 
 	ow.win = mygo.NewWindow(mygo.WindowOptions{
-		Title:                "SnipGo 识图",
+		Title:                locales.OcrWindowTitle(),
 		Width:                ocrWinW,
 		Height:               ocrWinH,
 		X:                    pos.X,
@@ -265,7 +267,7 @@ func (a *app) openOCRWindow(img *image.NRGBA, anchor image.Rectangle) {
 			}
 			ow.loading = false
 			if err != nil {
-				ow.errMsg = err.Error()
+				ow.err = err
 			} else {
 				ow.plainText = txt
 				ow.text = txt
@@ -282,8 +284,8 @@ func (a *app) openOCRWindow(img *image.NRGBA, anchor image.Rectangle) {
 				if txt != "" {
 					ow.copyText(txt)
 					nChars := utf8.RuneCountInString(txt)
-					ow.setCopiedBadge(fmt.Sprintf("已复制 · %d 字", nChars))
-					a.sessionStatus(fmt.Sprintf("识图已复制（%d 字）", nChars))
+					ow.setCopiedBadge(locales.OcrCopiedChars(nChars))
+					a.sessionStatus(func() string { return locales.OcrCopiedStatus(nChars) })
 				}
 			}
 			if ow.win != nil && !ow.win.IsDestroyed() {
@@ -344,7 +346,7 @@ func (a *app) paintOCRView(c *ui.Context, ow *ocrWindow) {
 			return
 		}
 		typing := c.FocusTakesText()
-		hasReadyText := !ow.loading && ow.errMsg == "" && strings.TrimSpace(ow.text) != ""
+		hasReadyText := !ow.loading && ow.err == nil && strings.TrimSpace(ow.text) != ""
 		if !typing && hasReadyText && c.Shortcut(ui.Cmd, ui.KeyC) {
 			ow.copyText(ow.text)
 			_, _, copiedMsg := ocrPrimaryActionCopy(ow)
@@ -355,11 +357,11 @@ func (a *app) paintOCRView(c *ui.Context, ow *ocrWindow) {
 			ow.switchMode(nextMode)
 			switch nextMode {
 			case ocrModeMarkdown:
-				ow.setCopiedBadge("视图: Markdown")
+				ow.setCopiedBadge(locales.OcrViewMarkdown())
 			case ocrModeTSV:
-				ow.setCopiedBadge("视图: 表格 TSV")
+				ow.setCopiedBadge(locales.OcrViewTSV())
 			default:
-				ow.setCopiedBadge("视图: 纯文本")
+				ow.setCopiedBadge(locales.OcrViewText())
 			}
 		}
 
@@ -368,9 +370,9 @@ func (a *app) paintOCRView(c *ui.Context, ow *ocrWindow) {
 
 		card.Children(func() {
 			// 1. 顶部无框拖拽标题栏（右侧自动消隐状态胶囊）
-			tahoe.PanelHeader(c, iconOCR, "识图提取", func() {
+			tahoe.PanelHeader(c, iconOCR, locales.OcrResults(), func() {
 				if ow.loading {
-					tahoe.StatusBadge(c, "正在识别…", false)
+					tahoe.StatusBadge(c, locales.OcrRecognizing(), false)
 				} else {
 					tahoe.StatusBadge(c, ow.badge.Text(ow.copiedBadge), true)
 				}
@@ -388,9 +390,9 @@ func (a *app) paintOCRView(c *ui.Context, ow *ocrWindow) {
 						label string
 						badge string
 					}{
-						{ocrModePlain, "纯文本", "已复制纯文本"},
-						{ocrModeMarkdown, "Markdown", "已复制 Markdown"},
-						{ocrModeTSV, "表格 TSV", "已复制 TSV"},
+						{ocrModePlain, locales.PlainText(), locales.CopiedPlainText()},
+						{ocrModeMarkdown, "Markdown", locales.CopiedMarkdown()},
+						{ocrModeTSV, locales.TableTSV(), locales.CopiedTSV()},
 					}
 					if picked := tahoe.Segmented(c, "ocr-mode", int(ow.mode), []string{tabs[0].label, tabs[1].label, tabs[2].label}); picked >= 0 && tabs[picked].mode != ow.mode {
 						tab := tabs[picked]
@@ -404,7 +406,7 @@ func (a *app) paintOCRView(c *ui.Context, ow *ocrWindow) {
 						if ow.showRaw {
 							sel = 1
 						}
-						if picked := tahoe.CompactSegmented(c, "ocr-view-toggle", sel, []string{"表格", "源码"}); picked >= 0 {
+						if picked := tahoe.CompactSegmented(c, "ocr-view-toggle", sel, []string{locales.Table(), locales.SourceText()}); picked >= 0 {
 							nextRaw := picked == 1
 							if ow.showRaw && !nextRaw {
 								if tbl, ok := parseEditedTable(ow.mode, ow.text); ok {
@@ -436,9 +438,9 @@ func (a *app) paintOCRView(c *ui.Context, ow *ocrWindow) {
 							isURL := strings.HasPrefix(lk, "http://") || strings.HasPrefix(lk, "https://")
 							row := ui.Row(c.Key(500 + i)).Height(24).Gap(6).AlignItems(ui.Center)
 							row.Children(func() {
-								tag := "二维码"
+								tag := locales.QrCode()
 								if isURL {
-									tag = "链接"
+									tag = locales.Link()
 								}
 								ui.Row(c).Height(18).Padding(0, 7).AlignItems(ui.Center).Radius(9).
 									Background(p.BadgeInfoBg).
@@ -450,31 +452,31 @@ func (a *app) paintOCRView(c *ui.Context, ow *ocrWindow) {
 								ui.Text(c, lk).FontSize(tahoe.TextSize(c, 12)).MaxLines(1).Ellipsis("…").Grow(1).
 									TextColor(p.Text)
 								if isURL {
-									openLabel := "打开"
+									openLabel := locales.Open()
 									if len(ow.links) > 1 {
-										openLabel = fmt.Sprintf("打开链接 %d", i+1)
+										openLabel = locales.OcrOpenLinkNumber(i + 1)
 									}
-									if miniPillBtnLabeled(c.Key("ocr-open"), iconExternal, "打开", openLabel, true) {
+									if miniPillBtnLabeled(c.Key("ocr-open"), iconExternal, locales.Open(), openLabel, true) {
 										go func() { _ = mygo.Shell.OpenExternal(lk) }()
 									}
 								}
-								copyLabel := "复制链接"
+								copyLabel := locales.CopyLink()
 								if len(ow.links) > 1 {
-									copyLabel = fmt.Sprintf("复制链接 %d", i+1)
+									copyLabel = locales.OcrCopyLinkNumber(i + 1)
 								}
-								if miniPillBtnLabeled(c.Key("ocr-copy"), iconCopy, "复制", copyLabel, false) {
+								if miniPillBtnLabeled(c.Key("ocr-copy"), iconCopy, locales.Copy(), copyLabel, false) {
 									ow.copyText(lk)
-									ow.setCopiedBadge("已复制链接")
+									ow.setCopiedBadge(locales.CopiedLink())
 								}
 							})
 						}
 						if len(ow.links) > 2 {
 							ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
-								btnText := fmt.Sprintf("展开全部 %d 条", len(ow.links))
-								btnLabel := "展开全部链接"
+								btnText := locales.ShowLinksCount(len(ow.links))
+								btnLabel := locales.ShowAllLinks()
 								if ow.showAllLinks {
-									btnText = "收起链接"
-									btnLabel = "收起多余链接"
+									btnText = locales.CollapseLinks()
+									btnLabel = locales.HideExtraLinks()
 								}
 								if miniPillBtnLabeled(c.Key("ocr-links-toggle"), nil, btnText, btnLabel, false) {
 									ow.showAllLinks = !ow.showAllLinks
@@ -493,18 +495,18 @@ func (a *app) paintOCRView(c *ui.Context, ow *ocrWindow) {
 					switch {
 					case ow.loading:
 						paintOCREmptyState(c, iconOCR, p.Accent,
-							"正在离线识别文字与二维码…",
-							"基于 macOS Vision 引擎，全程本地处理不联网",
+							locales.OcrWorking(),
+							locales.OcrLocalHint(),
 							false)
-					case ow.errMsg != "":
+					case ow.err != nil:
 						paintOCREmptyState(c, iconClose, ui.RGB(235, 68, 60),
-							"识别遇到问题",
-							ow.errMsg,
+							locales.OcrFailed(),
+							uitext.Error(ow.err),
 							true)
 					case strings.TrimSpace(ow.text) == "":
 						paintOCREmptyState(c, iconOCR, p.TextMuted,
-							"未在所选区域检测到可提取的文字或二维码",
-							"试试框选更清晰的文字区域，或点击下方「重新识图」",
+							locales.OcrEmpty(),
+							locales.OcrEmptyHint(),
 							false)
 					case ow.hasTable && (ow.mode == ocrModeMarkdown || ow.mode == ocrModeTSV) && !ow.showRaw && len(ow.table.Rows) > 0:
 						paintOCRTableView(c, ow)
@@ -523,7 +525,7 @@ func (a *app) paintOCRView(c *ui.Context, ow *ocrWindow) {
 			footer.Children(func() {
 				hasText := !ow.loading && strings.TrimSpace(ow.text) != ""
 				tahoe.GlassGroup(c, 13, 8, func(add func(ui.Element) ui.Element) {
-					if glassGroupBtn(c, add, iconOCR, "重新识图", "框选新区域识图 (⌥⌘O)") {
+					if glassGroupBtn(c, add, iconOCR, locales.OcrRetry(), locales.OcrRetryTip()) {
 						go mygo.RunOnMain(func() {
 							a.closeOCRWindow()
 							if a.session != nil {
@@ -532,7 +534,7 @@ func (a *app) paintOCRView(c *ui.Context, ow *ocrWindow) {
 						})
 					}
 					if hasText {
-						if glassGroupBtn(c, add, iconPin, "贴为便签", "将提取的文字钉在桌面上") {
+						if glassGroupBtn(c, add, iconPin, locales.PinNote(), locales.PinNoteTip()) {
 							txtCopy := ow.text
 							go mygo.RunOnMain(func() {
 								a.pinExtractedText(txtCopy)
@@ -576,13 +578,13 @@ func ocrPrimaryActionCopy(ow *ocrWindow) (label, tip, copied string) {
 	if ow.hasTable {
 		switch ow.mode {
 		case ocrModeMarkdown:
-			return "复制 Markdown", "复制 Markdown 格式表格", "已复制 Markdown"
+			return locales.CopyMarkdown(), locales.CopyMarkdownTable(), locales.CopiedMarkdown()
 		case ocrModeTSV:
-			return "复制表格 TSV", "复制 TSV，可直接 ⌘V 粘贴到 Excel 或飞书表格", "已复制 TSV"
+			return locales.CopyTSV(), locales.CopyTSVTip(), locales.CopiedTSV()
 		}
 	}
 	nChars := utf8.RuneCountInString(strings.TrimSpace(ow.text))
-	return "复制全文", "复制文本框中的全部内容", fmt.Sprintf("已复制 · %d 字", nChars)
+	return locales.CopyAllText(), locales.CopyAllTextTip(), locales.OcrCopiedChars(nChars)
 }
 
 func paintOCREmptyState(c *ui.Context, ic *ui.SVG, accent ui.Color, title, subtitle string, isErr bool) {
@@ -649,9 +651,9 @@ func paintOCRTableCell(c *ui.Context, key string, rowIdx, colIdx int, cell strin
 	if p.Dark {
 		hovBg = p.Accent.Alpha(0.14)
 	}
-	cellLabel := fmt.Sprintf("单元格 %d-%d", rowIdx+1, colIdx+1)
+	cellLabel := locales.OcrCell(rowIdx+1, colIdx+1)
 	if strings.TrimSpace(cell) != "" {
-		cellLabel = fmt.Sprintf("单元格 %d-%d：%s", rowIdx+1, colIdx+1, cell)
+		cellLabel = locales.OcrCellValue(rowIdx+1, colIdx+1, cell)
 	}
 	box := ui.ButtonBase(c.Key(key)).
 		Label(cellLabel).
@@ -660,7 +662,7 @@ func paintOCRTableCell(c *ui.Context, key string, rowIdx, colIdx int, cell strin
 		MinWidth(44).
 		Padding(9, 12).
 		Cursor(ui.CursorPointer).
-		Tooltip("点击复制单元格")
+		Tooltip(locales.CopyCellTip())
 	if box.Hovered() {
 		box.Background(hovBg)
 	}
@@ -677,7 +679,7 @@ func paintOCRTableCell(c *ui.Context, key string, rowIdx, colIdx int, cell strin
 	})
 	if box.Clicked() {
 		ow.copyText(cell)
-		ow.setCopiedBadge("已复制单元格")
+		ow.setCopiedBadge(locales.CopiedCell())
 	}
 }
 
@@ -740,11 +742,11 @@ func paintOCRTableView(c *ui.Context, ow *ocrWindow) {
 	})
 
 	// 卡片底部状态提示条
-	modeHint := fmt.Sprintf("Markdown · %d 行 × %d 列", len(ow.table.Rows), len(weights))
+	modeHint := locales.OcrMarkdownDimensions(len(ow.table.Rows), len(weights))
 	if ow.mode == ocrModeTSV {
-		modeHint = fmt.Sprintf("TSV · 可直接 ⌘V 粘贴 · %d 行 × %d 列", len(ow.table.Rows), len(weights))
+		modeHint = locales.OcrTSVDimensions(len(ow.table.Rows), len(weights))
 	}
-	paintOCRCardFooter(c, "点击单元格可单独复制", modeHint)
+	paintOCRCardFooter(c, locales.OcrCopyCellHint(), modeHint)
 }
 
 func ocrTextStats(s string) (lines, chars int) {
@@ -771,7 +773,7 @@ func paintOCRTextView(c *ui.Context, ow *ocrWindow) {
 	p := tahoe.CurrentPalette(c)
 	taKey := fmt.Sprintf("ocr-ta-%d-%v", ow.mode, ow.showRaw)
 	ta := ui.TextAreaBase(c.Key(taKey), &ow.text).
-		Label("识图文本").
+		Label(locales.OcrText()).
 		Grow(1).
 		FillWidth().
 		Padding(14, 16).
@@ -779,20 +781,20 @@ func paintOCRTextView(c *ui.Context, ow *ocrWindow) {
 		TextColor(p.Text).
 		CaretColor(p.Accent)
 
-	hint := "可直接编辑或局部选中复制"
+	hint := locales.OcrEditTextHint()
 	if ow.hasTable && ow.showRaw && ow.mode != ocrModePlain {
 		ta.Font("SF Mono, Menlo, monospace").FontSize(12.5).LineHeight(1.6)
 		if ow.mode == ocrModeMarkdown {
 			ta.TabSize(4)
-			hint = "编辑 Markdown 源码"
+			hint = locales.OcrEditMarkdown()
 		} else {
 			ta.TabSize(8)
-			hint = "编辑 TSV 源码"
+			hint = locales.OcrEditTSV()
 		}
 	} else {
 		ta.FontSize(13.5).LineHeight(1.65)
 	}
 
 	lines, chars := ocrTextStats(ow.text)
-	paintOCRCardFooter(c, hint, fmt.Sprintf("%d 行 · %d 字", lines, chars))
+	paintOCRCardFooter(c, hint, locales.OcrTextCount(lines, chars))
 }

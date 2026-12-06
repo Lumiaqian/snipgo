@@ -18,6 +18,8 @@ import (
 	"snipgo/internal/beautify"
 	"snipgo/internal/crop"
 	"snipgo/internal/measure"
+	"snipgo/internal/uitext"
+	"snipgo/locales"
 )
 
 const minDIP = 2
@@ -119,7 +121,7 @@ type redrawBackup struct {
 
 // Session 同一时间只进行一轮截图。
 type Session struct {
-	Allowed func() (ok bool, reason string)
+	Allowed func() error
 	// Live 同步返回当前各显示器的 DIP 几何（Pixels 为 nil）与可见窗口列表，供实时透明蒙层 0ms 启动。
 	Live func() (Snapshot, error)
 	// KeepStartupFrame enables pre-overlay capture for the regular screenshot hotkey.
@@ -197,7 +199,7 @@ type Session struct {
 	cursorX         float64
 	cursorY         float64
 	hasCursor       bool
-	status          string
+	status          error
 
 	// pending 是当前后台采集对应的恢复快照；仅在采集失败时转为 aborted。
 	pending *abortedSelection
@@ -399,7 +401,9 @@ func (s *Session) ToggleWindowSnap() bool {
 }
 
 // Status 是菜单栏上的说明。
-func (s *Session) Status() string { return s.status }
+func (s *Session) Status() string { return uitext.Error(s.status) }
+
+func (s *Session) StatusError() error { return s.status }
 
 // Dragging 报告当前是否正在按住鼠标拖拽选区。
 func (s *Session) Dragging() bool {
@@ -457,22 +461,22 @@ func (s *Session) startLive(preferFront, autoOCR bool) {
 	}
 	s.gen++
 	if s.Allowed != nil {
-		if ok, reason := s.Allowed(); !ok {
-			s.fail(reason)
+		if err := s.Allowed(); err != nil {
+			s.fail(err)
 			return
 		}
 	}
 	if s.Live == nil {
-		s.fail("未配置实时屏幕信息")
+		s.fail(uitext.WithText(errors.New("未配置实时屏幕信息"), locales.CaptureMissingLiveSource))
 		return
 	}
 	snap, err := s.Live()
 	if err != nil {
-		s.fail(err.Error())
+		s.fail(err)
 		return
 	}
 	if len(snap.Frames) == 0 {
-		s.fail("没有检测到显示器")
+		s.fail(uitext.WithText(errors.New("没有检测到显示器"), locales.CaptureNoDisplay))
 		return
 	}
 	if snap.HasPopupMenu && !preferFront && !autoOCR && (s.Launch != nil || s.Capture != nil) {
@@ -529,8 +533,8 @@ func (s *Session) switchLiveToFrozen(colorPicker, measure bool) bool {
 		return false
 	}
 	if s.Allowed != nil {
-		if ok, reason := s.Allowed(); !ok {
-			s.fail(reason)
+		if err := s.Allowed(); err != nil {
+			s.fail(err)
 			return false
 		}
 	}
@@ -562,8 +566,8 @@ func (s *Session) startFrozen(preferFront, colorPicker bool) {
 	}
 	s.gen++
 	if s.Allowed != nil {
-		if ok, reason := s.Allowed(); !ok {
-			s.fail(reason)
+		if err := s.Allowed(); err != nil {
+			s.fail(err)
 			return
 		}
 	}
@@ -591,7 +595,7 @@ func (s *Session) kickFrozen(gen int) {
 		defer cancel()
 		snap, err := s.Capture(ctx)
 		if errors.Is(err, context.DeadlineExceeded) {
-			err = errors.New("截图超时，请重试")
+			err = uitext.WithText(errors.New("截图超时，请重试"), locales.CaptureTimeout)
 		}
 		s.OnMain(func() { s.Deliver(gen, snap, err) })
 	}()
@@ -621,11 +625,11 @@ func (s *Session) Deliver(gen int, snap Snapshot, err error) {
 		return
 	}
 	if err != nil {
-		s.fail(err.Error())
+		s.fail(err)
 		return
 	}
 	if len(snap.Frames) == 0 {
-		s.fail("没有截到屏幕")
+		s.fail(uitext.WithText(errors.New("没有截到屏幕"), locales.CaptureNoScreens))
 		return
 	}
 	s.live = false
@@ -693,7 +697,7 @@ func (s *Session) enterSelecting(snap Snapshot) {
 	s.drag = dragState{owner: -1}
 	s.hasInit = false
 	s.phase = PhaseSelecting
-	s.status = ""
+	s.status = nil
 	s.UI.SetStatus("")
 
 	front := snap.FrontWindow.Canon()
@@ -1148,7 +1152,7 @@ func (s *Session) Nudge(dx, dy int, resize bool) bool {
 	return true
 }
 
-func (s *Session) fail(msg string) {
+func (s *Session) fail(err error) {
 	s.phase = PhaseIdle
 	s.live = false
 	s.colorPickerMode = false
@@ -1156,8 +1160,8 @@ func (s *Session) fail(msg string) {
 	s.enterMeasureOnDeliver = false
 	s.dropFrames()
 	s.drag = dragState{owner: -1}
-	s.status = msg
-	s.UI.SetStatus(msg)
+	s.status = err
+	s.UI.SetStatus(s.Status())
 	s.UI.HideSelection()
 }
 

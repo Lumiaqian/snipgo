@@ -20,23 +20,22 @@ func TestAllowCaptureDecision(t *testing.T) {
 		name      string
 		has       bool
 		probeErr  error
-		wantOK    bool
-		wantMsg   string
+		wantErr   error
 		wantProbe int
 		wantPromt int
 	}{
-		{"预检通过", true, capture.ErrPermissionDenied, true, "", 0, 0},
-		{"预检失败且探测被拒", false, capture.ErrPermissionDenied, false, capture.ErrPermissionDenied.Error(), 1, 1},
-		{"预检假阴性探测成功", false, nil, true, "", 1, 0},
-		{"预检失败探测其他错误", false, errors.New("选区不在屏幕上"), true, "", 1, 0},
+		{"预检通过", true, capture.ErrPermissionDenied, nil, 0, 0},
+		{"预检失败且探测被拒", false, capture.ErrPermissionDenied, capture.ErrPermissionDenied, 1, 1},
+		{"预检假阴性探测成功", false, nil, nil, 1, 0},
+		{"预检失败探测其他错误", false, errors.New("选区不在屏幕上"), nil, 1, 0},
 	}
 	for _, c := range cases {
 		probes, prompts = 0, 0
 		hasScreenPermission = func() bool { return c.has }
 		probeScreenCapture = func(*app) error { probes++; return c.probeErr }
-		ok, msg := a.allowCapture()
-		if ok != c.wantOK || msg != c.wantMsg || probes != c.wantProbe || prompts != c.wantPromt {
-			t.Fatalf("%s: ok=%v msg=%q probes=%d prompts=%d", c.name, ok, msg, probes, prompts)
+		err := a.allowCapture()
+		if !errors.Is(err, c.wantErr) || probes != c.wantProbe || prompts != c.wantPromt {
+			t.Fatalf("%s: err=%v probes=%d prompts=%d", c.name, err, probes, prompts)
 		}
 	}
 }

@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"fmt"
 	"image"
 	"image/png"
 	"sync"
@@ -14,6 +13,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/scrollcap"
+	"snipgo/locales"
 )
 
 const (
@@ -25,9 +25,6 @@ const (
 	// 预览位图更新的最小间隔，避免每帧都重建位图。
 	scrollPreviewInterval = 250 * time.Millisecond
 )
-
-// scrollCappedText 达到长度上限时在控制面板显示的提示。
-var scrollCappedText = fmt.Sprintf("已达长度上限（%d px）", scrollcap.DefaultMaxHeight)
 
 type scrollCaptureSession struct {
 	sel      image.Rectangle
@@ -267,9 +264,11 @@ func (a *app) finishScrollCapture(mode string) {
 			switch mode {
 			case "copy":
 				err := mygo.Clipboard.WriteImage(pngBytes)
-				msg := copyResultMessage(err, fmt.Sprintf("长截图已复制（%d×%d px）", res.Bounds().Dx(), res.Bounds().Dy()))
-				a.sessionStatus(msg)
-				a.showActionToast(msg)
+				message := func() string {
+					return copyResultMessage(err, locales.ScrollCopied(res.Bounds().Dx(), res.Bounds().Dy()))
+				}
+				a.sessionStatus(message)
+				a.showActionToast(message())
 			case "pin":
 				dipW, dipH, zoom := longPinGeometry(res.Bounds().Dx(), res.Bounds().Dy(), sel.Dx())
 				a.showPinWithState(res, pngBytes, sel.Min, dipW, dipH, zoom, 100, false)
@@ -350,17 +349,17 @@ func (a *app) paintScrollCtrlView(c *ui.Context, sc *scrollCaptureSession) {
 
 		card.Children(func() {
 			// 无框拖拽标题栏 + 右上实时状态胶囊
-			tahoe.PanelHeader(c, iconScrollCap, "滚动长截图", func() {
-				if macTrafficCloseBtn(c, "取消长截图", "取消 (⌘W / Esc)") {
+			tahoe.PanelHeader(c, iconScrollCap, locales.ScrollingCapture(), func() {
+				if macTrafficCloseBtn(c, locales.CancelScrollCapture(), locales.CancelPanelTip()) {
 					go mygo.RunOnMain(a.stopScrollCapture)
 				}
 				badgeBg, badgeBd, badgeFg := p.BadgeSuccessBg, p.BadgeSuccessBd, p.BadgeSuccessFg
 				dotCol := ui.RGB(52, 199, 89)
-				badgeLabel := "拼接中"
+				badgeLabel := locales.Stitching()
 				if paused {
 					badgeBg, badgeBd, badgeFg = p.BadgeInfoBg, p.BadgeInfoBd, p.BadgeInfoFg
 					dotCol = ui.RGB(255, 159, 10)
-					badgeLabel = "已暂停"
+					badgeLabel = locales.Paused()
 				}
 				ui.Row(c).Height(20).Padding(0, 8).Gap(5).AlignItems(ui.Center).Radius(10).
 					Background(badgeBg).Border(1, badgeBd).
@@ -394,26 +393,22 @@ func (a *app) paintScrollCtrlView(c *ui.Context, sc *scrollCaptureSession) {
 							ui.Image(c, bmp).Fill().Fit(ui.Contain)
 						}
 					} else {
-						ui.Text(c, "准备采集中…").FontSize(12).TextColor(p.TextMuted)
+						ui.Text(c, locales.PreparingCapture()).FontSize(12).TextColor(p.TextMuted)
 					}
 				})
 
 				if capped {
-					ui.Text(c, scrollCappedText).FontSize(11).NoWrap().TextColor(p.TextSecondary)
+					ui.Text(c, locales.ScrollLengthLimit(scrollcap.DefaultMaxHeight)).FontSize(11).TextColor(p.TextSecondary)
 				}
 				if frames > 1 {
-					ui.Row(c).AlignItems(ui.Center).Gap(3).Children(func() {
-						ui.Text(c, fmt.Sprintf("%d × %d px · 已拼接", pxW, pxH)).FontSize(11).FontFeatures("tnum").NoWrap().TextColor(p.TextSecondary)
-						ui.Text(c, fmt.Sprintf("%d", frames)).FontSize(11).FontWeight(700).FontFeatures("tnum").NoWrap().TextColor(p.Accent).
-							ContentTransition(ui.ContentTransition{Numeric: true})
-						ui.Text(c, "帧").FontSize(11).NoWrap().TextColor(p.TextSecondary)
-					})
+					ui.Text(c, locales.ScrollStitched(pxW, pxH, frames)).FontSize(11).FontFeatures("tnum").TextColor(p.TextSecondary).
+						ContentTransition(ui.ContentTransition{Numeric: true})
 				} else {
-					statTxt := "请在绿框内缓慢向下滚动鼠标"
+					statTxt := locales.ScrollInsideSelection()
 					if pxH > 0 {
-						statTxt = fmt.Sprintf("%d × %d px · 向下滚轮开始拼接", pxW, pxH)
+						statTxt = locales.ScrollStartHint(pxW, pxH)
 					}
-					ui.Text(c, statTxt).FontSize(11).FontFeatures("tnum").NoWrap().TextColor(p.TextSecondary)
+					ui.Text(c, statTxt).FontSize(11).FontFeatures("tnum").TextColor(p.TextSecondary)
 				}
 			})
 
@@ -425,9 +420,9 @@ func (a *app) paintScrollCtrlView(c *ui.Context, sc *scrollCaptureSession) {
 				AlignItems(ui.Center)
 			footer.Children(func() {
 				tahoe.GlassGroup(c, 13, 6, func(add func(ui.Element) ui.Element) {
-					pauseIc, pauseLabel, pauseTip := iconPause, "暂停拼接", "暂停自动拼接 (Space)"
+					pauseIc, pauseLabel, pauseTip := iconPause, locales.PauseStitching(), locales.PauseStitchingTip()
 					if paused {
-						pauseIc, pauseLabel, pauseTip = iconPlay, "继续拼接", "继续自动拼接 (Space)"
+						pauseIc, pauseLabel, pauseTip = iconPlay, locales.ResumeStitching(), locales.ResumeStitchingTip()
 					}
 					if tahoe.IconToolButton(c, pauseIc, pauseLabel, pauseTip, paused, false) {
 						sc.togglePause()
@@ -435,15 +430,15 @@ func (a *app) paintScrollCtrlView(c *ui.Context, sc *scrollCaptureSession) {
 							sc.ctrlWin.Invalidate()
 						}
 					}
-					if tahoe.IconToolButton(c, iconPin, "长图贴图", "转为桌面贴图 (T)", false, false) {
+					if tahoe.IconToolButton(c, iconPin, locales.PinScrollCapture(), locales.PinScrollCaptureTip(), false, false) {
 						go mygo.RunOnMain(func() { a.finishScrollCapture("pin") })
 					}
-					if tahoe.IconToolButton(c, iconSave, "保存长图", "保存长图 PNG (⌘S / ⇧⌘S)", false, false) {
+					if tahoe.IconToolButton(c, iconSave, locales.SaveScrollCapture(), locales.SaveScrollCaptureTip(), false, false) {
 						go mygo.RunOnMain(func() { a.finishScrollCapture("save") })
 					}
 				})
 				ui.Spacer(c)
-				if actionPillBtn(c, iconCheck, "完成复制", "完成并复制到剪贴板 (Enter)", true, false) {
+				if actionPillBtn(c, iconCheck, locales.FinishCopy(), locales.FinishCopyTip(), true, false) {
 					go mygo.RunOnMain(func() { a.finishScrollCapture("copy") })
 				}
 			})

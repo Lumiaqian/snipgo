@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/Lumiaqian/mygo-ui-sdk/behaviors"
@@ -15,8 +16,9 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/recordsess"
+	"snipgo/internal/uitext"
 	"snipgo/internal/videocap"
-	"strings"
+	"snipgo/locales"
 )
 
 type regionRecording struct {
@@ -53,79 +55,92 @@ func (r *regionRecording) clock() string {
 
 func (r *regionRecording) audioLabel() string {
 	switch {
-	case r.pendingAudio != "":
-		return r.pendingAudio
+	case r.pendingAudio == "mic":
+		return locales.SwitchMic()
+	case r.pendingAudio == "system":
+		return locales.SwitchSystemAudio()
 	case r.micDenied && r.system:
-		return "系统音 · 开麦失败"
+		return locales.SystemAudioMicFailed()
 	case r.micDenied:
-		return "静音 · 开麦失败"
+		return locales.MutedMicFailed()
 	case r.system && r.mic:
-		return "系统音 + 麦克风"
+		return locales.SystemAudioAndMic()
 	case r.system:
-		return "系统音"
+		return locales.SystemAudio()
 	case r.mic:
-		return "麦克风"
+		return locales.Microphone()
 	default:
-		return "静音"
+		return locales.Muted()
 	}
 }
 
 func (r *regionRecording) pauseLabel() string {
 	if !r.pausedAt.IsZero() {
-		return "继续"
+		return locales.Resume()
 	}
-	return "暂停"
+	return locales.Pause()
 }
 
 func (r *regionRecording) discardLabel() string {
 	if time.Now().Before(r.confirmUntil) {
-		return "确认丢弃?"
+		return locales.ConfirmDiscard()
 	}
-	return "取消"
+	return locales.Cancel()
 }
 
 func (r *regionRecording) menu(a *app) []*mygo.MenuItem {
 	if r.agentCancel != nil {
-		return []*mygo.MenuItem{{Label: "停止 Agent 录制", Click: func(*mygo.MenuItem, *mygo.Window) { r.agentCancel() }}}
+		return []*mygo.MenuItem{{Label: locales.StopAgentRecording(), Click: func(*mygo.MenuItem, *mygo.Window) { r.agentCancel() }}}
 	}
 	if cd := r.countdown; cd != nil {
-		return []*mygo.MenuItem{{Label: "立即开始录屏", Click: func(*mygo.MenuItem, *mygo.Window) { cd.resolve(true) }}, {Label: "取消录屏倒计时", Click: func(*mygo.MenuItem, *mygo.Window) { cd.resolve(false) }}}
+		return []*mygo.MenuItem{{Label: locales.StartRecordingNow(), Click: func(*mygo.MenuItem, *mygo.Window) { cd.resolve(true) }}, {Label: locales.CancelRecordingCountdown(), Click: func(*mygo.MenuItem, *mygo.Window) { cd.resolve(false) }}}
 	}
-	return []*mygo.MenuItem{{Label: "停止录制（" + r.clock() + "）", Click: func(*mygo.MenuItem, *mygo.Window) { a.endRecording(false) }}, {Label: r.pauseLabel() + "录制", Click: func(*mygo.MenuItem, *mygo.Window) { a.changeRecording("pause") }}, {Label: r.discardLabel() + "录制", Click: func(*mygo.MenuItem, *mygo.Window) { a.endRecording(true) }}}
+	pause, discard := locales.PauseRecording(), locales.DiscardRecording()
+	if !r.pausedAt.IsZero() {
+		pause = locales.ResumeRecording()
+	}
+	if time.Now().Before(r.confirmUntil) {
+		discard = locales.ConfirmDiscardRecording()
+	}
+	return []*mygo.MenuItem{
+		{Label: locales.StopRecordingClock(r.clock()), Click: func(*mygo.MenuItem, *mygo.Window) { a.endRecording(false) }},
+		{Label: pause, Click: func(*mygo.MenuItem, *mygo.Window) { a.changeRecording("pause") }},
+		{Label: discard, Click: func(*mygo.MenuItem, *mygo.Window) { a.endRecording(true) }},
+	}
 }
 
 func (a *app) startRecording(sel image.Rectangle) {
 	if a.recording != nil {
 		return
 	}
-	if allowed, _ := a.allowCapture(); !allowed {
+	if a.allowCapture() != nil {
 		return
 	}
 	displays, err := a.currentDisplays()
 	if err != nil {
-		a.showActionToast(err.Error())
+		a.showActionToast(locales.RecordStartFailed(uitext.Error(err)))
 		return
 	}
 	region, err := recordsess.Select(sel, displays)
 	if err != nil {
-		a.showActionToast(err.Error())
+		a.showActionToast(locales.RecordStartFailed(uitext.Error(err)))
 		return
 	}
 	stream, err := videocap.NewRecorder()
 	if err != nil {
-		a.showActionToast(err.Error())
+		a.showActionToast(locales.RecordStartFailed(uitext.Error(err)))
 		return
 	}
 	root := filepath.Join(os.TempDir(), "snipgo-recordings")
 	if err = os.MkdirAll(root, 0700); err != nil {
-		a.showActionToast(err.Error())
+		a.showActionToast(locales.RecordStartFailed(uitext.Error(err)))
 		stream.Close()
 		return
 	}
 	dir, err := os.MkdirTemp(root, "clip-")
 	if err != nil {
 		stream.Close()
-		a.showActionToast(err.Error())
+		a.showActionToast(locales.RecordStartFailed(uitext.Error(err)))
 		return
 	}
 	r := &regionRecording{region: region, stream: stream, path: filepath.Join(dir, "SnipGo.mp4"), busy: true}
@@ -150,7 +165,7 @@ func (a *app) startRecording(sel image.Rectangle) {
 	}
 	a.openRecordingControls(r)
 	if region.Global != sel {
-		a.showActionToast("将录制选区覆盖面积最大的显示器")
+		a.showActionToast(locales.RecordingDisplayChoice())
 	}
 	if cd := r.countdown; cd != nil {
 		cd.timer = time.AfterFunc(time.Until(cd.deadline), func() { runOnMain(func() { cd.resolve(true) }) })
@@ -190,7 +205,7 @@ func (a *app) beginRegionStream(r *regionRecording) {
 			if err != nil {
 				a.closeRecording(r)
 				os.RemoveAll(filepath.Dir(r.path))
-				a.showActionToast(err.Error())
+				a.showActionToast(locales.RecordStartFailed(uitext.Error(err)))
 				return
 			}
 			r.started = time.Now()
@@ -248,7 +263,7 @@ func (a *app) openRecordingControls(r *regionRecording) {
 		bounds = boundsFor(width, 42)
 	}
 	r.ctrl = mygo.NewWindow(mygo.WindowOptions{
-		Title:         "SnipGo 录制控制",
+		Title:         locales.RecordControlTitle(),
 		Width:         bounds.Width,
 		Height:        bounds.Height,
 		X:             bounds.X,
@@ -291,15 +306,14 @@ func paintRecordCountdown(c *ui.Context, cd *recordCountdown) {
 		c.After(100 * time.Millisecond)
 		tahoe.FloatingCapsule(c, ui.Row(c).Fill().PaddingX(12).Gap(5).AlignItems(ui.Center), 21, tahoe.CurrentPalette(c).ActiveBorder).Children(func() {
 			ui.Icon(c, iconRecord).FontSize(15).TextColor(ui.RGB(236, 64, 56))
-			ui.Text(c, fmt.Sprint(remaining)).FontWeight(700).FontFeatures("tnum").ContentTransition(ui.ContentTransition{Numeric: true, Down: true})
-			label := "秒后开始录屏"
+			label := locales.RecordCountdown(remaining)
 			if cd.fromFrozen {
-				label += " · 已切回实时"
+				label = locales.RecordCountdownLive(remaining)
 			}
-			ui.Text(c, label).FontSize(12).NoWrap()
+			ui.Text(c, label).Grow(1).FontSize(12).FontFeatures("tnum").ContentTransition(ui.ContentTransition{Numeric: true, Down: true})
 			ui.Spacer(c)
-			start := miniPillBtnLabeled(c.Key("record-now"), nil, "立即开始", "立即开始", true)
-			cancel := miniPillBtnLabeled(c.Key("record-cancel"), iconClose, "", "取消", false)
+			start := miniPillBtnLabeled(c.Key("record-now"), nil, locales.StartNow(), locales.StartNow(), true)
+			cancel := miniPillBtnLabeled(c.Key("record-cancel"), iconClose, "", locales.Cancel(), false)
 			if cancel || c.Shortcut(0, ui.KeyEscape) {
 				cd.resolve(false)
 				return
@@ -316,8 +330,8 @@ func (a *app) paintRecording(c *ui.Context, r *regionRecording) {
 	if r.agentCancel != nil {
 		withAppTheme(c, func() {
 			ui.Row(c).Fill().AlignItems(ui.Center).Gap(12).Children(func() {
-				ui.Text(c, "🔴 Agent 正在录制")
-				if miniPillBtn(c, nil, "停止 Agent 录制", false) {
+				ui.Text(c, locales.AgentRecording())
+				if miniPillBtn(c, nil, locales.StopAgentRecording(), false) {
 					r.agentCancel()
 				}
 			})
@@ -326,7 +340,7 @@ func (a *app) paintRecording(c *ui.Context, r *regionRecording) {
 	}
 	withAppTheme(c, func() {
 		c.After(time.Second)
-		bar := behaviors.Toolbar(c.Key("record-controls"), behaviors.ToolbarOptions{Label: "录制控制"})
+		bar := behaviors.Toolbar(c.Key("record-controls"), behaviors.ToolbarOptions{Label: locales.RecordControls()})
 		tahoe.FloatingCapsule(c, bar.Root.Fill().PaddingX(12).AlignItems(ui.Center).Justify(ui.SpaceBetween), 22, tahoe.CurrentPalette(c).PanelRim).Children(func() {
 			paused := !r.pausedAt.IsZero()
 			red := ui.RGB(207, 50, 44)
@@ -344,24 +358,24 @@ func (a *app) paintRecording(c *ui.Context, r *regionRecording) {
 				ui.Text(c, r.clock()).FontSize(13).FontWeight(600).FontFeatures("tnum").NoWrap()
 			})
 			tahoe.ToolbarDivider(c)
-			pauseIcon := iconPause
+			pauseIcon, pauseTip := iconPause, locales.PauseRecordingTip()
 			if paused {
-				pauseIcon = iconPlay
+				pauseIcon, pauseTip = iconPlay, locales.ResumeRecordingTip()
 			}
-			pause := tahoe.IconToolControl(c, pauseIcon, r.pauseLabel(), r.pauseLabel()+"录制（聚焦时 Space）", paused, r.busy, ui.Transparent)
+			pause := tahoe.IconToolControl(c.Key("record-pause"), pauseIcon, r.pauseLabel(), pauseTip, paused, r.busy, ui.Transparent)
 			if pause.Clicked() || c.Shortcut(0, ui.KeySpace) {
 				a.changeRecording("pause")
 			}
-			if tahoe.IconToolButton(c, iconSystemSound, "系统音", r.audioLabel()+" · 切换系统音（聚焦时 A）", r.system, r.busy) || c.Shortcut(0, ui.KeyA) {
+			if tahoe.IconToolButton(c, iconSystemSound, locales.SystemAudio(), locales.ToggleSystemAudioTip(r.audioLabel()), r.system, r.busy) || c.Shortcut(0, ui.KeyA) {
 				a.changeRecording("system")
 			}
 			ui.Box(c).Size(30, 30).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-				if tahoe.IconToolButton(c, iconMicrophone, "麦克风", r.audioLabel()+" · 切换麦克风（聚焦时 M）", r.mic, r.busy) || c.Shortcut(0, ui.KeyM) {
+				if tahoe.IconToolButton(c, iconMicrophone, locales.Microphone(), locales.ToggleMicrophoneTip(r.audioLabel()), r.mic, r.busy) || c.Shortcut(0, ui.KeyM) {
 					a.changeRecording("mic")
 				}
 				if r.micDenied {
 					ui.Text(c, "!").Absolute().Right(2).Top(2).FontSize(10).FontWeight(700).TextColor(red).IgnoreInput(true)
-				} else if r.pendingAudio == "切换麦克风…" {
+				} else if r.pendingAudio == "mic" {
 					ui.Text(c, "…").Absolute().Right(2).Top(2).FontSize(10).IgnoreInput(true)
 				} else if r.mic && r.level > .01 {
 					ui.Box(c).Absolute().Right(2).Top(2).Size(5, 5).Radius(3).Background(ui.RGB(52, 199, 89)).IgnoreInput(true)
@@ -373,18 +387,18 @@ func (a *app) paintRecording(c *ui.Context, r *regionRecording) {
 			if confirm {
 				tint = red
 			}
-			discard := tahoe.IconToolControl(c, iconClose, r.discardLabel(), "丢弃录制（聚焦时 Esc）", false, r.busy, tint)
+			discard := tahoe.IconToolControl(c, iconClose, r.discardLabel(), locales.DiscardRecordingTip(), false, r.busy, tint)
 			if confirm {
 				discard.Background(red.Alpha(.18)).Border(1, red.Alpha(.55))
 			}
 			if discard.Clicked() || c.Shortcut(0, ui.KeyEscape) {
 				a.endRecording(true)
 			}
-			tip := "停止录制（聚焦时 Enter）"
+			tip := locales.StopRecordingTip()
 			if a.cfg.SnipShortcut != "" && a.shortcutErr == nil {
-				tip = "停止录制（全局 " + strings.Join(formatMacShortcutSymbols(a.cfg.SnipShortcut), "") + " / 聚焦时 Enter）"
+				tip = locales.StopRecordingGlobalTip(strings.Join(formatMacShortcutSymbols(a.cfg.SnipShortcut), ""))
 			}
-			stop := ui.ButtonBase(c).Label("停止").Tooltip(tip).Height(28).PaddingX(12).Gap(5).AlignItems(ui.Center).Radius(14).Background(red).Disabled(r.busy)
+			stop := ui.ButtonBase(c).Label(locales.Stop()).Tooltip(tip).Height(28).PaddingX(12).Gap(5).AlignItems(ui.Center).Radius(14).Background(red).Disabled(r.busy)
 			scale := float32(1)
 			if stop.Pressed() {
 				scale = .96
@@ -393,7 +407,7 @@ func (a *app) paintRecording(c *ui.Context, r *regionRecording) {
 			stop.Scale(scale, scale)
 			stop.Children(func() {
 				ui.Box(c).Size(9, 9).Radius(2).Background(ui.RGB(255, 255, 255))
-				ui.Text(c, "停止").FontSize(12).FontWeight(600).TextColor(ui.RGB(255, 255, 255))
+				ui.Text(c, locales.Stop()).FontSize(12).FontWeight(600).TextColor(ui.RGB(255, 255, 255))
 			})
 			if stop.Clicked() || c.Shortcut(0, ui.KeyEnter) {
 				a.endRecording(false)
@@ -414,9 +428,9 @@ func (a *app) changeRecording(action string) {
 	pause, system, mic := r.pausedAt.IsZero(), !r.system, !r.mic
 	switch action {
 	case "mic":
-		r.pendingAudio = "切换麦克风…"
+		r.pendingAudio = "mic"
 	case "system":
-		r.pendingAudio = "切换系统音…"
+		r.pendingAudio = "system"
 	}
 	r.ctrl.Invalidate()
 	go func() {
@@ -440,7 +454,7 @@ func (a *app) changeRecording(action string) {
 				if action == "mic" && mic {
 					a.showMicrophoneSettingsToast()
 				} else {
-					a.showActionToast(err.Error())
+					a.showActionToast(locales.RecordControlFailed(uitext.Error(err)))
 				}
 			} else {
 				switch action {
@@ -492,7 +506,7 @@ func (a *app) endRecording(discard bool) {
 	}
 	if discard && r.elapsed() >= 3*time.Second && !time.Now().Before(r.confirmUntil) {
 		r.confirmUntil = time.Now().Add(3 * time.Second)
-		a.showActionToast("再点一次丢弃本次录制")
+		a.showActionToast(locales.DiscardAgain())
 		r.ctrl.Invalidate()
 		a.refreshMenu()
 		return
@@ -507,7 +521,7 @@ func (a *app) endRecording(discard bool) {
 				return
 			}
 			if err != nil {
-				a.showActionToast(err.Error())
+				a.showActionToast(locales.RecordFinishFailed(uitext.Error(err)))
 				return
 			}
 			a.openRecordStudio(r)

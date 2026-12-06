@@ -7,6 +7,8 @@ import (
 	"math"
 
 	"snipgo/internal/capture"
+	"snipgo/internal/uitext"
+	"snipgo/locales"
 )
 
 type Region struct {
@@ -26,10 +28,10 @@ func Select(rect image.Rectangle, displays []capture.Display) (Region, error) {
 		}
 	}
 	if area == 0 {
-		return Region{}, errors.New("选区所在显示器已断开")
+		return Region{}, uitext.WithText(errors.New("选区所在显示器已断开"), locales.RecordingDisplayDisconnected)
 	}
 	if best.Local.Dx() < 64 || best.Local.Dy() < 48 {
-		return Region{}, errors.New("选区过小，至少 64×48")
+		return Region{}, uitext.WithText(errors.New("选区过小，至少 64×48"), locales.RecordingSelectionTooSmall)
 	}
 	return best, nil
 }

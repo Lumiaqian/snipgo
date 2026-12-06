@@ -5,14 +5,14 @@ import (
 	"image"
 	"image/png"
 	"math"
-	"snipgo/internal/vision"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
-)
 
-// cutoutEncodeFailedStatus 为抠图结果 PNG 编码失败时的托盘状态文案。
-const cutoutEncodeFailedStatus = "抠图失败: 编码 PNG 出错"
+	"snipgo/internal/uitext"
+	"snipgo/internal/vision"
+	"snipgo/locales"
+)
 
 // cutoutEncode 把抠图结果编码为 PNG；做成变量以便测试注入失败。
 var cutoutEncode = func(cut *image.NRGBA) ([]byte, error) {
@@ -32,15 +32,15 @@ func (a *app) cutoutSelection(img *image.NRGBA, r image.Rectangle) {
 	if r.Dx() > 0 {
 		scale = max(1.0, float64(img.Bounds().Dx())/float64(r.Dx()))
 	}
-	a.sessionStatus("正在离线 AI 抠取主体…")
-	a.showActionToast("正在离线 AI 抠图…")
+	a.sessionStatus(locales.CutoutExtracting)
+	a.showActionToast(locales.CutoutWorking())
 	go func() {
 		cut, err := vision.Cutout(img)
 		if err != nil {
 			mygo.RunOnMain(func() {
-				a.sessionStatus("抠图失败: " + err.Error())
-				a.showActionToast("抠图失败")
-				go a.showErrorAlert("主体抠图未检测到清晰主体", err.Error())
+				a.sessionStatus(func() string { return locales.CutoutFailureDetail(uitext.Error(err)) })
+				a.showActionToast(locales.CutoutFailed())
+				go a.showErrorAlert(locales.CutoutNoClearSubject(), uitext.Error(err))
 			})
 			return
 		}
@@ -54,8 +54,8 @@ func (a *app) finishCutoutSelection(cut *image.NRGBA, r image.Rectangle, scale f
 	data, err := cutoutEncode(cut)
 	if err != nil {
 		runOnMain(func() {
-			a.sessionStatus(cutoutEncodeFailedStatus)
-			a.showActionToast("抠图失败")
+			a.sessionStatus(locales.CutoutPNGFailed)
+			a.showActionToast(locales.CutoutFailed())
 		})
 		return
 	}
@@ -65,8 +65,8 @@ func (a *app) finishCutoutSelection(cut *image.NRGBA, r image.Rectangle, scale f
 	runOnMain(func() {
 		_ = mygo.Clipboard.WriteImage(data)
 		a.recordHistory(data, cut.Bounds().Dx(), cut.Bounds().Dy(), scale)
-		a.sessionStatus("主体抠图已复制并贴为透明贴纸")
-		a.showActionToast("已抠出透明主体并复制")
+		a.sessionStatus(locales.CutoutPinned)
+		a.showActionToast(locales.CutoutCopied())
 		a.showPinWithState(cut, data, at, dipW, dipH, 1.0, 100, true)
 	})
 }
@@ -79,16 +79,16 @@ func (a *app) cutoutPinInPlace(p *pinWin) {
 	p.cutting = true
 	src := p.img
 	scale := max(1.0, float64(src.Bounds().Dx())/float64(max(1, p.origW)))
-	a.sessionStatus("正在抠取贴图主体…")
-	p.setPinNotice("正在抠图…")
+	a.sessionStatus(locales.PinCutoutExtracting)
+	p.setPinNotice(locales.PinCutoutWorking())
 	go func() {
 		cut, err := vision.Cutout(src)
 		if err != nil {
 			mygo.RunOnMain(func() {
 				p.cutting = false
-				a.sessionStatus("抠图失败: " + err.Error())
-				p.setPinNotice("抠图失败")
-				go a.showErrorAlert("主体抠图失败", err.Error())
+				a.sessionStatus(func() string { return locales.CutoutFailureDetail(uitext.Error(err)) })
+				p.setPinNotice(locales.CutoutFailed())
+				go a.showErrorAlert(locales.SubjectCutoutFailed(), uitext.Error(err))
 			})
 			return
 		}
@@ -96,8 +96,8 @@ func (a *app) cutoutPinInPlace(p *pinWin) {
 		if err != nil {
 			runOnMain(func() {
 				p.cutting = false
-				a.sessionStatus(cutoutEncodeFailedStatus)
-				p.setPinNotice("抠图失败")
+				a.sessionStatus(locales.CutoutPNGFailed)
+				p.setPinNotice(locales.CutoutFailed())
 			})
 			return
 		}
@@ -130,8 +130,8 @@ func (a *app) cutoutPinInPlace(p *pinWin) {
 			p.refreshShadowSoon()
 			_ = mygo.Clipboard.WriteImage(data)
 			a.recordHistory(data, cut.Bounds().Dx(), cut.Bounds().Dy(), scale)
-			a.sessionStatus("贴图已抠出透明主体并复制")
-			p.setPinNotice("已抠出并复制")
+			a.sessionStatus(locales.PinCutoutCopied)
+			p.setPinNotice(locales.CutoutExtractedAndCopied())
 		})
 	}()
 }

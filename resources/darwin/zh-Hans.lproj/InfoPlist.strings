@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "仅当你开启麦克风时，SnipGo 才会将麦克风声音录入当前选区视频。";
+"NSAudioCaptureUsageDescription" = "仅当你开启系统声音时，SnipGo 才会将系统声音录入当前选区视频。";

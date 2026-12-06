@@ -222,7 +222,7 @@ func (s *Session) CopyColor(rawFormat bool) bool {
 		}
 		txt := formatPx(loupe.Center)
 		s.Clip.WriteText(txt)
-		s.status = ""
+		s.status = nil
 		s.UI.SetStatus("")
 		s.clearSelection()
 		if s.OnColorCopied != nil {
@@ -255,7 +255,7 @@ func (s *Session) CopyColor(rawFormat bool) bool {
 			}
 			s.phase = PhaseIdle
 			if err != nil {
-				s.fail(err.Error())
+				s.fail(err)
 				return
 			}
 			if img == nil || img.Bounds().Empty() {
@@ -265,7 +265,7 @@ func (s *Session) CopyColor(rawFormat bool) bool {
 			px := img.NRGBAAt(b.Min.X+b.Dx()/2, b.Min.Y+b.Dy()/2)
 			txt := formatPx(px)
 			s.Clip.WriteText(txt)
-			s.status = ""
+			s.status = nil
 			s.UI.SetStatus("")
 			if s.OnColorCopied != nil {
 				s.OnColorCopied(txt, px)

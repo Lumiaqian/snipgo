@@ -73,7 +73,7 @@ func TestHotkeyDeniedDoesNotCapture(t *testing.T) {
 	clip := &fakeClip{}
 	launches := 0
 	s := &Session{
-		Allowed: func() (bool, string) { return false, "需要屏幕录制权限" },
+		Allowed: func() error { return errors.New("需要屏幕录制权限") },
 		Clip:    clip,
 		UI:      ui,
 		Launch:  func(int) { launches++ },
@@ -93,7 +93,7 @@ func TestHotkeyCapturesAndSelects(t *testing.T) {
 	calls := 0
 	done := make(chan struct{})
 	s := &Session{
-		Allowed: func() (bool, string) { return true, "" },
+		Allowed: func() error { return nil },
 		Capture: func(context.Context) (Snapshot, error) {
 			calls++
 			return snap, nil
@@ -120,7 +120,7 @@ func TestStaleCaptureIsDropped(t *testing.T) {
 	ui := &fakeUI{}
 	var gens []int
 	s := &Session{
-		Allowed: func() (bool, string) { return true, "" },
+		Allowed: func() error { return nil },
 		UI:      ui,
 		Clip:    &fakeClip{},
 		Launch:  func(gen int) { gens = append(gens, gen) },
@@ -453,7 +453,7 @@ func TestCopyColorAndSave(t *testing.T) {
 func TestHotkeyIgnoredWhileCapturing(t *testing.T) {
 	launches := 0
 	s := &Session{
-		Allowed: func() (bool, string) { return true, "" },
+		Allowed: func() error { return nil },
 		UI:      &fakeUI{},
 		Clip:    &fakeClip{},
 		Launch:  func(int) { launches++ },
@@ -629,7 +629,7 @@ func TestAnnotationsWindowOnlyBeautifyOCRAndRuler(t *testing.T) {
 
 func ready(ui *fakeUI, clip *fakeClip, wins []image.Rectangle) *Session {
 	s := &Session{
-		Allowed: func() (bool, string) { return true, "" },
+		Allowed: func() error { return nil },
 		UI:      ui,
 		Clip:    clip,
 		Launch:  func(int) {},
@@ -869,7 +869,7 @@ func encodeOffMainSession(ui *fakeUI, clip *fakeClip, live bool) (s *Session, en
 	done = make(chan struct{}, 4)
 	var inMain atomic.Bool
 	s = &Session{
-		Allowed: func() (bool, string) { return true, "" },
+		Allowed: func() error { return nil },
 		Clip:    clip,
 		UI:      ui,
 		OnMain: func(fn func()) {

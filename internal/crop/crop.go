@@ -8,6 +8,9 @@ import (
 	"fmt"
 	"image"
 	"math"
+
+	"snipgo/internal/uitext"
+	"snipgo/locales"
 )
 
 // Screen 是一块已经冻结的显示器。
@@ -19,9 +22,9 @@ type Screen struct {
 }
 
 var (
-	errNoOverlap = errors.New("选区不在屏幕上")
-	errBadScale  = errors.New("显示器缩放无效")
-	errNoPixels  = errors.New("没有可裁剪的画面")
+	errNoOverlap = uitext.WithText(errors.New("选区不在屏幕上"), locales.CaptureOutsideScreens)
+	errBadScale  = uitext.WithText(errors.New("显示器缩放无效"), locales.CropBadScale)
+	errNoPixels  = uitext.WithText(errors.New("没有可裁剪的画面"), locales.CropNoFrame)
 )
 
 // DIPToPixel 把一条 DIP 边换到像素。origin 是该屏 Bounds.Min 的对应分量。
@@ -167,8 +170,10 @@ func check(s Screen) error {
 	b := s.Bounds.Canon()
 	wantW := DIPToPixel(b.Max.X, b.Min.X, s.Scale)
 	wantH := DIPToPixel(b.Max.Y, b.Min.Y, s.Scale)
-	if s.Pixels.Bounds().Dx() != wantW || s.Pixels.Bounds().Dy() != wantH {
-		return fmt.Errorf("画面是 %dx%d 像素，按缩放应为 %dx%d", s.Pixels.Bounds().Dx(), s.Pixels.Bounds().Dy(), wantW, wantH)
+	if width, height := s.Pixels.Bounds().Dx(), s.Pixels.Bounds().Dy(); width != wantW || height != wantH {
+		return uitext.WithText(fmt.Errorf("画面是 %dx%d 像素，按缩放应为 %dx%d", width, height, wantW, wantH), func() string {
+			return locales.CropFrameSize(width, height, wantW, wantH)
+		})
 	}
 	return nil
 }

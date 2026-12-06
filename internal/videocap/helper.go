@@ -12,6 +12,9 @@ import (
 	"path/filepath"
 	"runtime"
 	"sync"
+
+	"snipgo/internal/uitext"
+	"snipgo/locales"
 )
 
 // The signed app executes its bundled Swift helper. No third-party library is
@@ -53,7 +56,7 @@ type response struct {
 
 func helperPath() (string, error) {
 	if runtime.GOOS != "darwin" {
-		return "", errors.New("recording requires macOS")
+		return "", uitext.WithText(errors.New("recording requires macOS"), locales.RecordingRequiresMacOS)
 	}
 	exe, err := os.Executable()
 	if err != nil {
@@ -66,7 +69,7 @@ func helperPath() (string, error) {
 	// go run and package tests run outside the app bundle.
 	_, file, _, ok := runtime.Caller(0)
 	if !ok || !filepath.IsAbs(file) {
-		return "", errors.New("cannot locate SnipGoVideo outside app bundle")
+		return "", uitext.WithText(errors.New("cannot locate SnipGoVideo outside app bundle"), locales.RecordingHelperMissing)
 	}
 	return filepath.Join(filepath.Dir(file), "..", "..", "resources", "darwin-"+runtime.GOARCH, "bin", "SnipGoVideo"), nil
 }

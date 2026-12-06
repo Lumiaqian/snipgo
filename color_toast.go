@@ -1,16 +1,16 @@
 package main
 
 import (
-	"fmt"
 	"image"
 	"image/color"
 	"time"
 
-	"snipgo/internal/beautify"
-
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+
+	"snipgo/internal/beautify"
+	"snipgo/locales"
 )
 
 type colorToastWin struct {
@@ -59,7 +59,7 @@ func paintColorToast(c *ui.Context, text string, col color.NRGBA) {
 			Shrink(0).
 			Background(ui.RGB(col.R, col.G, col.B)).
 			Border(1, swatchAdaptiveBorder(col))
-		ui.Text(c, fmt.Sprintf("已复制 %s", text)).
+		ui.Text(c, locales.CopiedValue(text)).
 			FontSize(12).
 			FontWeight(600).
 			FontFeatures("tnum").
@@ -125,7 +125,7 @@ func (a *app) showActionToast(text string) {
 }
 
 func (a *app) showMicrophoneSettingsToast() {
-	a.showToastWindow("麦克风未开启", false, color.NRGBA{}, func() {
+	a.showToastWindow(locales.MicUnavailable(), false, color.NRGBA{}, func() {
 		go mygo.Shell.OpenExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
 	})
 }
@@ -142,7 +142,7 @@ func (a *app) showToastWindow(text string, hasColor bool, col color.NRGBA, setti
 
 	displayText := text
 	if hasColor {
-		displayText = "已复制 " + text
+		displayText = locales.CopiedValue(text)
 	}
 	w := toastWidthForText(displayText)
 	lifetime := 1400 * time.Millisecond
@@ -171,7 +171,7 @@ func (a *app) showToastWindow(text string, hasColor bool, col color.NRGBA, setti
 	col.A = 255
 	toast := &colorToastWin{gen: gen, text: text, hasColor: hasColor, col: col}
 	win := mygo.NewWindow(mygo.WindowOptions{
-		Title:           "操作提示",
+		Title:           locales.ActionToastTitle(),
 		Width:           w,
 		Height:          h,
 		X:               x,
@@ -189,7 +189,7 @@ func (a *app) showToastWindow(text string, hasColor bool, col color.NRGBA, setti
 				liquidGlassCapsule(c, ui.Row(c).Fill().PaddingX(10).AlignItems(ui.Center).Gap(8), 18, false).Children(func() {
 					ui.Text(c, toast.text).FontSize(12)
 					ui.Spacer(c)
-					if miniPillBtn(c, nil, "打开设置", false) {
+					if miniPillBtn(c, nil, locales.OpenSettings(), false) {
 						settings()
 					}
 				})

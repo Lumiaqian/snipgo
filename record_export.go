@@ -2,13 +2,15 @@ package main
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"image"
 	"os"
 	"path/filepath"
 
 	"snipgo/internal/gifenc"
+	"snipgo/internal/uitext"
 	"snipgo/internal/videocap"
+	"snipgo/locales"
 )
 
 type exportOptions struct {
@@ -56,7 +58,7 @@ func writeGIF(ctx context.Context, path string, o exportOptions, progress func(i
 			return e
 		}
 		if len(dims) != 3 || dims[0] < 1 || dims[1] < 1 || dims[2] < 1 {
-			return fmt.Errorf("无可导出的画面")
+			return uitext.WithText(errors.New("无可导出的画面"), locales.RecordNoFrames)
 		}
 		w, h, count := int(dims[0]), int(dims[1]), int(dims[2])
 		last := -1
@@ -69,7 +71,7 @@ func writeGIF(ctx context.Context, path string, o exportOptions, progress func(i
 				return e
 			}
 			if len(pixels) != w*h*4 {
-				return fmt.Errorf("视频帧尺寸不一致")
+				return uitext.WithText(errors.New("视频帧尺寸不一致"), locales.RecordFrameSizeMismatch)
 			}
 			if e = yield(&image.RGBA{Pix: pixels, Stride: w * 4, Rect: image.Rect(0, 0, w, h)}); e != nil {
 				return e

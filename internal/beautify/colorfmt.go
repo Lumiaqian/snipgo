@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"snipgo/internal/textrender"
+	"snipgo/locales"
 )
 
 // ColorFormat 表示取色器输出的开发者色值格式。
@@ -518,7 +519,7 @@ func RenderPaletteCard(colors []color.NRGBA, scale float64) *image.NRGBA {
 			gradeCol = color.NRGBA{R: 251, G: 191, B: 36, A: 255}
 		}
 		labelY := divY + int(math.Round(9*scale))
-		lblImg := textrender.Render(fmt.Sprintf("WCAG 对比度  %.2f:1", ratio), textrender.Options{
+		lblImg := textrender.Render(locales.WcagContrast(ratio), textrender.Options{
 			FontSize:  10.5 * scale,
 			Weight:    0.3,
 			Monospace: true,

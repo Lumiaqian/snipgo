@@ -15,6 +15,8 @@ import (
 
 	"snipgo/internal/config"
 	"snipgo/internal/session"
+	"snipgo/internal/uitext"
+	"snipgo/locales"
 )
 
 //go:embed resources/icon.png
@@ -99,7 +101,7 @@ func (mygoUpdateBackend) Check(ctx context.Context) (*updateCandidate, error) {
 
 func (mygoUpdateBackend) Install(ctx context.Context, cand *updateCandidate, progress func(downloaded, total int64)) error {
 	if cand == nil || cand.raw == nil {
-		return errors.New("缺少签名更新元数据")
+		return errors.New(locales.MissingSignedUpdateMetadata())
 	}
 	return cand.raw.Install(ctx, progress)
 }
@@ -118,7 +120,7 @@ type updateManager struct {
 
 	downloaded  int64
 	total       int64
-	errMsg      string
+	err         error
 	lastChecked time.Time
 	notifiedVer string
 
@@ -275,7 +277,7 @@ func (a *app) checkForUpdates(manual bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	u.opCancel = cancel
 	u.state = updChecking
-	u.errMsg = ""
+	u.err = nil
 	if manual {
 		a.openUpdateWindow()
 	} else {
@@ -297,7 +299,7 @@ func (a *app) checkForUpdates(manual bool) {
 					u.state = updIdle
 					return
 				}
-				u.errMsg = friendlyUpdateError(err)
+				u.err = err
 				u.state = updError
 				u.invalidateUI()
 				a.refreshMenu()
@@ -315,7 +317,7 @@ func (a *app) checkForUpdates(manual bool) {
 
 			u.release = cand
 			u.state = updAvailable
-			u.errMsg = ""
+			u.err = nil
 			a.refreshMenu()
 			a.invalidateSettingsWin()
 
@@ -375,7 +377,7 @@ func (a *app) startUpdateDownload() {
 	u.state = updDownloading
 	u.downloaded = 0
 	u.total = u.release.Size
-	u.errMsg = ""
+	u.err = nil
 	u.invalidateUI()
 
 	candCopy := *u.release
@@ -404,11 +406,11 @@ func (a *app) startUpdateDownload() {
 			if err != nil {
 				if errors.Is(err, context.Canceled) {
 					u.state = updAvailable
-					u.errMsg = ""
+					u.err = nil
 				} else {
 					log.Printf("updater download/install failed: %v", err)
 					u.state = updError
-					u.errMsg = friendlyUpdateError(err)
+					u.err = err
 				}
 				u.invalidateUI()
 				a.refreshMenu()
@@ -418,7 +420,7 @@ func (a *app) startUpdateDownload() {
 
 			u.stagedVersion = candCopy.Version
 			u.state = updReady
-			u.errMsg = ""
+			u.err = nil
 			u.invalidateUI()
 			a.refreshMenu()
 			a.invalidateSettingsWin()
@@ -482,7 +484,7 @@ func (a *app) openUpdateWindow() {
 	u.enter = &tahoe.PanelEnterState{}
 	pos := a.placeCenteredPanel(updateWinW, updateWinH)
 	u.win = mygo.NewWindow(mygo.WindowOptions{
-		Title:                "SnipGo 软件更新",
+		Title:                locales.UpdateWindowTitle(),
 		Width:                updateWinW,
 		Height:               updateWinH,
 		X:                    pos.X,
@@ -532,18 +534,18 @@ func (a *app) paintUpdateView(c *ui.Context, u *updateManager) {
 
 		card.Children(func() {
 			// 1. 顶部无框拖拽标题栏（状态徽标右对齐）
-			tahoe.PanelHeader(c, iconUpdate, "SnipGo 软件更新", func() {
+			tahoe.PanelHeader(c, iconUpdate, locales.UpdateWindowTitle(), func() {
 				switch u.state {
 				case updReady:
-					tahoe.StatusBadge(c, "✓ 更新就绪", true)
+					tahoe.StatusBadge(c, locales.UpdateReady(), true)
 				case updAvailable:
 					if u.release != nil && u.release.Prerelease {
-						tahoe.StatusBadge(c, "Beta 预览版", false)
+						tahoe.StatusBadge(c, locales.BetaRelease(), false)
 					} else {
-						tahoe.StatusBadge(c, "发现新版本", false)
+						tahoe.StatusBadge(c, locales.NewVersionFound(), false)
 					}
 				case updUpToDate:
-					tahoe.StatusBadge(c, "已是最新", true)
+					tahoe.StatusBadge(c, locales.UpToDate(), true)
 				}
 			})
 
@@ -600,34 +602,33 @@ func (a *app) updateHeroText(u *updateManager) (string, string) {
 
 	switch u.state {
 	case updChecking:
-		return "正在检查 SnipGo 更新…", fmt.Sprintf("当前运行版本：%s", cur)
+		return locales.UpdateChecking(), locales.CurrentVersion(cur)
 	case updAvailable:
-		sizeStr := ""
 		if u.release != nil && u.release.Size > 0 {
-			sizeStr = " · 约 " + formatBytes(u.release.Size)
+			return locales.UpdateAvailableHeadline(target), locales.UpdateVersionDiffWithSize(cur, target, formatBytes(u.release.Size))
 		}
-		return fmt.Sprintf("SnipGo %s 现已可用", target), fmt.Sprintf("当前 %s → 最新 %s%s", cur, target, sizeStr)
+		return locales.UpdateAvailableHeadline(target), locales.UpdateVersionDiff(cur, target)
 	case updDownloading:
-		return fmt.Sprintf("正在下载 SnipGo %s…", target), fmt.Sprintf("当前 %s → %s · Ed25519 签名与增量更新校验", cur, target)
+		return locales.UpdateDownloading(target), locales.UpdateDownloadingDetail(cur, target)
 	case updVerifying:
-		return "正在校验签名并应用更新…", "核对 Ed25519 数字签名与安装包完整性"
+		return locales.VerifyUpdate(), locales.VerifyUpdateDetail()
 	case updExtracting:
-		return "正在解包并准备原子替换…", "准备就绪后可一键平滑重启"
+		return locales.StageUpdate(), locales.StageUpdateDetail()
 	case updReady:
-		return fmt.Sprintf("SnipGo %s 已下载并验签", target), "重启后立即切换新版，保留全部快捷键与截图历史"
+		return locales.UpdateStagedHeadline(target), locales.UpdateRestartDetail()
 	case updUpToDate:
-		return "SnipGo 已是最新版本", fmt.Sprintf("当前版本 %s（macOS 原生纯 Go 构建）", cur)
+		return locales.SnipGoUpToDate(), locales.UpdateNativeVersion(cur)
 	case updError:
-		return "更新过程中遇到问题", fmt.Sprintf("当前版本 %s · 可重试或直接打开 GitHub 发布页下载", cur)
+		return locales.UpdateFailedTitle(), locales.UpdateFailureVersion(cur)
 	default:
-		return "SnipGo 软件更新", fmt.Sprintf("当前版本 %s", cur)
+		return locales.UpdateWindowTitle(), locales.CurrentVersion(cur)
 	}
 }
 
 func (a *app) paintUpdateBody(c *ui.Context, p tahoe.Palette, u *updateManager) {
 	switch u.state {
 	case updAvailable:
-		notesText := "本次更新包含稳定性改进与性能优化。"
+		notesText := locales.UpdateDefaultNotes()
 		if u.release != nil && strings.TrimSpace(u.release.Notes) != "" {
 			notesText = u.release.Notes
 		}
@@ -636,7 +637,7 @@ func (a *app) paintUpdateBody(c *ui.Context, p tahoe.Palette, u *updateManager) 
 			sc := ui.Scroll(c).Fill().Padding(12, 14).ScrollbarInsets(8, 0, 8)
 			sc.Children(func() {
 				ui.Column(c).Gap(6).Children(func() {
-					ui.Text(c, "更新日志").FontSize(tahoe.TextSize(c, 11)).FontWeight(600).TextColor(p.TextMuted)
+					ui.Text(c, locales.ReleaseNotes()).FontSize(tahoe.TextSize(c, 11)).FontWeight(600).TextColor(p.TextMuted)
 					for i, ln := range parseReleaseNoteLines(notesText) {
 						cKey := c.Key(9000 + i)
 						switch ln.kind {
@@ -659,7 +660,7 @@ func (a *app) paintUpdateBody(c *ui.Context, p tahoe.Palette, u *updateManager) 
 			ui.Row(c).Padding(7, 11).Gap(6).AlignItems(ui.Center).Radius(10).
 				Background(p.BadgeInfoBg).Border(1, p.BadgeInfoBd).
 				Children(func() {
-					ui.Text(c, "当前安装位置不可直接原地替换（或未签名启用自动更新），点击右侧按钮可在浏览器下载安装").
+					ui.Text(c, locales.UpdateManualInstallHint()).
 						FontSize(11).TextColor(p.BadgeInfoFg)
 				})
 		}
@@ -668,26 +669,26 @@ func (a *app) paintUpdateBody(c *ui.Context, p tahoe.Palette, u *updateManager) 
 		progCard := tahoe.Card(c, ui.Column(c).Grow(1).Padding(18, 18).Gap(12).Justify(ui.Center))
 		progCard.Children(func() {
 			var frac float32
-			stageLabel := "正在连接更新下载通道…"
+			stageLabel := locales.UpdateConnecting()
 			rightLabel := ""
 			switch u.state {
 			case updDownloading:
 				if u.total > 0 {
 					frac = max(0.03, min(1.0, float32(u.downloaded)/float32(u.total)))
 					pct := int(frac * 100)
-					stageLabel = fmt.Sprintf("已下载 %s / %s", formatBytes(u.downloaded), formatBytes(u.total))
+					stageLabel = locales.UpdateDownloadedOfTotal(formatBytes(u.downloaded), formatBytes(u.total))
 					rightLabel = fmt.Sprintf("%d%%", pct)
 				} else {
 					frac = 0.35
-					stageLabel = fmt.Sprintf("已下载 %s…", formatBytes(u.downloaded))
+					stageLabel = locales.UpdateDownloaded(formatBytes(u.downloaded))
 				}
 			case updVerifying:
 				frac = 0.92
-				stageLabel = "正在验证 Ed25519 签名并准备替换 .app…"
+				stageLabel = locales.UpdateVerifyingPackage()
 				rightLabel = "92%"
 			case updExtracting:
 				frac = 0.97
-				stageLabel = "正在解包并完成替换准备…"
+				stageLabel = locales.UpdateUnpacking()
 				rightLabel = "97%"
 			}
 
@@ -718,7 +719,7 @@ func (a *app) paintUpdateBody(c *ui.Context, p tahoe.Palette, u *updateManager) 
 				)
 			})
 
-			ui.Text(c, "更新包通过 Ed25519 签名校验后才会在退出时原子替换 .app，不会中断当前贴图或录屏工作。").
+			ui.Text(c, locales.UpdateVerifyAndReplaceHint()).
 				FontSize(11.5).TextColor(p.TextMuted)
 		})
 
@@ -729,11 +730,11 @@ func (a *app) paintUpdateBody(c *ui.Context, p tahoe.Palette, u *updateManager) 
 				Background(p.BadgeSuccessBg).Border(1, p.BadgeSuccessBd).
 				Children(func() {
 					ui.Icon(c, iconCheck).FontSize(13.5).TextColor(p.BadgeSuccessFg)
-					ui.Text(c, "Ed25519 签名与安装包校验已通过").FontSize(tahoe.TextSize(c, 12)).FontWeight(600).TextColor(p.BadgeSuccessFg)
+					ui.Text(c, locales.UpdateVerified()).FontSize(tahoe.TextSize(c, 12)).FontWeight(600).TextColor(p.BadgeSuccessFg)
 				})
-			ui.Text(c, "新版 SnipGo 已准备就绪，点击下方「立即重启应用」即可完成替换并重新打开。").
+			ui.Text(c, locales.UpdateReadyHint()).
 				FontSize(12.5).LineHeight(1.5).TextColor(p.Text)
-			ui.Text(c, "若选择「下次启动生效」，新版本会在你下一次退出 SnipGo 后自动无感完成替换。").
+			ui.Text(c, locales.UpdateOnNextLaunchHint()).
 				FontSize(11.5).TextColor(p.TextMuted)
 		})
 
@@ -746,18 +747,18 @@ func (a *app) paintUpdateBody(c *ui.Context, p tahoe.Palette, u *updateManager) 
 			switch u.state {
 			case updChecking:
 				ic, col = iconUpdate, p.Accent
-				headline = "正在拉取签名更新清单…"
-				sub = "读取 GitHub Releases 静态签名索引"
+				headline = locales.UpdateFetchingManifest()
+				sub = locales.UpdateFetchingManifestDetail()
 			case updUpToDate:
 				ic, col = iconCheck, p.BadgeSuccessFg
-				headline = "当前安装的 SnipGo 已是最新正式版"
-				sub = "无需更新，所有功能均处于最新状态"
+				headline = locales.UpdateLatestStable()
+				sub = locales.UpdateNoActionNeeded()
 			case updError:
 				ic, col = iconClose, ui.RGB(235, 68, 60)
-				headline = "检查或下载更新失败"
-				sub = u.errMsg
+				headline = locales.UpdateCheckOrDownloadFailed()
+				sub = friendlyUpdateError(u.err)
 				if sub == "" {
-					sub = "网络请求失败，请检查网络连接或系统代理设置"
+					sub = locales.UpdateNetworkFailed()
 				}
 			}
 			if ic != nil {
@@ -776,7 +777,7 @@ func (a *app) paintUpdateBody(c *ui.Context, p tahoe.Palette, u *updateManager) 
 				ui.Text(c, sub).FontSize(tahoe.TextSize(c, 11.5)).LineHeight(1.45).TextColor(subCol)
 			}
 			if !u.lastChecked.IsZero() {
-				ui.Text(c, "上次检查时间："+u.lastChecked.Format("15:04:05")).
+				ui.Text(c, locales.UpdateLastChecked(u.lastChecked)).
 					FontSize(11).FontFeatures("tnum").TextColor(p.TextMuted)
 			}
 		})
@@ -789,7 +790,7 @@ func (a *app) paintUpdateFooter(c *ui.Context, p tahoe.Palette, u *updateManager
 		switch u.state {
 		case updAvailable:
 			tahoe.GlassGroup(c, 13, 6, func(add func(ui.Element) ui.Element) {
-				if glassGroupBtn(c, add, nil, "跳过", "跳过此版本，以后不再自动弹窗提示") {
+				if glassGroupBtn(c, add, nil, locales.Skip(), locales.SkipVersionTip()) {
 					if u.release != nil {
 						a.cfg.SkippedVersion = u.release.Version
 						if a.userDataDir != "" {
@@ -804,64 +805,64 @@ func (a *app) paintUpdateFooter(c *ui.Context, p tahoe.Palette, u *updateManager
 					}
 					go mygo.RunOnMain(func() { a.closeUpdateWindow() })
 				}
-				if glassGroupBtn(c, add, nil, "稍后", "暂时关闭更新窗口") {
+				if glassGroupBtn(c, add, nil, locales.Later(), locales.DismissUpdateTip()) {
 					go mygo.RunOnMain(func() { a.closeUpdateWindow() })
 				}
 			})
 			ui.Spacer(c)
-			if actionPillBtn(c, iconExternal, "发布页", "在浏览器中查看发布详情", false, true) {
+			if actionPillBtn(c, iconExternal, locales.ReleasePage(), locales.ReleasePageTip(), false, true) {
 				a.openReleasePage(u.release)
 			}
 			if u.canSelfUpdate && u.release != nil {
-				if actionPillBtn(c, iconUpdate, "立即更新", "下载、验签并准备重启升级", true, false) {
+				if actionPillBtn(c, iconUpdate, locales.UpdateNow(), locales.UpdateNowTip(), true, false) {
 					a.startUpdateDownload()
 				}
 			} else {
-				if actionPillBtn(c, iconExternal, "前往下载", "在浏览器打开 GitHub 发布页", true, false) {
+				if actionPillBtn(c, iconExternal, locales.OpenDownload(), locales.OpenReleasePageTip(), true, false) {
 					a.openReleasePage(u.release)
 				}
 			}
 
 		case updDownloading, updVerifying, updExtracting:
-			ui.Text(c, "更新包通过 Ed25519 验签完成后才会生效").FontSize(tahoe.TextSize(c, 11)).TextColor(p.TextMuted)
+			ui.Text(c, locales.UpdateSignatureRequired()).FontSize(tahoe.TextSize(c, 11)).TextColor(p.TextMuted)
 			ui.Spacer(c)
 			if u.state == updDownloading {
-				if actionPillBtn(c, iconClose, "取消下载", "中止本次下载", false, true) {
+				if actionPillBtn(c, iconClose, locales.CancelDownload(), locales.CancelDownloadTip(), false, true) {
 					a.cancelUpdateOp()
 				}
 			}
 
 		case updReady:
-			if miniPillBtn(c, nil, "下次启动生效", false) {
+			if miniPillBtn(c, nil, locales.UpdateOnExit(), false) {
 				go mygo.RunOnMain(func() { a.closeUpdateWindow() })
 			}
 			ui.Spacer(c)
-			if actionPillBtn(c, iconCheck, "立即重启应用", "退出并原子替换到新版本后自动重开", true, false) {
+			if actionPillBtn(c, iconCheck, locales.RestartNow(), locales.RestartNowTip(), true, false) {
 				a.relaunchWithUpdate()
 			}
 
 		case updUpToDate:
-			if miniPillBtn(c, iconExternal, "GitHub 发布页", false) {
+			if miniPillBtn(c, iconExternal, locales.GitHubReleases(), false) {
 				a.openReleasePage(nil)
 			}
 			ui.Spacer(c)
-			if actionPillBtn(c, iconCheck, "好", "关闭窗口", true, false) {
+			if actionPillBtn(c, iconCheck, locales.Ok(), locales.CloseWindow(), true, false) {
 				go mygo.RunOnMain(func() { a.closeUpdateWindow() })
 			}
 
 		case updError:
-			if miniPillBtn(c, iconExternal, "手动下载", false) {
+			if miniPillBtn(c, iconExternal, locales.ManualDownload(), false) {
 				a.openReleasePage(u.release)
 			}
 			ui.Spacer(c)
-			if actionPillBtn(c, iconUpdate, "重新检查", "重试检查更新", true, false) {
+			if actionPillBtn(c, iconUpdate, locales.CheckAgain(), locales.CheckAgainTip(), true, false) {
 				a.checkForUpdates(true)
 			}
 
 		default: // updChecking / updIdle
-			ui.Text(c, "正在连接 GitHub Releases…").FontSize(tahoe.TextSize(c, 11)).TextColor(p.TextMuted)
+			ui.Text(c, locales.ConnectingGitHub()).FontSize(tahoe.TextSize(c, 11)).TextColor(p.TextMuted)
 			ui.Spacer(c)
-			if miniPillBtn(c, nil, "取消", false) {
+			if miniPillBtn(c, nil, locales.Cancel(), false) {
 				a.cancelUpdateOp()
 			}
 		}
@@ -902,24 +903,24 @@ func friendlyUpdateError(err error) string {
 		return ""
 	}
 	if errors.Is(err, mygo.ErrUpdatesDisabled) {
-		return "当前构建未启用应用内签名更新（如开发模式或无写入权限目录），请前往 GitHub Releases 手动下载安装。"
+		return locales.UpdateUnsupported()
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
-		return "检查或下载更新超时，请检查网络连接或系统代理设置后重试。"
+		return locales.UpdateTimeout()
 	}
 	msg := err.Error()
 	low := strings.ToLower(msg)
 	switch {
 	case strings.Contains(low, "404") || strings.Contains(low, "not found"):
-		return "最新 Release 尚未附带签名更新清单（update-*.json），可点击「手动下载」前往发布页安装。"
+		return locales.UpdateNoManifest()
 	case strings.Contains(low, "403"):
-		return "预览版检索请求受限（HTTP 403）；关闭「接收测试预览版」可直接走稳定版静态通道，或稍后重试。"
+		return locales.UpdatePrereleaseLimited()
 	case strings.Contains(low, "not signed") || strings.Contains(low, "signature"):
-		return "更新包 Ed25519 数字签名校验未通过，已中止更新以确保安全。"
+		return locales.UpdateSignatureFailed()
 	case strings.Contains(low, "timeout") || strings.Contains(low, "timed out"):
-		return "网络连接超时，请检查代理或网络状况后重试。"
+		return locales.UpdateNetworkTimeout()
 	default:
-		return msg
+		return locales.UpdateErrorDetail(uitext.Error(err))
 	}
 }
 
