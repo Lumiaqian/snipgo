@@ -66,33 +66,48 @@ func paintLanguageSetting(c *ui.Context, chosen string, apply func(string)) {
 	if option < 0 {
 		option = slices.Index(tags, i18n.Match([]string{chosen}, tags[1:]))
 	}
+	labels := []string{locales.FollowSystem()}
+	for _, tag := range tags[1:] {
+		labels = append(labels, i18n.Autonym(tag))
+	}
 	p := tahoe.CurrentPalette(c)
+	textSize := tahoe.TextSize(c, 12)
+	const popupPadding, popupGap = 4, 4
+	width := float32(144)
+	for _, label := range labels {
+		labelWidth, _ := c.MeasureText(0, ui.Span{Text: label, Size: textSize, Weight: 500})
+		width = max(width, labelWidth+textSize+44)
+	}
+	rowHeight := max(28, tahoe.TextSize(c, 26))
 	ui.Row(c.Key("language-row")).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, locales.Language()).AccessHidden(true).Grow(1).FontSize(tahoe.TextSize(c, 12)).TextColor(p.Text)
+		ui.Text(c, locales.Language()).AccessHidden(true).Grow(1).FontSize(textSize).TextColor(p.TextSecondary)
 		selectLanguage := ui.SelectBase(c.Key("language"), &option)
-		label := func(i int) string {
-			if i == 0 {
-				return locales.FollowSystem()
-			}
-			return i18n.Autonym(tags[i])
-		}
-		selectLanguage.Trigger.Label(locales.Language()).Value(label(option)).
-			MinHeight(28).Padding(4, 10).Gap(8).AlignItems(ui.Center).
-			Radius(9).Background(p.InputBg).Border(1, p.InputBorder).
-			Children(func() {
-				ui.Text(c, label(option)).AccessHidden(true).FontSize(tahoe.TextSize(c, 12)).TextColor(p.Text)
-				ui.Text(c, "⌄").AccessHidden(true).TextColor(p.TextSecondary)
-			})
+		trigger := selectLanguage.Trigger.Label(locales.Language()).Value(labels[option]).
+			Width(width).Shrink(0).MinHeight(rowHeight).
+			Padding(4, 12).Gap(8).AlignItems(ui.Center).Cursor(ui.CursorPointer)
+		tahoe.SecondaryChrome(c, trigger, trigger.Hovered() || selectLanguage.Open(), rowHeight/2)
+		trigger.Children(func() {
+			ui.Text(c, labels[option]).AccessHidden(true).Grow(1).FontSize(textSize).FontWeight(500).TextColor(p.Text)
+			ui.Icon(c, iconChevronDown).FontSize(textSize).TextColor(p.TextSecondary).AccessHidden(true).PassThrough()
+		})
 		selectLanguage.Popup(func(panel ui.Element) {
-			panel.Padding(4).Radius(9).Background(tahoe.ContentColor(p.Dark)).Border(1, p.InputBorder)
-			for i, tag := range tags {
-				item := selectLanguage.Item(i).Key("language-option-"+tag).
-					MinHeight(26).Padding(4, 10).Radius(6).Label(label(i))
+			tahoe.Card(c, panel).Width(width).Radius(14).Padding(popupPadding).Margin(popupGap, 0, 0, 0).
+				Background(tahoe.ContentColor(p.Dark)).Shadow(0, 5, 16, 0, ui.RGBA(0, 0, 0, 0.22))
+			for i, label := range labels {
+				// Item already owns its input state. Rekeying it loses pointer clicks.
+				item := selectLanguage.Item(i).
+					FillWidth().MinHeight(rowHeight).Padding(4, 8).Gap(8).
+					AlignItems(ui.Center).Radius(9).Label(label).Cursor(ui.CursorPointer)
+				fg, checkColor := p.Text, p.Accent
 				if item.Highlighted() {
-					item.Background(p.ActiveBg)
+					tahoe.ActiveChipChrome(c, item, 9)
+					fg, checkColor = p.ActiveText, p.ActiveText
 				}
 				item.Children(func() {
-					ui.Text(c, label(i)).FontSize(tahoe.TextSize(c, 12)).TextColor(p.Text)
+					ui.Text(c, label).AccessHidden(true).Grow(1).FontSize(textSize).FontWeight(500).TextColor(fg)
+					if i == option {
+						ui.Icon(c, iconCheck).FontSize(textSize).TextColor(checkColor).AccessHidden(true).PassThrough()
+					}
 				})
 			}
 		})
