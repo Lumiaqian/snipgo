@@ -5,8 +5,8 @@ import (
 	"image/color"
 	"time"
 
-	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/beautify"
@@ -34,40 +34,21 @@ func (a *app) copyTextToClipboard(text string) {
 	}
 }
 
-func swatchAdaptiveBorder(col color.NRGBA) ui.Color {
+func swatchAdaptiveBorder(col color.NRGBA) s.Color {
 	if beautify.RelativeLuminance(col) < 0.2 {
-		return ui.RGBA(255, 255, 255, 0.42)
+		return s.RGBA(255, 255, 255, 0.42)
 	}
-	return ui.RGBA(0, 0, 0, 0.22)
+	return s.RGBA(0, 0, 0, 0.22)
 }
 
-func paintColorToast(c *ui.Context, text string, col color.NRGBA) {
-	pal := tahoe.CurrentPalette(c)
-	liquidGlassCapsule(
-		c,
-		ui.Row(c.Key("color-copy-toast")).
-			Fill().
-			Padding(0, 12).
-			Gap(8).
-			AlignItems(ui.Center),
-		18,
-		false,
-	).Children(func() {
-		ui.Box(c.Key("color-toast-swatch")).
-			Size(14, 14).
-			Radius(7).
-			Shrink(0).
-			Background(ui.RGB(col.R, col.G, col.B)).
-			Border(1, swatchAdaptiveBorder(col))
-		ui.Text(c, locales.CopiedValue(text)).
-			FontSize(12).
-			FontWeight(600).
-			FontFeatures("tnum").
-			NoWrap().
-			MaxLines(1).
-			Ellipsis("…").
-			Grow(1).
-			TextColor(pal.Text)
+func paintColorToast(text string, col color.NRGBA) {
+	liquidGlassCapsule(ui.Row().Key("color-copy-toast").Style(s.Width(s.Fill), s.Height(s.Fill),
+		s.Padding(0, 12), s.Gap(8), s.Align(s.Center)), 18, false).Children(func() {
+		ui.Box().Key("color-toast-swatch").
+			Style(s.Width(14), s.Height(14)).
+			Style(s.Radius(7), s.NoShrink(true), s.Background(s.RGB(col.R, col.G, col.B)), s.BorderWidth(1), s.BorderColor(swatchAdaptiveBorder(col)))
+		ui.Text(locales.CopiedValue(text)).
+			Style(s.FontSize(textSize(12)), s.FontWeight(600), s.FontFeatures("tnum"), s.NoWrap(true), s.MaxLines(1), s.Ellipsis("…"), s.Grow(1), s.TextColor(s.Palette.Text))
 	})
 }
 
@@ -83,30 +64,13 @@ func toastWidthForText(displayText string) int {
 	return max(144, min(360, 56+textW))
 }
 
-func paintActionToast(c *ui.Context, text string) {
-	pal := tahoe.CurrentPalette(c)
-	liquidGlassCapsule(
-		c,
-		ui.Row(c.Key("action-copy-toast")).
-			Fill().
-			Padding(0, 12).
-			Gap(7).
-			AlignItems(ui.Center),
-		18,
-		false,
-	).Children(func() {
-		ui.Icon(c, iconCheck).
-			FontSize(13.5).
-			TextColor(pal.Accent)
-		ui.Text(c, text).
-			FontSize(12).
-			FontWeight(600).
-			FontFeatures("tnum").
-			NoWrap().
-			MaxLines(1).
-			Ellipsis("…").
-			Grow(1).
-			TextColor(pal.Text)
+func paintActionToast(text string) {
+	liquidGlassCapsule(ui.Row().Key("action-copy-toast").Style(s.Width(s.Fill), s.Height(s.Fill),
+		s.Padding(0, 12), s.Gap(7), s.Align(s.Center)), 18, false).Children(func() {
+		ui.Icon(iconCheck).
+			Style(s.FontSize(textSize(13.5)), s.TextColor(s.Palette.Accent))
+		ui.Text(text).
+			Style(s.FontSize(textSize(12)), s.FontWeight(600), s.FontFeatures("tnum"), s.NoWrap(true), s.MaxLines(1), s.Ellipsis("…"), s.Grow(1), s.TextColor(s.Palette.Text))
 	})
 }
 
@@ -144,13 +108,14 @@ func (a *app) showToastWindow(text string, hasColor bool, col color.NRGBA, setti
 	if hasColor {
 		displayText = locales.CopiedValue(text)
 	}
-	w := toastWidthForText(displayText)
+	scale := float32(max(1, mygo.Theme.Preferences().TextScale))
+	w := int(float32(toastWidthForText(displayText)) * scale)
 	lifetime := 1400 * time.Millisecond
 	if settings != nil {
-		w += 90
+		w += int(110 * scale)
 		lifetime = 8 * time.Second
 	}
-	h := 36
+	h := int(36 * scale)
 	pt := mygo.Screen.CursorScreenPoint()
 	x, y := pt.X+16, pt.Y+18
 	for _, d := range mygo.Screen.Displays() {
@@ -184,21 +149,7 @@ func (a *app) showToastWindow(text string, hasColor bool, col color.NRGBA, setti
 		SkipTaskbar:     true,
 		DisableResize:   true,
 		DisableMaximize: true,
-		Content: ui.View(func(c *ui.Context) {
-			if settings != nil {
-				liquidGlassCapsule(c, ui.Row(c).Fill().PaddingX(10).AlignItems(ui.Center).Gap(8), 18, false).Children(func() {
-					ui.Text(c, toast.text).FontSize(12)
-					ui.Spacer(c)
-					if miniPillBtn(c, nil, locales.OpenSettings(), false) {
-						settings()
-					}
-				})
-			} else if toast.hasColor {
-				paintColorToast(c, toast.text, toast.col)
-			} else {
-				paintActionToast(c, toast.text)
-			}
-		}),
+		Content:         ui.View(func() { paintToastView(toast, settings) }),
 	})
 	toast.win = win
 	a.colorToast = toast
@@ -217,6 +168,22 @@ func (a *app) showToastWindow(text string, hasColor bool, col color.NRGBA, setti
 			}
 			a.closeColorToast()
 		})
+	})
+}
+
+func paintToastView(toast *colorToastWin, settings func()) {
+	withAppTheme(func() {
+		switch {
+		case settings != nil:
+			liquidGlassCapsule(ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, 10), s.Align(s.Center), s.Gap(8)), 18, false).Children(func() {
+				ui.Text(toast.text).Style(s.Grow(1), s.MinWidth(0), s.FontSize(textSize(12)), s.SingleLine(true), s.Ellipsis("…"))
+				miniPillBtn(nil, locales.OpenSettings(), false).OnClick(settings)
+			})
+		case toast.hasColor:
+			paintColorToast(toast.text, toast.col)
+		default:
+			paintActionToast(toast.text)
+		}
 	})
 }
 

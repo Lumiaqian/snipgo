@@ -8,6 +8,7 @@ import (
 
 	"github.com/Lumiaqian/mygo-ui-sdk/behaviors"
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/annotate"
@@ -16,7 +17,7 @@ import (
 	"snipgo/locales"
 )
 
-func (a *app) paintMask(c *ui.Context, o *overlay, canvasHovered bool) {
+func (a *app) paintMask(o *overlay, canvasHovered bool) {
 	hole := image.Rectangle{}
 	rect, locked, hasRect := a.session.ActiveRect()
 	if hasRect {
@@ -24,30 +25,33 @@ func (a *app) paintMask(c *ui.Context, o *overlay, canvasHovered bool) {
 	}
 	win := image.Rect(0, 0, o.bounds.Dx(), o.bounds.Dy())
 	_, border := dimBands(win, hole)
-	accent := tahoe.CurrentPalette(c).Accent
+	accent := tahoe.CurrentPalette().Accent
 	if a.session.WindowOnly() {
-		accent = ui.RGB(52, 199, 89)
+		accent = s.RGB(52, 199, 89)
 	}
 	if !border.Empty() {
 		strokeW := float32(1.5)
 		if !locked && !a.session.Dragging() {
 			strokeW = 2
 		}
-		// MyGo 的 Border 向盒内绘制线宽；向外外扩 strokeW（并在屏边夹紧）让内沿精确贴齐选区像素边界。
-		bx0 := max(float32(win.Min.X), float32(border.Min.X)-strokeW)
-		by0 := max(float32(win.Min.Y), float32(border.Min.Y)-strokeW)
-		bx1 := min(float32(win.Max.X), float32(border.Max.X)+strokeW)
-		by1 := min(float32(win.Max.Y), float32(border.Max.Y)+strokeW)
-		ui.Box(c.Key("overlay-sel-border")).Absolute().
-			Left(bx0).Top(by0).
-			Size(bx1-bx0, by1-by0).
-			ZIndex(3).
-			Border(strokeW, accent).
-			Shadow(0, 0, 4, 0, ui.RGBA(0, 0, 0, 0.35)).
-			IgnoreInput(true)
+		// Borders draw inward. Expand both outlines so the bright inner edge meets the actual selection.
+		for i, outline := range []struct {
+			width float32
+			color s.Color
+		}{
+			{strokeW + 1.25, s.RGB(18, 24, 32)},
+			{strokeW, accent.Mix(s.RGB(255, 255, 255), .8)},
+		} {
+			left := max(0, float32(border.Min.X)-outline.width)
+			top := max(0, float32(border.Min.Y)-outline.width)
+			width := min(float32(win.Max.X), float32(border.Max.X)+outline.width) - left
+			height := min(float32(win.Max.Y), float32(border.Max.Y)+outline.width) - top
+			ui.Box().Key(fmt.Sprintf("overlay-sel-border-%d", i)).Style(s.Position(s.Absolute), s.Left(left), s.Top(top), s.ZIndex(3),
+				s.Width(width), s.Height(height), s.BorderWidth(outline.width), s.BorderColor(outline.color)).IgnoreInput(true)
+		}
 
 		if locked {
-			a.paintAnnotations(c, o, border, canvasHovered)
+			a.paintAnnotations(o, border, canvasHovered)
 		}
 	}
 	if locked && !a.session.Dragging() && a.session.Annotations().Tool == annotate.ToolNone {
@@ -57,99 +61,65 @@ func (a *app) paintMask(c *ui.Context, o *overlay, canvasHovered bool) {
 			if lx < -4 || lx > win.Max.X+4 || ly < -4 || ly > win.Max.Y+4 {
 				continue
 			}
-			ui.Box(c.Key(fmt.Sprintf("overlay-handle-%d", idx))).Absolute().
-				Left(float32(lx)-4.5).Top(float32(ly)-4.5).
-				Size(9, 9).
-				ZIndex(4).
-				Radius(4.5).
-				Background(ui.RGB(255, 255, 255)).
-				Border(1.5, accent).
-				Shadow(0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.45)).
-				IgnoreInput(true)
+			ui.Box().Key(fmt.Sprintf("overlay-handle-%d", idx)).Style(s.Position(s.Absolute), s.Left(float32(lx)-4.5), s.Top(float32(ly)-4.5),
+				s.ZIndex(4), s.Width(9), s.Height(9), s.Radius(4.5), s.Background(accent), s.BorderWidth(1.5), s.BorderColor(s.RGB(255, 255, 255)),
+				s.Shadow(s.BoxShadow{Spread: 1, Color: s.RGB(18, 24, 32)})).IgnoreInput(true)
 		}
 	}
 	nativeGlass := o.bitmap == nil
-	pal := tahoe.CurrentPalette(c)
+	pal := tahoe.CurrentPalette()
 	if hasRect && !border.Empty() && a.ownsPoint(o, rect.Min) {
 		pxW, pxH := a.session.PixelSize(rect)
 		if label := formatSizeLabel(rect.Dx(), rect.Dy(), pxW, pxH); label != "" {
 			if a.session.WindowOnly() {
 				label = locales.SingleWindowSize(label)
 			}
-			pos := hudTopLeft(win, border)
-			liquidGlassCapsule(
-				c,
-				ui.Box(c.Key("overlay-size-hud")).Absolute().
-					Left(float32(pos.X)).Top(float32(pos.Y)).
-					ZIndex(5).
-					Padding(4, 10).
-					IgnoreInput(true),
-				13,
-				nativeGlass,
-			).Children(func() {
-				ui.Text(c, label).
-					FontSize(11.5).
-					FontWeight(500).
-					FontFeatures("tnum").
-					TextColor(pal.Text)
+			labelStyle := s.Of(s.FontSize(tahoe.TextSize(12)), s.FontWeight(600), s.NoWrap(true))
+			ink := ui.Current().ShapeText(label, labelStyle, 0)
+			pos := hudTopLeft(win, border, int(math.Ceil(float64(ink.Width+20))), int(math.Ceil(float64(ink.Height+8))))
+			ui.Row().Key("overlay-size-hud").IgnoreInput(true).Style(s.Position(s.Absolute), s.Left(float32(pos.X)),
+				s.Top(float32(pos.Y)), s.ZIndex(5), s.Radius(999), s.Padding(3, 9), s.Background(s.RGB(18, 24, 32)),
+				s.BorderWidth(1), s.BorderColor(s.RGBA(255, 255, 255, .42)), s.TextColor(s.RGB(255, 255, 255))).Children(func() {
+				ui.Text(label).Style(labelStyle)
 			})
 		}
 	}
 	if a.session.AutoOCR() && a.ownsCursorDisplay(o) {
-		ui.Row(c.Key("overlay-ocr-banner-wrap")).Absolute().
-			Left(0).Right(0).Top(44).
-			Justify(ui.Center).
-			IgnoreInput(true).
-			ZIndex(6).
+		ui.Row().Key("overlay-ocr-banner-wrap").Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(44), s.Justify(s.Center), s.ZIndex(6)).IgnoreInput(true).
 			Children(func() {
 				liquidGlassCapsule(
-					c,
-					ui.Row(c.Key("overlay-ocr-banner")).
-						MinHeight(34).
-						MaxWidth(float32(max(1, win.Dx()-24))).
-						Padding(6, 14).
-						Gap(7).
-						AlignItems(ui.Center),
+
+					ui.Row().Key("overlay-ocr-banner").
+						Style(s.MinHeight(34), s.MaxWidth(float32(max(1, win.Dx()-24))), s.Padding(6, 14), s.Gap(7), s.Align(s.Center)),
 					17,
 					nativeGlass,
 				).Children(func() {
-					ui.Icon(c, iconOCR).FontSize(14).TextColor(pal.Accent)
-					ui.Text(c, locales.OcrOverlayHint()).
-						FontSize(tahoe.TextSize(c, 12)).FontWeight(500).TextColor(pal.Text)
+					ui.Icon(iconOCR).Style(s.FontSize(14), s.TextColor(pal.Accent))
+					ui.Text(locales.OcrOverlayHint()).
+						Style(s.FontSize(tahoe.TextSize(12)), s.FontWeight(500), s.TextColor(pal.Text))
 				})
 			})
 	}
 	if a.session.ColorPickerMode() && len(a.session.PickedColors()) == 0 && a.ownsCursorDisplay(o) {
-		ui.Row(c.Key("overlay-picker-banner-wrap")).Absolute().
-			Left(0).Right(0).Top(44).
-			Justify(ui.Center).
-			IgnoreInput(true).
-			ZIndex(6).
+		ui.Row().Key("overlay-picker-banner-wrap").Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(44), s.Justify(s.Center), s.ZIndex(6)).IgnoreInput(true).
 			Children(func() {
 				liquidGlassCapsule(
-					c,
-					ui.Row(c.Key("overlay-picker-banner")).
-						MinHeight(34).
-						MaxWidth(float32(max(1, win.Dx()-24))).
-						Padding(6, 14).
-						Gap(7).
-						AlignItems(ui.Center),
+
+					ui.Row().Key("overlay-picker-banner").
+						Style(s.MinHeight(34), s.MaxWidth(float32(max(1, win.Dx()-24))), s.Padding(6, 14), s.Gap(7), s.Align(s.Center)),
 					17,
 					nativeGlass,
 				).Children(func() {
-					ui.Icon(c, iconPalette).FontSize(14).TextColor(pal.Accent)
-					ui.Text(c, locales.PickerOverlayHint()).
-						FontSize(tahoe.TextSize(c, 12)).FontWeight(500).TextColor(pal.Text)
+					ui.Icon(iconPalette).Style(s.FontSize(14), s.TextColor(pal.Accent))
+					ui.Text(locales.PickerOverlayHint()).
+						Style(s.FontSize(tahoe.TextSize(12)), s.FontWeight(500), s.TextColor(pal.Text))
 				})
 			})
 	}
-	if len(a.session.PickedColors()) > 0 && a.ownsCursorDisplay(o) {
-		a.paintPickedPaletteBar(c, o, win)
-	}
 	if a.session.MeasureMode() {
-		a.paintRuler(c, o, win)
+		a.paintRuler(o, win)
 	} else if a.session.ShowLoupe() {
-		a.paintLoupe(c, o, win)
+		a.paintLoupe(o, win)
 	}
 }
 
@@ -185,47 +155,37 @@ func subtractRects(bands []image.Rectangle, holes []image.Rectangle) []image.Rec
 }
 
 func paintAnnotTextEditor(
-	c *ui.Context,
 	boxID, inputID string,
 	anchorX, anchorY, areaW, areaH float32,
 	col color.NRGBA,
 	buf *string,
-	forceFallback bool,
+	nativeGlass bool,
 	onCommit func(),
 ) {
-	maxW := max(float32(120), areaW-16)
-	targetW := 76 + float32(len([]rune(*buf)))*13
-	w := min(maxW, max(min(float32(220), maxW), targetW))
-	lx := max(8, min(anchorX, max(8, areaW-w-8)))
-	ly := max(8, min(anchorY, max(8, areaH-42)))
-
-	box := liquidGlassCapsule(
-		c,
-		ui.Row(c.Key(boxID)).Absolute().
-			Left(lx).Top(ly).
-			Width(w).
-			ZIndex(12).
-			Padding(4, 6).
-			Gap(6).
-			AlignItems(ui.Center),
-		12,
-		forceFallback,
-	).Border(1.5, ui.RGB(col.R, col.G, col.B))
-	_ = box.Clicked()
-	box.Children(func() {
-		inp := tahoe.TextInput(c.Key(inputID), buf).
-			Label(locales.AnnotationInput()).
-			Grow(1).
-			Placeholder(locales.AnnotationPlaceholder()).
-			AutoFocus().
-			Radius(8)
-		if inp.Submitted() && onCommit != nil {
-			onCommit()
-		}
+	draft := ui.NewSignal(*buf)
+	width := func() float32 {
+		maxWidth := max(1, areaW-16)
+		desired := 76 + float32(len([]rune(draft.Get())))*13
+		return min(maxWidth, max(220, desired))
+	}
+	left := func() float32 { return max(8, min(anchorX, max(8, areaW-width()-8))) }
+	top := max(8, min(anchorY, max(8, areaH-42)))
+	liquidGlassCapsule(ui.Row().Key(boxID).Style(s.Position(s.Absolute), s.Left(left), s.Top(top), s.Width(width),
+		s.ZIndex(12), s.Padding(4, 6), s.Gap(6), s.Align(s.Center)), 12, nativeGlass).
+		Style(s.BorderWidth(1.5), s.BorderColor(s.RGB(col.R, col.G, col.B))).Children(func() {
+		input := tahoe.TextInput(draft).Placeholder(locales.AnnotationPlaceholder()).
+			OnChange(func() { *buf = draft.Peek() }).OnSubmit(func() {
+			*buf = draft.Peek()
+			if onCommit != nil {
+				onCommit()
+			}
+		})
+		input.Key(inputID).Label(locales.AnnotationInput()).AutoFocus().
+			Style(s.Grow(1), s.MinWidth(0), s.Radius(8))
 	})
 }
 
-func (a *app) paintTextEditor(c *ui.Context, o *overlay) {
+func (a *app) paintTextEditor(o *overlay) {
 	if !a.textEditing {
 		return
 	}
@@ -234,7 +194,7 @@ func (a *app) paintTextEditor(c *ui.Context, o *overlay) {
 		return
 	}
 	paintAnnotTextEditor(
-		c,
+
 		"overlay-text-editor",
 		"annot-text-input",
 		float32(pt.X-o.bounds.Min.X),
@@ -251,7 +211,8 @@ func (a *app) paintTextEditor(c *ui.Context, o *overlay) {
 	)
 }
 
-func (a *app) paintRuler(c *ui.Context, o *overlay, win image.Rectangle) {
+func (a *app) paintRuler(o *overlay, win image.Rectangle) {
+	c := ui.Current()
 	rd, ok := a.session.SampleRuler()
 	if !ok {
 		return
@@ -269,10 +230,10 @@ func (a *app) paintRuler(c *ui.Context, o *overlay, win image.Rectangle) {
 	y0 := float32(rd.TopDIP) - oy
 	y1 := float32(rd.BottomDIP) - oy
 
-	ui.Box(c.Key("overlay-ruler-lines")).Absolute().Left(0).Top(0).Size(float32(win.Dx()), float32(win.Dy())).
-		ZIndex(6).IgnoreInput(true).
+	ui.Box().Key("overlay-ruler-lines").Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.ZIndex(6)).Style(s.Width(float32(win.Dx())), s.Height(float32(win.Dy()))).
+		IgnoreInput(true).
 		Draw(func(p *ui.Painter, r ui.Rect) {
-			lineCol := ui.RGB(255, 69, 58)
+			lineCol := s.RGB(255, 69, 58)
 			p.Line(r.X+x0, r.Y+cy, r.X+x1, r.Y+cy, 1.5, lineCol)
 			p.Line(r.X+cx, r.Y+y0, r.X+cx, r.Y+y1, 1.5, lineCol)
 			// 两端止动短线
@@ -283,30 +244,26 @@ func (a *app) paintRuler(c *ui.Context, o *overlay, win image.Rectangle) {
 		})
 
 	badge := locales.RulerMeasurements(rd.WidthPx, rd.WidthDIP, rd.HeightPx, rd.HeightDIP)
-	fontSize := tahoe.TextSize(c, 11)
-	width, _ := c.MeasureText(0, ui.Span{Text: badge, Size: fontSize})
+	fontSize := tahoe.TextSize(11)
+	width := c.ShapeText(badge, s.FontSize(fontSize), 0).Width
 	badgeWidth := min(float32(win.Dx()-16), max(240, width+20))
 	pos := loupePos(win, image.Pt(int(cx), int(cy)), int(badgeWidth), 32)
-	pal := tahoe.CurrentPalette(c)
+	pal := tahoe.CurrentPalette()
 	liquidGlassCapsule(
-		c,
-		ui.Row(c.Key("overlay-ruler-badge")).Absolute().
-			Left(float32(pos.X)).Top(float32(pos.Y)).
-			ZIndex(7).
-			MaxWidth(badgeWidth).
-			Padding(5, 10).
-			Gap(6).
-			AlignItems(ui.Center).
+
+		ui.Row().Key("overlay-ruler-badge").Style(s.Position(s.Absolute), s.Left(float32(pos.X)), s.Top(float32(pos.Y)), s.ZIndex(7), s.MaxWidth(badgeWidth), s.Padding(5, 10), s.Gap(6), s.Align(s.Center)).
 			IgnoreInput(true),
 		13,
 		o.bitmap == nil,
 	).Children(func() {
-		ui.Box(c).Size(6, 6).Radius(3).Shrink(0).Background(ui.RGB(255, 69, 58))
-		ui.Text(c, badge).FontSize(11.5).FontWeight(500).FontFeatures("tnum").TextColor(pal.Text)
+		ui.Box().Style(s.Width(6), s.Height(6)).Style(s.Radius(3), s.NoShrink(true), s.Background(s.RGB(255, 69, 58)))
+		ui.Text(badge).Style(s.FontSize(11.5), s.FontWeight(500), s.FontFeatures("tnum"), s.TextColor(pal.Text))
 	})
 }
 
-func (a *app) paintLoupe(c *ui.Context, o *overlay, win image.Rectangle) {
+func (a *app) paintLoupe(o *overlay, win image.Rectangle) {
+	c := ui.Current()
+	textSecondary := tahoe.CurrentPalette().TextSecondary
 	gx, gy, ok := a.session.Cursor()
 	if !ok {
 		return
@@ -319,77 +276,51 @@ func (a *app) paintLoupe(c *ui.Context, o *overlay, win image.Rectangle) {
 	if !ok || loupe.Side <= 0 {
 		return
 	}
-	const (
-		cellSize = 10
-		pad      = 6
-		footerH  = 54
-	)
-	cFmt := a.session.ColorFormat()
-	colorText := beautify.FormatColor(loupe.Center, cFmt)
-	if cFmt == beautify.ColorTailwind {
-		colorText = beautify.FormatTailwindLabel(loupe.Center)
-	}
-	fmtTag := beautify.ColorFormatName(cFmt)
-	coordText := locales.LoupeHint(loupe.DIP.X, loupe.DIP.Y)
-	hintSize := tahoe.TextSize(c, 9.5)
-	hintSpan := ui.Span{Text: coordText, Size: hintSize}
-	hintWidth, _ := c.MeasureText(0, hintSpan)
-	gridPx := loupe.Side * cellSize
-	boxW := min(max(244, win.Dx()-16), max(gridPx+pad*2, 244, int(math.Ceil(float64(hintWidth)))+pad*2))
-	_, hintHeight := c.MeasureText(float32(boxW-pad*2), hintSpan)
-	boxH := gridPx + pad*2 + max(footerH, int(math.Ceil(float64(hintHeight)))+30)
-	gridLeft := (boxW - gridPx) / 2
-	localCursor := image.Pt(pt.X-o.bounds.Min.X, pt.Y-o.bounds.Min.Y)
-	pos := loupePos(win, localCursor, boxW, boxH)
-	pal := tahoe.CurrentPalette(c)
 
-	liquidGlassCapsule(
-		c,
-		ui.Box(c.Key("overlay-loupe")).Absolute().
-			Left(float32(pos.X)).Top(float32(pos.Y)).
-			Size(float32(boxW), float32(boxH)).
-			ZIndex(6).
-			IgnoreInput(true),
-		16,
-		o.bitmap == nil,
-	).Children(func() {
-		ui.Box(c).Absolute().
-			Left(float32(gridLeft)).Top(pad).
-			Size(float32(gridPx), float32(gridPx)).
-			Radius(8).Clip().
+	const pad = float32(7)
+	format := a.session.ColorFormat()
+	value := beautify.FormatColor(loupe.Center, format)
+	if format == beautify.ColorTailwind {
+		value = beautify.FormatTailwindLabel(loupe.Center)
+	}
+	tag := beautify.ColorFormatName(format)
+	hint := locales.LoupeHint(loupe.DIP.X, loupe.DIP.Y)
+	grid := max(1, min(float32(win.Dx()-22), max(154, tahoe.TextSize(118))))
+	width := grid + 2*pad
+	tagText := s.Of(s.FontSize(tahoe.TextSize(9.5)), s.FontWeight(700))
+	tagInk := c.ShapeText(tag, tagText, 0)
+	valueHeight := c.ShapeText(value, s.Of(s.FontSize(tahoe.TextSize(11)), s.FontWeight(600)), max(1, grid-tagInk.Width-30)).Height
+	hintHeight := c.ShapeText(hint, s.FontSize(tahoe.TextSize(9.5)), grid).Height
+	height := int(math.Ceil(float64(grid + 2*pad + max(valueHeight, tagInk.Height+4) + hintHeight + 12)))
+	pos := loupePos(win, pt.Sub(o.bounds.Min), int(width), height)
+	liquidGlassCapsule(ui.Column().Key("overlay-loupe").Style(s.Position(s.Absolute),
+		s.Left(float32(pos.X)), s.Top(float32(pos.Y)), s.ZIndex(6), s.Width(width),
+		s.Padding(pad), s.Gap(4)).IgnoreInput(true), 16, o.bitmap == nil).Children(func() {
+		colorPickerGlassBacking(16)
+		ui.Box().Style(s.Width(grid), s.Height(grid), s.Radius(8), s.Overflow(s.Clip), s.Shrink(0)).
 			Draw(func(p *ui.Painter, r ui.Rect) {
-				drawLoupeGrid(p, r, loupe, cellSize)
+				drawLoupeGrid(p, r, loupe, grid/float32(loupe.Side))
 			})
-		ui.Row(c).Absolute().
-			Left(pad).Top(float32(pad + gridPx + 6)).
-			Width(float32(boxW - pad*2)).
-			AlignItems(ui.Center).Gap(5).
-			Children(func() {
-				sw := loupe.Center
-				ui.Box(c).Size(12, 12).Radius(4).Shrink(0).
-					Background(ui.RGB(sw.R, sw.G, sw.B)).
-					Border(1, pal.SubtleBorder)
-				ui.Text(c, colorText).
-					FontSize(11).
-					FontFeatures("tnum").
-					NoWrap().
-					MaxLines(1).
-					Ellipsis("…").
-					Grow(1).
-					TextColor(pal.Text)
-				ui.Row(c).Height(16).Padding(0, 5).Radius(8).Shrink(0).AlignItems(ui.Center).
-					Background(pal.BadgeInfoBg).
-					Border(1, pal.BadgeInfoBd).
-					Children(func() {
-						ui.Text(c, fmtTag).FontSize(9.5).FontWeight(500).NoWrap().TextColor(pal.BadgeInfoFg)
-					})
+		ui.Row().Style(s.Align(s.Center), s.Gap(5)).Children(func() {
+			sw := loupe.Center
+			ui.Box().Style(s.Width(12), s.Height(12), s.Radius(4), s.Shrink(0), s.Background(s.RGB(sw.R, sw.G, sw.B)),
+				s.BorderWidth(1), s.BorderColor(swatchAdaptiveBorder(sw)))
+			ui.Text(value).Style(s.Shrink(1), s.MinWidth(0), s.FontSize(textSize(11)), s.FontWeight(600), s.FontFeatures("tnum"), s.TextColor(s.Palette.Text))
+			ui.Row().Style(s.Align(s.Center), s.Padding(2, 5), s.Radius(99), s.Shrink(0),
+				s.Background(s.LightDark(s.RGB(36, 45, 60), s.RGB(232, 237, 248))),
+				s.TextColor(s.LightDark(s.RGB(255, 255, 255), s.RGB(20, 27, 39)))).Children(func() {
+				ui.Text(tag).Style(s.FontSize(textSize(9.5)), s.FontWeight(700), s.NoWrap(true))
 			})
-		ui.Text(c, coordText).Absolute().
-			Left(pad).Right(pad).Top(float32(pad + gridPx + 26)).
-			FontSize(hintSize).
-			FontFeatures("tnum").
-			TextColor(pal.TextSecondary)
+		})
+		ui.Text(hint).Style(s.FontSize(textSize(9.5)), s.FontFeatures("tnum"), s.TextColor(textSecondary))
 	})
+}
+
+func colorPickerGlassBacking(radius float32) {
+	// Keep small labels legible even when a sampled color behind the glass
+	// matches the foreground. Draw inside the rim, behind the contents.
+	ui.Box().IgnoreInput(true).Style(s.Position(s.Absolute), s.Left(1), s.Top(1), s.Right(1), s.Bottom(1),
+		s.Radius(radius-1), s.Background(s.LightDark(s.RGBA(251, 252, 255, .88), s.RGBA(24, 29, 37, .88))))
 }
 
 func (a *app) ownsCursorDisplay(o *overlay) bool {
@@ -402,116 +333,74 @@ func (a *app) ownsCursorDisplay(o *overlay) bool {
 	return len(a.overlays) > 0 && o == a.overlays[0]
 }
 
-func (a *app) paintPickedPaletteBar(c *ui.Context, o *overlay, win image.Rectangle) {
+func (a *app) paintPickedPaletteBar(o *overlay, win image.Rectangle) {
+	ui.Dynamic(func() {
+		_ = o.changed.Get()
+		if a.ownsCursorDisplay(o) {
+			a.paintPaletteColors(o, win)
+		}
+	})
+}
+
+func (a *app) paintPaletteColors(o *overlay, win image.Rectangle) {
 	colors := a.session.PickedColors()
 	if len(colors) == 0 {
 		return
 	}
-	pal := tahoe.CurrentPalette(c)
-	cFmt := a.session.ColorFormat()
-	noticeTxt := a.paletteBarNotice.Text(a.paletteNoticeText)
-
-	estW := 260 + len(colors)*24
-	if len(colors) == 2 {
-		estW += 116
-	}
-	if noticeTxt != "" {
-		estW += 110
-	}
-
-	tb := behaviors.Toolbar(c.Key("overlay-palette-toolbar"), behaviors.ToolbarOptions{
-		Label: locales.CollectedPalette(),
-	})
-	bar := liquidGlassCapsule(
-		c,
-		tb.Root.Absolute().
-			Left(float32(max(12, (win.Dx()-estW)/2))).Top(14).
-			Height(34).
-			Padding(0, 10).
-			Gap(6).
-			AlignItems(ui.Center).
-			ZIndex(11),
-		17,
-		o.bitmap == nil,
-	)
-	_ = bar.Clicked()
-	bar.Children(func() {
-		ui.Icon(c, iconPalette).FontSize(13.5).TextColor(pal.Accent)
-		ui.Text(c, locales.PaletteSize(len(colors))).FontSize(11.5).FontWeight(500).NoWrap().TextColor(pal.Text)
-		for i, col := range colors {
-			idx := i
-			col := col
-			formatted := beautify.FormatColor(col, cFmt)
-			tip := locales.PaletteSwatchTip(locales.FormatSeparator(formatted, beautify.FormatTailwindLabel(col)))
-			btn := ui.ButtonBase(c.Key(fmt.Sprintf("picked-swatch-%d", idx))).
-				Size(18, 18).
-				Radius(9).
-				Shrink(0).
-				Label(locales.CopyColorPoint(idx+1, formatted)).
-				Tooltip(tip).
-				Background(ui.RGB(col.R, col.G, col.B)).
-				Border(1.5, swatchAdaptiveBorder(col)).
-				Cursor(ui.CursorPointer)
-			if btn.Hovered() {
-				btn.Scale(1.12, 1.12).Border(2, pal.Accent)
-			}
-			btn.HandleInput(func(ev ui.InputEvent) bool {
-				if ev.Kind == ui.InputPointerDown && (ev.Button == 1 || (ev.Button == 0 && ev.Mods == ui.Ctrl)) {
-					if a.session.RemovePickedColor(idx) {
-						a.paletteBarNotice.Set("", o.win, &a.paletteNoticeText)
-						a.invalidateAll()
-					}
-					return true
+	format := a.session.ColorFormat()
+	ui.Row().Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Top(14), s.Justify(s.Center), s.ZIndex(11)).
+		PassThrough(true).Children(func() {
+		tb := behaviors.Toolbar(behaviors.ToolbarOptions{Label: locales.CollectedPalette()})
+		liquidGlassCapsule(tb.Root.Key("overlay-palette-toolbar").Style(s.MinHeight(textSize(34)), s.MaxWidth(float32(win.Dx()-24)),
+			s.Padding(4, 10), s.Gap(5), s.Align(s.Center), s.Wrap(true)).OnPointer(func(ui.PointerEvent) {}), 17, o.bitmap == nil).
+			Children(func() {
+				colorPickerGlassBacking(17)
+				ui.Icon(iconPalette).AccessHidden(true).Style(s.FontSize(textSize(13.5)), s.TextColor(s.Palette.Accent))
+				ui.Text(locales.PaletteSize(len(colors))).Style(s.FontSize(textSize(11.5)), s.FontWeight(500))
+				for i, col := range colors {
+					formatted := beautify.FormatColor(col, format)
+					tip := locales.PaletteSwatchTip(locales.FormatSeparator(formatted, beautify.FormatTailwindLabel(col)))
+					ui.ButtonBase().Key(i).Label(locales.CopyColorPoint(i+1, formatted)).Tooltip(tip).
+						Style(s.Width(18), s.Height(18), s.Radius(9), s.Shrink(0), s.Background(s.RGB(col.R, col.G, col.B)),
+							s.BorderWidth(1.5), s.BorderColor(swatchAdaptiveBorder(col)), s.Cursor(s.CursorPointer),
+							s.Hover(s.Scale(1.12), s.BorderWidth(2), s.BorderColor(s.Palette.Accent))).
+						OnPointer(func(ev ui.PointerEvent) {
+							if ev.Kind == ui.PointerPress && (ev.Button == 1 || ev.Button == 0 && ev.Mods == ui.Ctrl) {
+								if a.session.RemovePickedColor(i) {
+									a.paletteBarNotice.Set("", o.win, &a.paletteNoticeText)
+									a.invalidateAll()
+								}
+							}
+						}).OnClick(func() {
+						a.copyTextToClipboard(formatted)
+						a.showColorToast(formatted, col)
+						a.paletteBarNotice.Set(locales.CopiedValue(formatted), o.win, &a.paletteNoticeText)
+					})
 				}
-				return false
-			})
-			if btn.Clicked() {
-				a.copyTextToClipboard(formatted)
-				a.showColorToast(formatted, col)
-				a.paletteBarNotice.Set(locales.CopiedValue(formatted), o.win, &a.paletteNoticeText)
-				a.invalidateAll()
-			}
-		}
-		if miniPillBtnLabeled(c.Key("palette-fmt-btn"), nil, beautify.ColorFormatName(cFmt), locales.SwitchColorFormat(), false) {
-			a.session.CycleColorFormat()
-			a.invalidateAll()
-		}
-		if len(colors) == 2 {
-			ratio := beautify.ContrastRatio(colors[0], colors[1])
-			grade := beautify.WCAGGrade(ratio)
-			summary := beautify.FormatContrastSummary(colors[0], colors[1])
-			bg, bd, fg := pal.BadgeInfoBg, pal.BadgeInfoBd, pal.BadgeInfoFg
-			if grade != "Fail" {
-				bg, bd, fg = pal.BadgeSuccessBg, pal.BadgeSuccessBd, pal.BadgeSuccessFg
-			}
-			ui.Row(c.Key("palette-wcag-badge")).
-				Height(22).Padding(0, 8).Radius(11).Shrink(0).
-				AlignItems(ui.Center).
-				Tooltip(locales.WcagContrastTip()).
-				Background(bg).
-				Border(1, bd).
-				Children(func() {
-					ui.Text(c, summary).FontSize(10.5).FontWeight(600).FontFeatures("tnum").NoWrap().TextColor(fg)
+				miniPillBtnLabeled(nil, beautify.ColorFormatName(format), locales.SwitchColorFormat(), false).OnClick(func() {
+					a.session.CycleColorFormat()
+					a.invalidateAll()
 				})
-		}
-		if noticeTxt != "" {
-			tahoe.StatusBadge(c.Key("palette-bar-notice"), noticeTxt, true)
-		}
-		if miniPillBtnLabeled(c.Key("palette-copy-css"), iconCopy, locales.CopyCode(), locales.CopyCSSVariables(), false) {
-			css := beautify.FormatPaletteCSS(colors, cFmt)
-			a.copyTextToClipboard(css)
-			a.showColorToast(locales.CssVariables(), colors[0])
-			a.paletteBarNotice.Set(locales.CopiedCSS(), o.win, &a.paletteNoticeText)
-			a.invalidateAll()
-		}
-		if miniPillBtnLabeled(c.Key("palette-pin"), iconPin, locales.PinPaletteShortcut(), locales.PinPaletteTip(), true) {
-			a.deferUI(func() { a.session.PinPickedPalette() })
-		}
-		if miniPillBtnLabeled(c.Key("palette-clear"), iconClose, locales.Clear(), locales.ClearPaletteTip(), false) {
-			a.session.ClearPickedColors()
-			a.paletteBarNotice.Set("", o.win, &a.paletteNoticeText)
-			a.invalidateAll()
-		}
+				if len(colors) == 2 {
+					grade := beautify.WCAGGrade(beautify.ContrastRatio(colors[0], colors[1]))
+					tahoe.StatusBadge(beautify.FormatContrastSummary(colors[0], colors[1]), grade != "Fail").Tooltip(locales.WcagContrastTip())
+				}
+				ui.DynamicOn(func() string { return a.paletteBarNotice.Text(a.paletteNoticeText) }, func(text string) {
+					tahoe.StatusBadge(text, true)
+				})
+				miniPillBtnLabeled(iconCopy, locales.CopyCode(), locales.CopyCSSVariables(), false).OnClick(func() {
+					a.copyTextToClipboard(beautify.FormatPaletteCSS(colors, format))
+					a.showColorToast(locales.CssVariables(), colors[0])
+					a.paletteBarNotice.Set(locales.CopiedCSS(), o.win, &a.paletteNoticeText)
+				})
+				miniPillBtnLabeled(iconPin, locales.PinPaletteShortcut(), locales.PinPaletteTip(), true).
+					OnClick(func() { a.deferUI(func() { a.session.PinPickedPalette() }) })
+				miniPillBtnLabeled(iconClose, locales.Clear(), locales.ClearPaletteTip(), false).OnClick(func() {
+					a.session.ClearPickedColors()
+					a.paletteBarNotice.Set("", o.win, &a.paletteNoticeText)
+					a.invalidateAll()
+				})
+			})
 	})
 }
 
@@ -526,19 +415,22 @@ func drawLoupeGrid(p *ui.Painter, r ui.Rect, loupe session.Loupe, cell float32) 
 				W: cell,
 				H: cell,
 			}
-			p.Fill(cellRect, ui.RGB(px.R, px.G, px.B), 0)
+			p.Fill(cellRect, s.RGB(px.R, px.G, px.B), 0)
 		}
 	}
-	gridColor := ui.RGBA(255, 255, 255, 0.08)
+	gridColor := s.RGBA(255, 255, 255, .18)
+	if beautify.RelativeLuminance(loupe.Center) >= .35 {
+		gridColor = s.RGBA(0, 0, 0, .18)
+	}
 	for i := 1; i < side; i++ {
 		off := float32(i) * cell
 		p.Line(r.X+off, r.Y, r.X+off, r.Y+r.H, 1, gridColor)
 		p.Line(r.X, r.Y+off, r.X+r.W, r.Y+off, 1, gridColor)
 	}
 	mid := float32(side/2) * cell
-	accent := ui.RGBA(0, 168, 255, 0.9)
-	p.Stroke(ui.Rect{X: r.X + mid, Y: r.Y + mid, W: cell, H: cell}, accent, 0, 1.5)
-	p.Stroke(r, ui.RGBA(255, 255, 255, 0.22), 0, 1)
+	accent := s.RGBA(0, 168, 255, 0.9)
+	p.Border(ui.Rect{X: r.X + mid, Y: r.Y + mid, W: cell, H: cell}, accent, 1.5, 0)
+	p.Border(r, gridColor, 1, 0)
 }
 
 func (a *app) ownsPoint(o *overlay, pt image.Point) bool {
@@ -562,30 +454,25 @@ func localSelection(bounds, sel image.Rectangle) image.Rectangle {
 	)
 }
 
-func hudTopLeft(win, border image.Rectangle) image.Point {
-	const (
-		hudH      = 24
-		gap       = 6
-		minRightW = 180
-	)
-	x := border.Min.X
-	if x+minRightW > win.Max.X {
-		x = max(win.Min.X+gap, win.Max.X-minRightW)
-	}
-	y := border.Min.Y - hudH - gap
+func hudTopLeft(win, border image.Rectangle, width, height int) image.Point {
+	const gap = 6
+	x := max(win.Min.X+gap, min(border.Min.X, win.Max.X-width-gap))
+	y := border.Min.Y - height - gap
 	if y < win.Min.Y+gap {
 		y = border.Min.Y + gap
 	}
-	return image.Pt(x, y)
+	return image.Pt(x, max(win.Min.Y+gap, min(y, win.Max.Y-height-gap)))
 }
 
-func toolbarTopLeft(win, border image.Rectangle, barW, barH int) image.Point {
+const captureToolbarGap = 8
+
+func placeCaptureToolbar(win, border image.Rectangle, barW, barH int) behaviors.PlacementResult {
 	return behaviors.PlaceFloating(win, border, image.Pt(barW, barH), behaviors.PlacementOptions{
 		PreferredSide:  behaviors.SideBottom,
 		Align:          behaviors.AlignEnd,
-		Gap:            8,
+		Gap:            captureToolbarGap,
 		InsideFallback: true,
-	}).Point
+	})
 }
 
 func loupePos(win image.Rectangle, cursor image.Point, boxW, boxH int) image.Point {

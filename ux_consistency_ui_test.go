@@ -16,8 +16,8 @@ import (
 )
 
 func TestActionToastRendersInLightAndDarkTheme(t *testing.T) {
-	tt := ui.NewTester(func(c *ui.Context) {
-		paintActionToast(c, "已快存 SnipGo.png")
+	tt := ui.NewTester(func() {
+		paintActionToast("已快存 SnipGo.png")
 	}, 260, 36)
 
 	for _, dark := range []bool{false, true} {
@@ -51,13 +51,13 @@ func TestAutoOCRBannerFollowsCursorDisplay(t *testing.T) {
 	// Place cursor on secondary display o1.
 	a.session.InitCursor(1800, 300)
 
-	tt0 := ui.NewTester(a.selectionView(o0), b0.Dx(), b0.Dy())
+	tt0 := ui.NewTester(a.selectionView(o0), float32(b0.Dx()), float32(b0.Dy()))
 	tt0.Frame()
 	if tt0.HasText("识图模式") {
 		t.Fatal("primary display should not show AutoOCR banner when cursor is on display 1")
 	}
 
-	tt1 := ui.NewTester(a.selectionView(o1), b1.Dx(), b1.Dy())
+	tt1 := ui.NewTester(a.selectionView(o1), float32(b1.Dx()), float32(b1.Dy()))
 	tt1.Frame()
 	if !tt1.HasText("识图模式") {
 		t.Fatal("secondary display owning cursor should show AutoOCR banner")
@@ -90,10 +90,10 @@ func TestRegularPinCopyFeedbackAndSaveAsShortcuts(t *testing.T) {
 	}
 	a.pins = []*pinWin{p}
 
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.pinView(c, p)
+	tt := ui.NewTester(func() {
+		a.pinView(p)
 	}, 480, 320)
-	tt.Move(240, 160)
+	tt.MoveTo(ui.Point{X: 240, Y: 160})
 	tt.Frame()
 
 	opts := uitest.AuditOptions{
@@ -145,8 +145,8 @@ func TestTemplateStudioSaveAndSaveAsShortcuts(t *testing.T) {
 	}
 	tw.refreshPreview()
 
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.paintTemplateView(c, tw)
+	tt := ui.NewTester(func() {
+		a.paintTemplateView(tw)
 	}, templateWinW, templateWinH)
 	tt.Frame()
 
@@ -198,7 +198,7 @@ func TestOverlayShiftCmdSSaveAsAndLiveKeyR(t *testing.T) {
 	// Verify R in live PhaseSelecting switches cleanly into frozen MeasureMode.
 	a.session.StartLive()
 	a.session.InitCursor(300, 220)
-	tt := ui.NewTester(a.selectionView(o), bounds.Dx(), bounds.Dy())
+	tt := ui.NewTester(a.selectionView(o), float32(bounds.Dx()), float32(bounds.Dy()))
 	tt.Frame()
 	tt.Key(0, ui.KeyR)
 	tt.Frame()

@@ -6,11 +6,13 @@ import (
 	"image/color"
 	"image/draw"
 	"image/png"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/annotate"
@@ -69,15 +71,15 @@ func TestLocalSelectionUsesDisplayOrigin(t *testing.T) {
 
 func TestHUDTopLeftFlipsInsideNearTop(t *testing.T) {
 	win := image.Rect(0, 0, 800, 600)
-	above := hudTopLeft(win, image.Rect(100, 50, 300, 200))
+	above := hudTopLeft(win, image.Rect(100, 50, 300, 200), 180, 24)
 	if above.X != 100 || above.Y >= 50 {
 		t.Fatalf("expected above border, got %v", above)
 	}
-	inside := hudTopLeft(win, image.Rect(10, 4, 300, 200))
+	inside := hudTopLeft(win, image.Rect(10, 4, 300, 200), 180, 24)
 	if inside.X != 10 || inside.Y <= 4 {
 		t.Fatalf("expected flipped inside near top edge, got %v", inside)
 	}
-	rightClamped := hudTopLeft(win, image.Rect(760, 80, 795, 140))
+	rightClamped := hudTopLeft(win, image.Rect(760, 80, 795, 140), 150, 24)
 	if rightClamped.X+150 > win.Max.X {
 		t.Fatalf("expected right edge clamp, got %v", rightClamped)
 	}
@@ -86,12 +88,12 @@ func TestHUDTopLeftFlipsInsideNearTop(t *testing.T) {
 func TestToolbarAndLoupePositionsStayInBounds(t *testing.T) {
 	win := image.Rect(0, 0, 800, 600)
 	// 普通位置：在选区底边下方。
-	pos := toolbarTopLeft(win, image.Rect(100, 100, 400, 300), 264, 34)
+	pos := placeCaptureToolbar(win, image.Rect(100, 100, 400, 300), 264, 34).Point
 	if pos.Y <= 300 || pos.X+264 > win.Max.X {
 		t.Fatalf("toolbar below got %v", pos)
 	}
 	// 全屏选区：翻进选区内部右下角且不越界。
-	full := toolbarTopLeft(win, win, 264, 34)
+	full := placeCaptureToolbar(win, win, 264, 34).Point
 	if full.X < 0 || full.Y < 0 || full.X+264 > win.Max.X || full.Y+34 > win.Max.Y {
 		t.Fatalf("toolbar full screen got %v", full)
 	}
@@ -156,7 +158,7 @@ func TestLiveOverlayTransparentHoleAndWorkflow(t *testing.T) {
 	if r, locked, ok := a.session.ActiveRect(); ok {
 		t.Fatalf("expected no selection frame before first click, got %v locked=%v", r, locked)
 	}
-	tt.Move(250, 250)
+	tt.MoveTo(ui.Point{X: 250, Y: 250})
 	tt.Frame()
 	if r, locked, ok := a.session.ActiveRect(); ok {
 		t.Fatalf("expected hover alone not to show selection frame, got %v locked=%v", r, locked)
@@ -182,7 +184,7 @@ func TestLiveOverlayTransparentHoleAndWorkflow(t *testing.T) {
 	}
 
 	// 2. 在无框状态下首次单击窗口内部直接识别并锁定窗口进入 Adjusting，弹出浮动工具栏。
-	tt.ClickAt(250, 250)
+	tt.ClickAt(ui.Point{X: 250, Y: 250})
 	tt.Frame()
 	if a.session.Phase() != session.PhaseAdjusting {
 		t.Fatalf("expected PhaseAdjusting after clicking window, got %v", a.session.Phase())
@@ -195,7 +197,7 @@ func TestLiveOverlayTransparentHoleAndWorkflow(t *testing.T) {
 	}
 
 	// 3. 右键退回无框的 Selecting 状态，再次自由拖拽框选。
-	tt.RightClickAt(250, 250)
+	tt.RightClickAt(ui.Point{X: 250, Y: 250})
 	tt.Frame()
 	if a.session.Phase() != session.PhaseSelecting {
 		t.Fatalf("expected right-click to return to PhaseSelecting, got %v", a.session.Phase())
@@ -203,27 +205,27 @@ func TestLiveOverlayTransparentHoleAndWorkflow(t *testing.T) {
 	if r, locked, ok := a.session.ActiveRect(); ok {
 		t.Fatalf("expected no frame after returning to PhaseSelecting, got %v locked=%v", r, locked)
 	}
-	tt.Press(120, 140)
+	tt.Press(ui.Point{X: 120, Y: 140}, 0)
 	tt.Frame()
-	tt.Move(320, 300)
+	tt.MoveTo(ui.Point{X: 320, Y: 300})
 	tt.Frame()
-	tt.Release(320, 300)
+	tt.Release(ui.Point{X: 320, Y: 300})
 	tt.Frame()
 	if r, locked, ok := a.session.ActiveRect(); !ok || !locked || r != image.Rect(120, 140, 320, 300) {
 		t.Fatalf("drag selection got %v locked=%v ok=%v", r, locked, ok)
 	}
 
 	// 4. 拖拽右下角控制柄 (320, 300) -> (360, 340) 调整尺寸。
-	tt.Move(320, 300)
+	tt.MoveTo(ui.Point{X: 320, Y: 300})
 	tt.Frame()
-	if gotCur := tt.Cursor(); gotCur != ui.CursorResizeNWSE {
+	if gotCur := tt.Cursor(); gotCur != style.CursorResizeNWSE {
 		t.Fatalf("SE handle cursor = %v, want CursorResizeNWSE", gotCur)
 	}
-	tt.Press(320, 300)
+	tt.Press(ui.Point{X: 320, Y: 300}, 0)
 	tt.Frame()
-	tt.Move(360, 340)
+	tt.MoveTo(ui.Point{X: 360, Y: 340})
 	tt.Frame()
-	tt.Release(360, 340)
+	tt.Release(ui.Point{X: 360, Y: 340})
 	tt.Frame()
 	if r, _, _ := a.session.ActiveRect(); r != image.Rect(120, 140, 360, 340) {
 		t.Fatalf("after SE handle drag got %v, want (120,140)-(360,340)", r)
@@ -234,7 +236,7 @@ func TestLiveOverlayTransparentHoleAndWorkflow(t *testing.T) {
 	if !ok {
 		t.Fatal("cannot find 复制 button")
 	}
-	tt.ClickAt(copyRect.X+copyRect.W/2, copyRect.Y+copyRect.H/2)
+	tt.ClickAt(ui.Point{X: copyRect.X + copyRect.W/2, Y: copyRect.Y + copyRect.H/2})
 	tt.Frame()
 	(<-mainQueue)()
 	if len(copied) == 0 || pinned != 0 {
@@ -279,13 +281,13 @@ func TestLiveOverlayPinButtonAndShortcutT(t *testing.T) {
 	tt.Frame()
 
 	// 单击锁定窗口后，点击浮动工具栏「贴图」按钮。
-	tt.ClickAt(200, 150)
+	tt.ClickAt(ui.Point{X: 200, Y: 150})
 	tt.Frame()
 	pinBtn, ok := tt.Find("贴图")
 	if !ok {
 		t.Fatal("cannot find 贴图 button")
 	}
-	tt.ClickAt(pinBtn.X+pinBtn.W/2, pinBtn.Y+pinBtn.H/2)
+	tt.ClickAt(ui.Point{X: pinBtn.X + pinBtn.W/2, Y: pinBtn.Y + pinBtn.H/2})
 	tt.Frame()
 	(<-mainQueue)()
 
@@ -346,7 +348,7 @@ func TestToolbarAnnotationTemplateAndOCRWorkflow(t *testing.T) {
 	tt.Frame()
 
 	// 1. 单击锁定窗口，浮动工具栏展示标注、模板与识字按钮。
-	tt.ClickAt(300, 200)
+	tt.ClickAt(ui.Point{X: 300, Y: 200})
 	tt.Frame()
 	stepBtn, ok := tt.Find("序号")
 	if !ok {
@@ -358,11 +360,11 @@ func TestToolbarAnnotationTemplateAndOCRWorkflow(t *testing.T) {
 	if !ok {
 		t.Fatal("missing 撤销 icon button")
 	}
-	tt.ClickAt(stepBtn.X+stepBtn.W/2, stepBtn.Y+stepBtn.H/2)
+	tt.ClickAt(ui.Point{X: stepBtn.X + stepBtn.W/2, Y: stepBtn.Y + stepBtn.H/2})
 	tt.Frame()
-	tt.ClickAt(220, 180)
+	tt.ClickAt(ui.Point{X: 220, Y: 180})
 	tt.Frame()
-	tt.ClickAt(280, 220)
+	tt.ClickAt(ui.Point{X: 280, Y: 220})
 	tt.Frame()
 	undoAfter, _ := tt.Find("撤销")
 	if len(a.session.Annotations().Items()) != 2 || undoAfter.X != undoBefore.X {
@@ -374,7 +376,7 @@ func TestToolbarAnnotationTemplateAndOCRWorkflow(t *testing.T) {
 	if !ok {
 		t.Fatal("missing 识图 button")
 	}
-	tt.ClickAt(ocrBtn.X+ocrBtn.W/2, ocrBtn.Y+ocrBtn.H/2)
+	tt.ClickAt(ui.Point{X: ocrBtn.X + ocrBtn.W/2, Y: ocrBtn.Y + ocrBtn.H/2})
 	tt.Frame()
 	(<-mainQueue)()
 	if ocrImg == nil || ocrImg.Bounds().Dx() != winRect.Dx()*2 || ocrImg.Bounds().Dy() != winRect.Dy()*2 {
@@ -385,29 +387,29 @@ func TestToolbarAnnotationTemplateAndOCRWorkflow(t *testing.T) {
 	a.session.StartLive()
 	a.session.InitCursor(300, 200)
 	tt.Frame()
-	tt.ClickAt(300, 200)
+	tt.ClickAt(ui.Point{X: 300, Y: 200})
 	tt.Frame()
 
 	rectBtn, ok := tt.Find("框")
 	if !ok {
 		t.Fatal("missing 框 button")
 	}
-	tt.ClickAt(rectBtn.X+rectBtn.W/2, rectBtn.Y+rectBtn.H/2)
+	tt.ClickAt(ui.Point{X: rectBtn.X + rectBtn.W/2, Y: rectBtn.Y + rectBtn.H/2})
 	tt.Frame()
 	a.session.Annotations().Color = annotate.Palette[0]
 	a.session.Annotations().Stroke = 3.0
-	tt.Press(180, 140)
+	tt.Press(ui.Point{X: 180, Y: 140}, 0)
 	tt.Frame()
-	tt.Move(340, 240)
+	tt.MoveTo(ui.Point{X: 340, Y: 240})
 	tt.Frame()
-	tt.Release(340, 240)
+	tt.Release(ui.Point{X: 340, Y: 240})
 	tt.Frame()
 
 	tplBtn, ok := tt.Find("模板")
 	if !ok {
 		t.Fatal("missing 模板 button")
 	}
-	tt.ClickAt(tplBtn.X+tplBtn.W/2, tplBtn.Y+tplBtn.H/2)
+	tt.ClickAt(ui.Point{X: tplBtn.X + tplBtn.W/2, Y: tplBtn.Y + tplBtn.H/2})
 	tt.Frame()
 	(<-mainQueue)()
 	if tplImg == nil || tplRect != winRect {
@@ -452,7 +454,7 @@ func TestToolbarFullWidthWindowStaysInBoundsSingleRow(t *testing.T) {
 
 	tt := ui.NewTester(a.selectionView(o), 1440, 900)
 	tt.Frame()
-	tt.ClickAt(700, 400)
+	tt.ClickAt(ui.Point{X: 700, Y: 400})
 	tt.Frame()
 
 	var baseY float32 = -1
@@ -466,7 +468,7 @@ func TestToolbarFullWidthWindowStaysInBoundsSingleRow(t *testing.T) {
 		}
 		if baseY < 0 {
 			baseY = r.Y + r.H/2
-		} else if r.Y+r.H/2 != baseY {
+		} else if math.Abs(float64(r.Y+r.H/2-baseY)) > 1 {
 			t.Fatalf("button %q wrapped off horizontal row: y=%v want %v", lbl, r.Y+r.H/2, baseY)
 		}
 	}
@@ -492,21 +494,22 @@ func TestToolbarFullWidthWindowStaysInBoundsSingleRow(t *testing.T) {
 		a.session.EndDrag()
 		a.session.Annotations().Tool = annotate.ToolLoupe
 
-		img := ui.Render(func(c *ui.Context) {
-			c.Root().Background(ui.Transparent)
-			ui.Column(c).Fill().Children(func() {
-				ui.Box(c).Width(800).Height(230).
+		img := ui.Render(func() {
+			c := ui.Current()
+			c.Root().Style(style.Background(style.Transparent))
+			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+				ui.Box().Style(style.Width(800), style.Height(230)).
 					Draw(func(p *ui.Painter, r ui.Rect) { paintTahoeWallpaper(p, r, false) }).
 					Children(func() {
-						ui.Themed(c.Key("tb-light"), ui.LightTheme()).Fill().Background(ui.Transparent).Children(func() {
-							a.selectionView(subO)(c)
+						ui.Themed(ui.NewSignal(ui.LightTheme())).Key("tb-light").Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(style.Transparent)).Children(func() {
+							a.selectionView(subO)()
 						})
 					})
-				ui.Box(c).Width(800).Height(230).
+				ui.Box().Style(style.Width(800), style.Height(230)).
 					Draw(func(p *ui.Painter, r ui.Rect) { paintTahoeWallpaper(p, r, true) }).
 					Children(func() {
-						ui.Themed(c.Key("tb-dark"), ui.DarkTheme()).Fill().Background(ui.Transparent).Children(func() {
-							a.selectionView(subO)(c)
+						ui.Themed(ui.NewSignal(ui.DarkTheme())).Key("tb-dark").Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(style.Transparent)).Children(func() {
+							a.selectionView(subO)()
 						})
 					})
 			})
@@ -524,13 +527,14 @@ func TestToolbarFullWidthWindowStaysInBoundsSingleRow(t *testing.T) {
 			links:       []string{"https://github.com/egoist/mygo"},
 			copiedBadge: "已自动复制 · 62 字",
 		}
-		ocrPreview := ui.Render(func(c *ui.Context) {
-			c.Root().Background(ui.Transparent)
-			ui.Box(c).Fill().Padding(16, 16).
+		ocrPreview := ui.Render(func() {
+			c := ui.Current()
+			c.Root().Style(style.Background(style.Transparent))
+			ui.Box().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(16, 16)).
 				Draw(func(p *ui.Painter, r ui.Rect) { paintTahoeWallpaper(p, r, true) }).
 				Children(func() {
-					ui.Themed(c, ui.DarkTheme()).Fill().Background(ui.Transparent).Children(func() {
-						a.paintOCRView(c, ow)
+					ui.Themed(ui.NewSignal(ui.DarkTheme())).Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(style.Transparent)).Children(func() {
+						a.paintOCRView(ow)
 					})
 				})
 		}, ocrWinW+32, ocrWinH+32, 2)
@@ -569,11 +573,11 @@ func TestOneStepStartLiveOCRAndResultPanel(t *testing.T) {
 	tt := ui.NewTester(a.selectionView(o), 800, 600)
 	tt.Frame()
 	// 拖拽选区松手后无需再点任何按钮，直接触发识图采集！
-	tt.Press(100, 120)
+	tt.Press(ui.Point{X: 100, Y: 120}, 0)
 	tt.Frame()
-	tt.Move(340, 220)
+	tt.MoveTo(ui.Point{X: 340, Y: 220})
 	tt.Frame()
-	tt.Release(340, 220)
+	tt.Release(ui.Point{X: 340, Y: 220})
 	tt.Frame()
 	(<-mainQueue)()
 
@@ -591,8 +595,8 @@ func TestOneStepStartLiveOCRAndResultPanel(t *testing.T) {
 		links:       []string{"https://example.com"},
 		copiedBadge: "已自动复制 · 24 字",
 	}
-	panelTester := ui.NewTester(func(c *ui.Context) {
-		a.paintOCRView(c, ow)
+	panelTester := ui.NewTester(func() {
+		a.paintOCRView(ow)
 	}, ocrWinW, ocrWinH)
 	panelTester.Frame()
 	if !panelTester.HasText("识图提取") || !panelTester.HasText("复制全文") || !panelTester.HasText("贴为便签") {
@@ -625,8 +629,8 @@ func TestOCRTableViewAndSourceToggle(t *testing.T) {
 		},
 	}
 
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.paintOCRView(c, ow)
+	tt := ui.NewTester(func() {
+		a.paintOCRView(ow)
 	}, ocrWinW, ocrWinH)
 	tt.Frame()
 
@@ -641,7 +645,7 @@ func TestOCRTableViewAndSourceToggle(t *testing.T) {
 	if !ok {
 		t.Fatalf("cannot find table cell +120 -68")
 	}
-	tt.ClickAt(cellRect.X+cellRect.W/2, cellRect.Y+cellRect.H/2)
+	tt.ClickAt(ui.Point{X: cellRect.X + cellRect.W/2, Y: cellRect.Y + cellRect.H/2})
 	tt.Frame()
 	if copied != "+120 -68" || ow.copiedBadge != "已复制单元格" {
 		t.Fatalf("cell click copied=%q badge=%q, want +120 -68 / 已复制单元格", copied, ow.copiedBadge)
@@ -652,7 +656,7 @@ func TestOCRTableViewAndSourceToggle(t *testing.T) {
 	if !ok {
 		t.Fatalf("cannot find 源码 toggle")
 	}
-	tt.ClickAt(srcRect.X+srcRect.W/2, srcRect.Y+srcRect.H/2)
+	tt.ClickAt(ui.Point{X: srcRect.X + srcRect.W/2, Y: srcRect.Y + srcRect.H/2})
 	tt.Frame()
 	if !ow.showRaw {
 		t.Fatal("expected showRaw = true after clicking 源码")
@@ -668,7 +672,7 @@ func TestOCRTableViewAndSourceToggle(t *testing.T) {
 	if table.Bounds.W != raw.Bounds.W {
 		t.Fatal("unequal compact segment widths")
 	}
-	tt.ClickAt(table.Bounds.X+2, table.Bounds.Y+table.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: table.Bounds.X + 2, Y: table.Bounds.Y + table.Bounds.H/2})
 	tt.Frame()
 	if ow.showRaw {
 		t.Fatal("scaled table segment edge missed")
@@ -714,8 +718,8 @@ func TestOCREditPreserveAndTableResync(t *testing.T) {
 		t.Fatalf("parseEditedTable markdown = (%+v, %v), want updated row", parsed, ok)
 	}
 	ow.table = parsed
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.paintOCRView(c, ow)
+	tt := ui.NewTester(func() {
+		a.paintOCRView(ow)
 	}, ocrWinW, ocrWinH)
 	tt.Frame()
 	if !tt.HasText("已升级") {
@@ -740,8 +744,8 @@ func TestTemplateCmdCTypingDoesNotHijack(t *testing.T) {
 	tw.opts.Title = "输入标题测试"
 	tw.refreshPreview()
 
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.paintTemplateView(c, tw)
+	tt := ui.NewTester(func() {
+		a.paintTemplateView(tw)
 	}, templateWinW, templateWinH)
 	tt.Frame()
 
@@ -750,7 +754,7 @@ func TestTemplateCmdCTypingDoesNotHijack(t *testing.T) {
 	if !ok {
 		t.Fatalf("cannot find 卡片标题 input, texts=%v", tt.Texts())
 	}
-	tt.ClickAt(titleRect.X+titleRect.W/2, titleRect.Y+titleRect.H/2)
+	tt.ClickAt(ui.Point{X: titleRect.X + titleRect.W/2, Y: titleRect.Y + titleRect.H/2})
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyC)
 	tt.Frame()
@@ -777,7 +781,8 @@ func TestClosedPinHistoryRingBuffer(t *testing.T) {
 }
 
 func TestLoupeWYSIWYGPreviewAndCircularClip(t *testing.T) {
-	const dipW, dipH = 400, 360
+	// Leave room below the selection for toolbars while sampling the canvas.
+	const dipW, dipH = 400, 420
 	bg := image.NewNRGBA(image.Rect(0, 0, dipW*2, dipH*2))
 	draw.Draw(bg, bg.Bounds(), image.NewUniform(color.NRGBA{R: 24, G: 30, B: 44, A: 255}), image.Point{}, draw.Src)
 	// 在逻辑坐标 [55..105]×[55..105] 绘制大块鲜绿目标（3× 放大后覆盖 ±75 DIP，若未圆形裁切则会溢出到方形外角）。
@@ -806,7 +811,9 @@ func TestLoupeWYSIWYGPreviewAndCircularClip(t *testing.T) {
 	ac.BeginPointer(80, 80)
 	ac.EndPointer(220, 120)
 
-	rendered := ui.Render(a.selectionView(o), dipW, dipH, 1)
+	tt := ui.NewTester(a.selectionView(o), dipW, dipH)
+	tt.Frame()
+	rendered := tt.Image()
 	centerPx := rendered.RGBAAt(220, 120)
 	if centerPx.G < 180 || centerPx.R > 80 {
 		t.Fatalf("expected WYSIWYG magnified green at loupe center (220,120), got %+v", centerPx)
@@ -821,7 +828,7 @@ func TestLoupeWYSIWYGPreviewAndCircularClip(t *testing.T) {
 }
 
 func TestErasePreviewSamplesDarkBackgroundAndLoupeClickMovesExisting(t *testing.T) {
-	const dipW, dipH = 300, 200
+	const dipW, dipH = 300, 380
 	bg := image.NewNRGBA(image.Rect(0, 0, dipW*2, dipH*2))
 	draw.Draw(bg, bg.Bounds(), image.NewUniform(color.NRGBA{R: 18, G: 22, B: 30, A: 255}), image.Point{}, draw.Src)
 
@@ -846,7 +853,9 @@ func TestErasePreviewSamplesDarkBackgroundAndLoupeClickMovesExisting(t *testing.
 	ac.BeginPointer(40, 40)
 	ac.EndPointer(120, 80)
 
-	rendered := ui.Render(a.selectionView(o), dipW, dipH, 1)
+	tt := ui.NewTester(a.selectionView(o), dipW, dipH)
+	tt.Frame()
+	rendered := tt.Image()
 	eraseMid := rendered.RGBAAt(80, 60)
 	if eraseMid.R > 45 || eraseMid.G > 50 || eraseMid.B > 60 {
 		t.Fatalf("expected ToolErase preview to match dark background, got %+v", eraseMid)

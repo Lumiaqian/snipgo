@@ -6,50 +6,29 @@ import (
 	"image/color"
 
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
-	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/beautify"
 	"snipgo/locales"
 )
 
-func (a *app) paintPalettePinOverlay(c *ui.Context, p *pinWin, w, h float32) {
+func (a *app) paintPalettePinOverlay(p *pinWin, w, h float32) {
 	if p == nil || len(p.paletteColors) == 0 || p.collapsed || p.editMode || p.rulerMode || p.compareMode || p.clickThrough {
 		return
 	}
-	pal := tahoe.CurrentPalette(c)
 	copyAndToast := func(val string) {
 		a.copyTextToClipboard(val)
 		p.setPinNotice(locales.CopiedValue(val))
 	}
 
 	renderHitBtn := func(key string, r image.Rectangle, sx, sy float32, radius float32, label, tip, val string) {
-		btn := ui.ButtonBase(c.Key(key)).
-			Absolute().
-			Left(float32(r.Min.X)*sx).
-			Top(float32(r.Min.Y)*sy).
-			Size(max(12, float32(r.Dx())*sx), max(12, float32(r.Dy())*sy)).
-			Radius(radius).
-			ZIndex(2).
-			Label(label).
-			Tooltip(tip).
-			Cursor(ui.CursorPointer)
-		if btn.Hovered() {
-			btn.Background(ui.RGBA(255, 255, 255, 0.08)).
-				Border(1.5, pal.Accent.Alpha(0.9))
-		} else {
-			btn.Border(1, ui.Transparent)
-		}
-		btn.HandleInput(func(ev ui.InputEvent) bool {
-			if ev.Kind == ui.InputPointerDown && (ev.Button == 1 || (ev.Button == 0 && ev.Mods == ui.Ctrl)) {
-				go mygo.RunOnMain(func() { a.popupPinMenu(p) })
-				return true
-			}
-			return false
-		})
-		if btn.Clicked() {
-			copyAndToast(val)
-		}
+		ui.ButtonBase().Key(key).Label(label).Tooltip(tip).
+			Style(s.Position(s.Absolute), s.Left(float32(r.Min.X)*sx), s.Top(float32(r.Min.Y)*sy),
+				s.Width(max(12, float32(r.Dx())*sx)), s.Height(max(12, float32(r.Dy())*sy)),
+				s.Radius(radius), s.ZIndex(2), s.Cursor(s.CursorPointer), s.Hover(s.Background(s.RGBA(255, 255, 255, .08)),
+					s.BorderWidth(1.5), s.BorderColor(s.Palette.Accent.Alpha(.9)))).
+			ContextMenu(func(menu *ui.Menu) { buildPinMenu(menu, a.pinMenuItems(p), p.win) }).OnClick(func() { copyAndToast(val) })
 	}
 
 	if len(p.paletteColors) == 1 {
@@ -80,21 +59,15 @@ func (a *app) paintPalettePinOverlay(c *ui.Context, p *pinWin, w, h float32) {
 	}
 }
 
-func (p *pinWin) paintPinNoticeOverlay(c *ui.Context) {
-	if p == nil || p.collapsed {
-		return
-	}
-	if toastTxt := p.paletteToast.Text(p.paletteToastFallback); toastTxt != "" {
-		ui.Row(c.Key("pin-palette-toast-wrap")).
-			Absolute().
-			Left(0).Right(0).Bottom(8).
-			Justify(ui.Center).
-			IgnoreInput(true).
-			ZIndex(9).
-			Children(func() {
-				tahoe.StatusBadge(c.Key("pin-palette-toast-badge"), toastTxt, true)
+func (p *pinWin) paintPinNoticeOverlay() {
+	ui.DynamicOn(func() string { return p.paletteToast.Text(p.paletteToastFallback) }, func(text string) {
+		if text != "" {
+			ui.Row().Key("pin-palette-toast-wrap").Style(s.Position(s.Absolute), s.Left(0), s.Right(0), s.Bottom(8),
+				s.Justify(s.Center), s.ZIndex(9)).IgnoreInput(true).Children(func() {
+				tahoe.StatusBadge(text, true)
 			})
-	}
+		}
+	})
 }
 
 func (p *pinWin) setPinNotice(msg string) {
@@ -106,9 +79,7 @@ func (p *pinWin) setPinNotice(msg string) {
 		fallback = &p.paletteToastFallback
 	}
 	p.paletteToast.Set(msg, p.win, fallback)
-	if p.win != nil && !p.win.IsDestroyed() {
-		p.win.Invalidate()
-	}
+	p.repaint()
 }
 
 func (a *app) copyPaletteCSS(p *pinWin) {

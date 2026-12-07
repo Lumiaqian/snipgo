@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"fmt"
 	"image"
 	"image/png"
 	"math"
@@ -11,6 +10,7 @@ import (
 	"github.com/Lumiaqian/mygo-ui-sdk/behaviors"
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 
@@ -22,6 +22,8 @@ import (
 const (
 	templateWinW = 940
 	templateWinH = 664
+	templateMinW = 800
+	templateMinH = 540
 )
 
 type templateWindow struct {
@@ -41,7 +43,9 @@ type templateWindow struct {
 	exporting     bool // 整图导出（渲染 + PNG 编码）正在后台进行
 	statusBadge   string
 	badge         badgeState
-	enter         *tahoe.PanelEnterState
+	options       *ui.Signal[beautify.TemplateOptions]
+	preview       ui.Signal[*ui.Bitmap]
+	busy          ui.Signal[bool]
 }
 
 func (tw *templateWindow) setStatusBadge(msg string) {
@@ -51,8 +55,6 @@ func (tw *templateWindow) setStatusBadge(msg string) {
 	}
 	tw.badge.Set(msg, tw.win, fallback)
 }
-
-type tplChoiceMatch struct{}
 
 func (a *app) templateOptionsFromConfig() beautify.TemplateOptions {
 	if a.hasTplOpts {
@@ -115,7 +117,6 @@ func (a *app) openTemplateWindow(img *image.NRGBA, anchor image.Rectangle) {
 		previewSrc:   prevSrc,
 		previewScale: prevScale,
 		opts:         opts,
-		enter:        &tahoe.PanelEnterState{},
 	}
 	tw.refreshPreview()
 	a.tplWin = tw
@@ -133,10 +134,10 @@ func (a *app) openTemplateWindow(img *image.NRGBA, anchor image.Rectangle) {
 		Panel:       false,
 		AlwaysOnTop: true,
 
-		MinWidth:  800,
-		MinHeight: 540,
-		Content: ui.View(func(c *ui.Context) {
-			a.paintTemplateView(c, tw)
+		MinWidth:  templateMinW,
+		MinHeight: templateMinH,
+		Content: ui.View(func() {
+			a.paintTemplateView(tw)
 		}),
 	})
 	tw.win.OnClosed(func() {
@@ -170,6 +171,7 @@ func (tw *templateWindow) refreshPreview() {
 	if tw.previewImg != nil {
 		tw.previewBmp = ui.NewBitmap(tw.previewImg)
 	}
+	tw.preview.Set(tw.previewBmp)
 	tw.renderedOpts = tw.opts
 	tw.renderedValid = true
 }
@@ -212,17 +214,13 @@ func (a *app) withFullExport(tw *templateWindow, done func(out *image.NRGBA, png
 		return
 	}
 	tw.exporting = true
-	if tw.win != nil && !tw.win.IsDestroyed() {
-		tw.win.Invalidate()
-	}
+	tw.busy.Set(true)
 	src, scale, opts := tw.srcImg, tw.srcScale, tw.opts
 	runBackground(func() {
 		out, pngBytes := renderTemplateExport(src, scale, opts)
 		runOnMain(func() {
 			tw.exporting = false
-			if tw.win != nil && !tw.win.IsDestroyed() {
-				tw.win.Invalidate()
-			}
+			tw.busy.Set(false)
 			if len(pngBytes) == 0 {
 				if a.tplWin == tw && tw.opts == opts {
 					tw.setStatusBadge(locales.TemplateExportFailed())
@@ -245,9 +243,6 @@ func (a *app) copyTemplateResult(tw *templateWindow) {
 		a.recordHistory(pngBytes, out.Bounds().Dx(), out.Bounds().Dy(), tw.srcScale)
 		tw.setStatusBadge(locales.TemplateImageCopiedSize(out.Bounds().Dx(), out.Bounds().Dy()))
 		a.sessionStatus(locales.TemplateCopied)
-		if tw.win != nil && !tw.win.IsDestroyed() {
-			tw.win.Invalidate()
-		}
 	})
 }
 
@@ -265,9 +260,6 @@ func (a *app) saveTemplateResultWithMode(tw *templateWindow, saveAs bool) {
 			a.SavePNG(pngBytes)
 		}
 		tw.setStatusBadge(locales.TemplateSaving())
-		if tw.win != nil && !tw.win.IsDestroyed() {
-			tw.win.Invalidate()
-		}
 	})
 }
 
@@ -281,358 +273,172 @@ func (a *app) pinTemplateResult(tw *templateWindow) {
 		at := pinPlacementNearCursorOnScreen(dipW, dipH)
 		a.ShowPin(out, pngBytes, at, dipW, dipH)
 		tw.setStatusBadge(locales.TemplatePinned())
-		if tw.win != nil && !tw.win.IsDestroyed() {
-			tw.win.Invalidate()
-		}
 	})
 }
 
-func (a *app) paintTemplateView(c *ui.Context, tw *templateWindow) {
-	c.Root().Background(ui.Transparent)
-	withAppTheme(c, func() {
-		if handlePanelWindowShortcuts(c, func() { a.closeTemplateWindow() }) {
-			return
-		}
+func (a *app) paintTemplateView(tw *templateWindow) {
+	c := ui.Current()
+	lang := c.Locale()
+	if tw.options == nil {
+		tw.options = ui.NewSignal(tw.opts)
+	}
+	if !tw.renderedValid || tw.renderedOpts != tw.opts {
+		tw.refreshPreview()
+	}
 
-		typing := c.FocusTakesText()
-		cmdC := c.Shortcut(ui.Cmd, ui.KeyC)
-		cmdShiftS := c.Shortcut(ui.Cmd|ui.Shift, ui.KeyS)
-		cmdS := c.Shortcut(ui.Cmd, ui.KeyS)
-		cmdT := c.Shortcut(ui.Cmd, ui.KeyT)
-		cmdEnter := c.Shortcut(ui.Cmd, ui.KeyEnter)
-		plainEnter := !typing && c.Shortcut(0, ui.KeyEnter)
-		plainT := !typing && c.Shortcut(0, ui.KeyT)
-
-		if (!typing && cmdC) || cmdEnter || plainEnter {
-			a.copyTemplateResult(tw)
-		} else if cmdShiftS {
-			a.saveTemplateResultWithMode(tw, true)
-		} else if cmdS {
-			a.saveTemplateResult(tw)
-		} else if cmdT || plainT {
-			a.pinTemplateResult(tw)
-		}
-
-		if !tw.renderedValid || tw.opts != tw.renderedOpts {
-			tw.refreshPreview()
-			a.persistTemplatePrefs(tw.opts)
-		}
-
-		winW, winH := templateWinW, templateWinH
-		if tw.win != nil && !tw.win.IsDestroyed() {
-			b := tw.win.Bounds()
-			if b.Width > 0 && b.Height > 0 {
-				winW, winH = b.Width, b.Height
-			}
-		}
-
-		p := tahoe.CurrentPalette(c)
-		root := tahoe.PanelEnter(c, tahoe.ContentPanel(c, tw.win), tw.enter)
-
-		root.Children(func() {
-			// 1. 顶部无框拖拽标题栏（右侧轻量状态徽标）
-			tahoe.PanelHeader(c, iconTemplate, locales.TemplateWindowTitle(), func() {
-				badge := tw.badge.Text(tw.statusBadge)
-				if tw.exporting {
-					badge = locales.TemplateExporting()
-				}
-				tahoe.StatusBadge(c, badge, true)
-			})
-
-			// 2. 主体左右分栏：左侧独立圆角透明预览画布 + 右侧参数侧边栏
-			mainRow := ui.Row(c).Grow(1).Padding(0, 18, 0, 18).Gap(14).AlignItems(ui.Stretch)
-			mainRow.Children(func() {
-				const sideW = 312
-				stageW := max(260, winW-sideW-68)
-				stageH := max(220, winH-48-54-36)
-
-				stage := ui.Box(c).
-					Grow(1).
-					FillHeight().
-					Radius(tahoe.ConcentricRadius(tahoe.WindowRadius(tw.win, panelCornerRadius), 16, 6)).
-					Clip().
-					Background(stageBackground(c, p.Dark)).
-					Border(1, p.CardBorder).
-					InsetShadow(0, 1, 0, 0, p.CardTopRim).
-					Padding(16, 16).
-					AlignItems(ui.Center).
-					Justify(ui.Center)
-				stage.Children(func() {
-					ui.Box(c).Absolute().Left(0).Top(0).Fill().IgnoreInput(true).Draw(paintStudioDotBackdrop)
-
-					if tw.previewBmp != nil && tw.previewImg != nil {
-						pb := tw.previewImg.Bounds()
-						fitW, fitH := fitBox(pb.Dx(), pb.Dy(), float32(stageW), float32(stageH))
-						ui.Image(c, tw.previewBmp).
-							Size(fitW, fitH).
-							Fit(ui.Contain).
-							Radius(6).
-							Shadow(0, 14, 34, 0, ui.RGBA(0, 0, 0, 0.55)).
-							Shadow(0, 3, 8, 0, ui.RGBA(0, 0, 0, 0.32))
+	withAppTheme(func() {
+		handlePanelWindowShortcuts(a.closeTemplateWindow)
+		copyImage := func() { a.copyTemplateResult(tw) }
+		save := func() { a.saveTemplateResult(tw) }
+		pin := func() { a.pinTemplateResult(tw) }
+		ui.Shortcut(ui.Cmd, ui.KeyC, copyImage)
+		ui.Shortcut(ui.Cmd, ui.KeyEnter, copyImage)
+		ui.Shortcut(0, ui.KeyEnter, copyImage)
+		ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyS, func() { a.saveTemplateResultWithMode(tw, true) })
+		ui.Shortcut(ui.Cmd, ui.KeyS, save)
+		ui.Shortcut(ui.Cmd, ui.KeyT, pin)
+		ui.Shortcut(0, ui.KeyT, pin)
+		tahoe.PanelEnter(tahoe.ContentPanel(tw.win)).Children(func() {
+			tahoe.PanelHeader(iconTemplate, locales.TemplateWindowTitle(), func() {
+				ui.DynamicOn(func() string {
+					if tw.busy.Get() {
+						return locales.TemplateExporting()
 					}
-
+					return tw.badge.Text(tw.statusBadge)
+				}, func(msg string) { tahoe.StatusBadge(msg, true) })
+			})
+			ui.Row().Style(s.Grow(1), s.Basis(0), s.MinHeight(0), s.Padding(0, 18), s.Gap(12), s.Align(s.Stretch)).Children(func() {
+				tahoe.Card(ui.Box()).Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Overflow(s.Clip), s.Padding(12),
+					s.Background(s.LightDark(s.RGB(236, 240, 247), s.RGB(19, 22, 29)))).Children(func() {
+					ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0)).IgnoreInput(true).Draw(paintStudioDotBackdrop)
+					ui.DynamicOn(tw.preview.Get, func(bitmap *ui.Bitmap) {
+						if bitmap != nil {
+							ui.Image(bitmap).Fit(ui.Contain).Style(s.Width(s.Fill), s.Height(s.Fill)).IgnoreInput(true)
+						}
+					})
 				})
-
-				// 右侧：参数侧边栏（带上下渐进滚动边缘模糊）
-				sideWrap := ui.Box(c).Width(sideW).FillHeight().Clip()
-				sideWrap.Children(func() {
-					sidebar := ui.Scroll(c).Fill().Padding(2, 2, 8, 2).ScrollbarInsets(2, 0, 6)
-					sidebar.Children(func() {
-						col := ui.Column(c).Gap(6)
-						col.Children(func() {
-							// A. 模板网格（2列×3行，全部 6 套模板一屏直达）
-							sectionTitle(c, locales.TemplateStyle())
-							metas := beautify.TemplatesIn(c.Locale())
-							tplGroup := behaviors.RadioGroup(c.Key("tpl-kind-group"), behaviors.RadioGroupOptions{
-								Label:       locales.TemplateStyle(),
-								Orientation: ui.Vertical,
-							})
-							tplGroup.Root.Gap(4).Children(func() {
-								for r := 0; r < len(metas); r += 2 {
-									r := r
-									row := ui.Row(c.Key(4000 + r)).Gap(5)
-									row.Children(func() {
-										a.paintTemplateChoiceCard(c.Key(4100+r), tplGroup, tw, metas[r])
-										if r+1 < len(metas) {
-											a.paintTemplateChoiceCard(c.Key(4100+r+1), tplGroup, tw, metas[r+1])
-										} else {
-											ui.Box(c).Grow(1)
-										}
-									})
-								}
-							})
-
-							// B. 纸张 / 风格配色
-							themes := beautify.TemplateThemesIn(tw.opts.Kind, c.Locale())
-							if len(themes) > 0 {
-								curIdx := ((tw.opts.Theme % len(themes)) + len(themes)) % len(themes)
-								themeRow := ui.Row(c).AlignItems(ui.Center).Gap(8)
-								themeRow.Children(func() {
-									sectionTitle(c, locales.PaperStyle())
-									ui.Spacer(c)
-									ui.Text(c, themes[curIdx].Name).FontSize(tahoe.TextSize(c, 11)).FontWeight(500).TextColor(p.ActiveText)
-								})
-								themeGroup := behaviors.RadioGroup(c.Key("tpl-theme-group"), behaviors.RadioGroupOptions{
-									Label: locales.PaperStyle(),
-								})
-								themeGroup.Root.Gap(8).AlignItems(ui.Center).Children(func() {
-									for i, th := range themes {
-										i, th := i, th
-										active := i == curIdx
-										btn := themeGroup.Item(c.Key(4300+i), th.Name, active, behaviors.RadioItemOptions{
-											Tooltip: th.Name,
-										}).
-											Size(28, 20).
-											Radius(10).
-											Padding(2, 2).
-											AlignItems(ui.Center).
-											Justify(ui.Center).
-											Background(ui.RGB(th.Preview.R, th.Preview.G, th.Preview.B)).
-											Shadow(0, 1, 3, 0, ui.RGBA(0, 0, 0, 0.24)).
-											Cursor(ui.CursorPointer)
-										targetScale := float32(1.0)
-										if btn.Pressed() {
-											targetScale = 0.94
-										} else if active || btn.Hovered() {
-											targetScale = 1.07
-										}
-										if sc := btn.AnimateTo("tpl-sw-sc", targetScale, tahoe.SpringPop()); sc != 1.0 && !c.Preferences().ReduceMotion {
-											btn.Scale(sc, sc)
-										}
-										bdTarget := p.SubtleBorder
-										if active {
-											bdTarget = p.Accent
-										} else if btn.Hovered() {
-											bdTarget = p.ActiveBorder
-										}
-										btn.Border(2, btn.AnimateColor("tpl-sw-bd", bdTarget, tahoe.ColorMorph()))
-										if active {
-											btn.InsetShadow(0, 0, 0, 1.5, ui.RGB(255, 255, 255))
-										}
-										btn.Children(func() {
-											ui.Box(c).Size(6.5, 6.5).Radius(3.25).Background(ui.RGB(th.Accent.R, th.Accent.G, th.Accent.B))
-										})
-										if btn.Clicked() {
-											tw.opts.Theme = i
-										}
-									}
-								})
-							}
-
-							// C. 文案编辑（标题 / 配文）
-							meta := beautify.TemplateMetaByKindIn(tw.opts.Kind, c.Locale())
-							sectionTitle(c, locales.CardText())
-							txtCard := tahoe.Card(c, ui.Column(c).Padding(8, 11).Gap(5))
-							txtCard.Children(func() {
-								ui.Column(c).Gap(2).Children(func() {
-									ui.Text(c, locales.Title()).FontSize(tahoe.TextSize(c, 10.5)).FontWeight(500).TextColor(p.TextMuted)
-									tahoe.TextInput(c.Key("tpl-title"), &tw.opts.Title).
-										Label(locales.CardTitle()).
-										Height(27).
-										Padding(0, 10).
-										FontSize(12).
-										Placeholder(meta.TitlePlaceholder)
-								})
-
-								ui.Column(c).Gap(2).Children(func() {
-									ui.Text(c, locales.Caption()).FontSize(tahoe.TextSize(c, 10.5)).FontWeight(500).TextColor(p.TextMuted)
-									tahoe.TextInput(c.Key("tpl-caption"), &tw.opts.Caption).
-										Label(locales.CardCaption()).
-										Height(27).
-										Padding(0, 10).
-										FontSize(12).
-										Placeholder(meta.CaptionPlaceholder)
-								})
-
-								if strings.TrimSpace(tw.opts.Title) != "" || strings.TrimSpace(tw.opts.Caption) != "" {
-									clearRow := ui.Row(c).Justify(ui.End)
-									clearRow.Children(func() {
-										if miniPillBtn(c, nil, locales.ClearText(), false) {
-											tw.opts.Title = ""
-											tw.opts.Caption = ""
-										}
-									})
-								}
-							})
-
-							// D. 版式与日期选项
-							sectionTitle(c, locales.LayoutOptions())
-							optCard := tahoe.Card(c, ui.Column(c).Padding(8, 11).Gap(7))
-							optCard.Children(func() {
-								tahoe.Switch(c, "tpl-date", &tw.opts.ShowDate, locales.ShowDateWatermark())
-								padSel := 1
-								switch tw.opts.Padding {
-								case beautify.PadCompact:
-									padSel = 0
-								case beautify.PadWide:
-									padSel = 2
-								}
-								padVals := []beautify.TemplatePadding{beautify.PadCompact, beautify.PadNormal, beautify.PadWide}
-								ui.Row(c).AlignItems(ui.Center).Gap(6).Children(func() {
-									ui.Text(c, locales.Padding()).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
-									ui.Spacer(c)
-									if picked := tahoe.Segmented(c, "tpl-pad", padSel, []string{locales.Compact(), locales.Standard(), locales.Wide()}); picked >= 0 {
-										tw.opts.Padding = padVals[picked]
-									}
-								})
-							})
-						})
+				ui.ScrollView().Style(s.Width(s.Percent(44)), s.MinWidth(310), s.MaxWidth(406),
+					s.MinHeight(0), s.Shrink(0)).ScrollbarInsets(s.Pad(2, 1, 8, 0)).Children(func() {
+					ui.Column().Style(s.Width(s.Fill), s.Padding(0, 11, 12, 0), s.Gap(7)).Children(func() {
+						a.templateControls(tw, lang)
 					})
 				})
 			})
-
-			// 3. 底部浮动导出动作栏（支持直接拖出 PNG）
-			footer := ui.Row(c).Height(54).Padding(0, 18).Gap(8).AlignItems(ui.Center).ZIndex(2)
-			footer.Children(func() {
-				dragBtn := ui.Row(c).
-					Label(locales.DragPNG()).
-					Tooltip(locales.DragTemplateHint()).
-					Height(28).
-					Padding(0, 11).
-					Gap(5).
-					AlignItems(ui.Center).
-					Cursor(ui.CursorGrab)
-				dragChip := tahoe.SecondaryChrome(c, dragBtn, dragBtn.Hovered(), 14)
-				dragChip.DragDataFrom(func() transfer.Data {
-					pngBytes := tw.ensureFullExport()
-					return tempPNGDragData(pngBytes, "SnipGo-Template")
+			ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Padding(8, 18), s.Shrink(0)).Children(func() {
+				actionPillBtn(iconDragFile, locales.DragPNGVisible(), locales.DragTemplateHint(), false, true).
+					Label(locales.DragPNG()).Disabled(&tw.busy).
+					Style(s.Cursor(s.CursorGrab)).DragDataFrom(func() transfer.Data {
+					return tempPNGDragData(tw.ensureFullExport(), "SnipGo-Template")
 				})
-				dragChip.Children(func() {
-					ui.Icon(c, iconDragFile).FontSize(13.5).TextColor(p.Text)
-					ui.Text(c, locales.DragPNGVisible()).FontSize(tahoe.TextSize(c, 11.5)).FontWeight(500).NoWrap().TextColor(p.Text)
-				})
-
-				meta := beautify.TemplateMetaByKindIn(tw.opts.Kind, c.Locale())
-				themes := beautify.TemplateThemesIn(tw.opts.Kind, c.Locale())
-				themeName := ""
-				if len(themes) > 0 {
-					themeName = themes[tw.opts.Theme%len(themes)].Name
-				}
-				estInfo := meta.Name
-				if themeName != "" {
-					estInfo = locales.FormatSeparator(estInfo, themeName)
-				}
-				if tw.srcImg != nil && tw.previewImg != nil && tw.previewSrc != nil && tw.previewSrc.Bounds().Dx() > 0 {
-					ratio := float64(tw.srcImg.Bounds().Dx()) / float64(tw.previewSrc.Bounds().Dx())
-					estW := int(math.Round(float64(tw.previewImg.Bounds().Dx()) * ratio))
-					estH := int(math.Round(float64(tw.previewImg.Bounds().Dy()) * ratio))
-					estInfo = locales.TemplatePreviewDimensions(estInfo, estW, estH)
-				}
-				ui.Text(c, estInfo).FontSize(tahoe.TextSize(c, 11)).TextColor(p.TextSecondary).SingleLine()
-				ui.Spacer(c)
-
-				if actionPillBtn(c, iconSave, locales.SavePNG(), locales.SaveTemplateTip(), false, true) {
-					a.saveTemplateResult(tw)
-				}
-				if actionPillBtn(c, iconPin, locales.Pin(), locales.PinTemplateTip(), false, true) {
-					a.pinTemplateResult(tw)
-				}
-				if actionPillBtn(c, iconCheck, locales.CopyRenderedImage(), locales.CopyTemplateTip(), true, false) {
-					a.copyTemplateResult(tw)
-				}
+				ui.Text(func() string {
+					opts := tw.options.Get()
+					label := beautify.TemplateMetaByKindIn(opts.Kind, lang).Name
+					if themes := beautify.TemplateThemesIn(opts.Kind, lang); len(themes) > 0 {
+						label = locales.FormatSeparator(label, themes[opts.Theme%len(themes)].Name)
+					}
+					if tw.srcImg != nil && tw.previewImg != nil && tw.previewSrc != nil && tw.previewSrc.Bounds().Dx() > 0 {
+						ratio := float64(tw.srcImg.Bounds().Dx()) / float64(tw.previewSrc.Bounds().Dx())
+						return locales.TemplatePreviewDimensions(label,
+							int(math.Round(float64(tw.previewImg.Bounds().Dx())*ratio)),
+							int(math.Round(float64(tw.previewImg.Bounds().Dy())*ratio)))
+					}
+					return label
+				}).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"),
+					s.FontSize(textSize(11)), s.TextColor(s.Palette.TextMuted)).TooltipTruncated()
+				actionPillBtn(iconSave, locales.SavePNG(), locales.SaveTemplateTip(), false, true).Disabled(&tw.busy).OnClick(save)
+				actionPillBtn(iconPin, locales.Pin(), locales.PinTemplateTip(), false, true).Disabled(&tw.busy).OnClick(pin)
+				actionPillBtn(iconCheck, locales.CopyRenderedImage(), locales.CopyTemplateTip(), true, false).Disabled(&tw.busy).OnClick(copyImage)
 			})
 		})
 	})
 }
 
-func (a *app) paintTemplateChoiceCard(c *ui.Context, group behaviors.RadioGroupParts, tw *templateWindow, meta beautify.TemplateMeta) {
-	p := tahoe.CurrentPalette(c)
-	active := tw.opts.Kind == meta.Kind
-	btn := group.Item(c, meta.Name, active, behaviors.RadioItemOptions{
-		Tooltip: meta.ShortDesc,
-	}).
-		Grow(1).
-		Height(33).
-		AlignItems(ui.Center).
-		Radius(11).
-		Cursor(ui.CursorPointer)
-	targetScale := float32(1.0)
-	if btn.Pressed() {
-		targetScale = 0.965
+func (a *app) templateControls(tw *templateWindow, lang string) {
+	update := func() {
+		tw.refreshPreview()
+		tw.options.Set(tw.opts)
+		a.persistTemplatePrefs(tw.opts)
 	}
-	if sc := btn.AnimateTo("tpl-card-sc", targetScale, tahoe.SpringPop()); sc != 1.0 && !c.Preferences().ReduceMotion {
-		btn.Scale(sc, sc)
+	sectionTitle := func(label string) {
+		ui.Text(label).Role(ui.RoleHeading).Style(s.FontSize(textSize(11.5)), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
 	}
-	if !active {
-		bgTarget := p.CardBg
-		if btn.Hovered() {
-			bgTarget = p.CardBgHover
-		}
-		btn.Background(btn.AnimateColor("tpl-card-bg", bgTarget, tahoe.ColorMorph())).
-			Border(1, p.CardBorder).
-			InsetShadow(0, 1, 0, 0, p.CardTopRim)
-	}
-	btn.Children(func() {
-		if active {
-			ui.Box(c.Key(fmt.Sprintf("tpl-act-%d", meta.Kind))).
-				Absolute().Fill().
-				Radius(12).
-				Background(p.ActiveBg).
-				Border(1, p.ActiveBorder).
-				InsetShadow(0, 1, 0, 0, p.CardTopRim).
-				ZIndex(0).
-				IgnoreInput(true).
-				Transition(ui.ElementTransition{
-					Match:     tplChoiceMatch{},
-					Animation: &springSnappy,
+	sectionTitle(locales.TemplateStyle())
+	group := behaviors.RadioGroup(behaviors.RadioGroupOptions{Label: locales.TemplateStyle(), Orientation: ui.Vertical})
+	group.Root.Style(s.Columns(s.Tracks(s.Fr(1), s.Fr(1))), s.Gap(5)).Children(func() {
+		for _, meta := range beautify.TemplatesIn(lang) {
+			active := func() bool { return tw.options.Get().Kind == meta.Kind }
+			group.Item(meta.Name, active, behaviors.RadioItemOptions{Tooltip: meta.ShortDesc}).Key(beautify.TemplateKindKey(meta.Kind)).
+				Style(s.MinWidth(0), s.MinHeight(textSize(33)), s.Padding(4, 7), s.Gap(5), s.Align(s.Center), s.Radius(10),
+					s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Cursor(s.CursorPointer),
+					s.Hover(s.Background(s.Palette.SurfaceHover)),
+					s.Checked(s.Background(s.Palette.Selection), s.BorderColor(s.Palette.Accent))).
+				OnClick(func() { tw.opts.Kind = meta.Kind; tw.opts.Theme = 0; update() }).
+				Children(func() {
+					ui.Icon(templateIconFor(meta.Kind)).AccessHidden(true).Style(s.FontSize(textSize(13)), s.Shrink(0))
+					ui.Text(meta.Name).Style(s.FontSize(textSize(11.5)), s.FontWeight(600), s.MinWidth(0), s.Grow(1))
 				})
 		}
-		ic := templateIconFor(meta.Kind)
-		icCol := p.TextSecondary
-		titleCol := p.Text
-		if active {
-			icCol = p.ActiveText
-			titleCol = p.ActiveText
+	})
+	ui.DynamicOn(func() beautify.TemplateKind { return tw.options.Get().Kind }, func(kind beautify.TemplateKind) {
+		themes := beautify.TemplateThemesIn(kind, lang)
+		if len(themes) == 0 {
+			return
 		}
-		ui.Row(c).FillWidth().Padding(0, 9).Gap(6).AlignItems(ui.Center).ZIndex(1).Children(func() {
-			ui.Icon(c, ic).FontSize(14).Shrink(0).TextColor(icCol)
-			ui.Text(c, meta.Name).FontSize(tahoe.TextSize(c, 11.5)).FontWeight(600).NoWrap().MaxLines(1).Ellipsis("…").Grow(1).TextColor(titleCol)
+		sectionTitle(locales.PaperStyle())
+		choices := behaviors.RadioGroup(behaviors.RadioGroupOptions{Label: locales.PaperStyle()})
+		choices.Root.Style(s.Gap(6), s.Wrap(true), s.Align(s.Center)).Children(func() {
+			for i, theme := range themes {
+				choices.Item(theme.Name, func() bool { return tw.options.Get().Theme%len(themes) == i },
+					behaviors.RadioItemOptions{Tooltip: theme.Name}).Key(i).Style(
+					s.Width(28), s.Height(20), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer),
+					s.Background(s.RGB(theme.Preview.R, theme.Preview.G, theme.Preview.B)), s.BorderWidth(1),
+					s.BorderColor(s.Palette.Border), s.Checked(s.BorderWidth(2), s.BorderColor(s.Palette.Accent))).
+					OnClick(func() { tw.opts.Theme = i; update() }).Children(func() {
+					ui.Box().Style(s.Width(7), s.Height(7), s.Radius(4), s.Background(s.RGB(theme.Accent.R, theme.Accent.G, theme.Accent.B)))
+				})
+			}
 		})
 	})
-	if btn.Clicked() {
-		tw.opts.Kind = meta.Kind
-		tw.opts.Theme = 0
-	}
+
+	title, caption := ui.NewSignal(tw.opts.Title), ui.NewSignal(tw.opts.Caption)
+	tahoe.SettingsSection(locales.CardText(), func() {
+		ui.Column().Style(s.Padding(4, 0), s.Gap(4)).Children(func() {
+			ui.Text(locales.Title()).Style(s.FontSize(textSize(11.5)), s.TextColor(s.Palette.TextMuted))
+			tahoe.TextInput(title).Placeholder(func() string {
+				return beautify.TemplateMetaByKindIn(tw.options.Get().Kind, lang).TitlePlaceholder
+			}).OnChange(func() { tw.opts.Title = title.Peek(); update() }).
+				Style(s.Width(s.Fill), s.MinHeight(textSize(27))).Label(locales.CardTitle())
+		})
+	}, func() {
+		ui.Column().Style(s.Padding(4, 0), s.Gap(4)).Children(func() {
+			ui.Text(locales.Caption()).Style(s.FontSize(textSize(11.5)), s.TextColor(s.Palette.TextMuted))
+			tahoe.TextInput(caption).Placeholder(func() string {
+				return beautify.TemplateMetaByKindIn(tw.options.Get().Kind, lang).CaptionPlaceholder
+			}).OnChange(func() { tw.opts.Caption = caption.Peek(); update() }).
+				Style(s.Width(s.Fill), s.MinHeight(textSize(27))).Label(locales.CardCaption())
+			ui.Show(func() bool { return strings.TrimSpace(title.Get()) != "" || strings.TrimSpace(caption.Get()) != "" }, func() {
+				miniPillBtn(nil, locales.ClearText(), false).Style(s.AlignSelf(s.End)).OnClick(func() {
+					title.Set("")
+					caption.Set("")
+					tw.opts.Title, tw.opts.Caption = "", ""
+					update()
+				})
+			})
+		})
+	})
+	tahoe.SettingsSection(locales.LayoutOptions(), func() {
+		date := ui.NewSignal(tw.opts.ShowDate)
+		tahoe.Switch("show-date", date, locales.ShowDateWatermark()).Style(s.Padding(5, 0)).
+			OnChange(func() { tw.opts.ShowDate = date.Peek(); update() })
+	}, func() {
+		values := []beautify.TemplatePadding{beautify.PadCompact, beautify.PadNormal, beautify.PadWide}
+		selected := settingSelection(func() beautify.TemplatePadding { return tw.options.Get().Padding }, values, 1)
+		segmentedSettingsRow("template-padding", locales.Padding(), selected,
+			[]string{locales.Compact(), locales.Standard(), locales.Wide()}, func() {
+				tw.opts.Padding = values[selected.Peek()]
+				update()
+			})
+	})
 }
 
 func templateIconFor(k beautify.TemplateKind) *ui.SVG {
@@ -674,14 +480,4 @@ func downscaleForPreview(src *image.NRGBA, maxSide int) (*image.NRGBA, float64) 
 		}
 	}
 	return dst, factor
-}
-
-func fitBox(w, h int, maxW, maxH float32) (float32, float32) {
-	if w <= 0 || h <= 0 || maxW <= 0 || maxH <= 0 {
-		return maxW, maxH
-	}
-	rw := maxW / float32(w)
-	rh := maxH / float32(h)
-	r := min(rw, rh)
-	return max(16, float32(w)*r), max(16, float32(h)*r)
 }

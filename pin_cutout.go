@@ -126,7 +126,7 @@ func (a *app) cutoutPinInPlace(p *pinWin) {
 			p.curW = newCurW
 			p.curH = newCurH
 			p.win.SetBounds(mygo.Rectangle{X: cx - newCurW/2, Y: cy - newCurH/2, Width: newCurW, Height: newCurH})
-			p.win.Invalidate()
+			p.repaint()
 			p.refreshShadowSoon()
 			_ = mygo.Clipboard.WriteImage(data)
 			a.recordHistory(data, cut.Bounds().Dx(), cut.Bounds().Dy(), scale)

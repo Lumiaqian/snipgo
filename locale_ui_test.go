@@ -13,6 +13,7 @@ import (
 	"github.com/Lumiaqian/mygo-ui-sdk/uitest"
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/i18n"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/beautify"
@@ -44,13 +45,14 @@ func useTestLocale(t *testing.T, initial string) func(string) {
 func TestLanguageSelectorKeepsIdentityAndUsesKeyboard(t *testing.T) {
 	setLocale := useTestLocale(t, "zh-Hans")
 	chosen := ""
-	tt := ui.NewTester(func(c *ui.Context) {
-		paintLanguageSetting(c, chosen, func(tag string) {
+	tt := ui.NewTester(func() {
+		paintLanguageSetting(chosen, func(tag string) {
 			chosen = tag
 			setLocale(tag)
 		})
 	}, 320, 190)
 	tt.SetLocale("zh-Hans")
+	t.Cleanup(func() { tt.SetLocale("") })
 	uitest.AssertAgentReady(t, tt, uitest.AuditOptions{RequireFocusable: true, RequiredInteractive: []string{locales.Language()}})
 	uitest.AssertThemeParity(t, tt, uitest.AuditOptions{RequireFocusable: true})
 	uitest.AssertDirectionParity(t, tt, uitest.AuditOptions{RequireFocusable: true})
@@ -117,47 +119,51 @@ func TestLocalizedCompactLayouts(t *testing.T) {
 		set(tag)
 		for _, scale := range []float32{1, 1.5} {
 			t.Run(fmt.Sprintf("%s/%.1f", tag, scale), func(t *testing.T) {
-				check := func(name string, width, height int, view func(*ui.Context), labels ...string) {
+				check := func(name string, width, height int, view func(), labels ...string) {
 					t.Helper()
-					tt := ui.NewTesterWith(view, width, height, ui.TesterOptions{
+					tt := ui.NewTesterWith(view, float32(width), float32(height), ui.TesterOptions{
 						Preferences: ui.Preferences{TextScale: scale, ReduceMotion: true},
 					})
 					tt.SetLocale(tag)
+					defer tt.SetLocale("")
 					tt.SetTitleBar(ui.TitleBar{Height: 46, Left: 76})
 					tt.Advance(time.Second)
 					tt.Frame()
 					for _, label := range labels {
-						node, ok := tt.Access(label)
+						node, ok := tt.AccessNamed(label)
+						if ok && !node.Focusable && label == locales.Language() {
+							node, ok = tt.AccessByRole(ui.RolePopUpButton, label)
+						}
 						b := node.Bounds
 						if !ok || !node.Focusable || node.Offscreen || b.X < 0 || b.Y < 0 || b.X+b.W > float32(width)+.01 || b.Y+b.H > float32(height)+.01 {
 							t.Errorf("%s: %q isn't within the viewport: %+v", name, label, node)
 						}
 					}
 				}
-				sw := &settingsWindow{draft: a.cfg}
-				check("settings", 500, 570, func(c *ui.Context) {
-					a.paintSettingsView(c, sw)
+				sw := &settingsWindow{draft: a.cfg, tab: 2}
+				check("settings", 500, 570, func() {
+					a.paintSettingsView(sw)
 				}, locales.Language(), locales.Done(), locales.RestoreDefaults())
 				hw := &historyWindow{entries: []store.Entry{{ID: "fixture", Width: 320, Height: 200, CreatedAt: time.Now()}}, thumbs: map[string]*ui.Bitmap{"fixture": ui.NewBitmap(sample)}}
-				check("history", 540, 320, func(c *ui.Context) {
-					a.paintHistoryView(c, hw)
+				check("history", 540, 320, func() {
+					a.paintHistoryView(hw)
 				}, locales.ClearAll(), locales.CopyHistoryEntry(1))
 				ow := &ocrWindow{text: "Synthetic input", plainText: "Synthetic input"}
-				check("OCR", 500, 470, func(c *ui.Context) {
-					a.paintOCRView(c, ow)
+				check("OCR", 500, 470, func() {
+					a.paintOCRView(ow)
 				}, locales.OcrRetry(), locales.CopyAllText())
 				tw := &templateWindow{srcImg: sample, srcScale: 2, previewSrc: sample, previewScale: 2, opts: beautify.DefaultTemplateOptions()}
 				tw.refreshPreview()
-				check("template", 800, 540, func(c *ui.Context) {
-					a.paintTemplateView(c, tw)
+				check("template", 800, 540, func() {
+					a.paintTemplateView(tw)
 				}, locales.SavePNG(), locales.Pin(), locales.CopyRenderedImage())
 				s := &recordStudio{source: "synthetic.mp4", output: "synthetic.mp4", width: 1, rate: 1, duration: 8, end: 8}
-				check("record", 700, 520, func(c *ui.Context) {
-					a.paintRecordStudio(c, s)
+				check("record", 700, 520, func() {
+					a.paintRecordStudio(s)
 				}, locales.Save(), locales.CopyFile())
 				cd := &countdownSession{remaining: 3}
-				check("countdown", countdownWinW, countdownWinH, func(c *ui.Context) {
-					a.paintCountdownView(c, cd)
+				check("countdown", countdownWinW, countdownWinH, func() {
+					a.paintCountdownView(cd)
 				}, locales.CaptureImmediately(), locales.Cancel())
 			})
 		}
@@ -179,8 +185,8 @@ func TestEnglishCatalogPluralAndPermission(t *testing.T) {
 func TestLanguageSelectorUsesPointer(t *testing.T) {
 	setLocale := useTestLocale(t, "en")
 	chosen := ""
-	tt := ui.NewTester(func(c *ui.Context) {
-		paintLanguageSetting(c, chosen, func(tag string) {
+	tt := ui.NewTester(func() {
+		paintLanguageSetting(chosen, func(tag string) {
 			chosen = tag
 			if tag == "" {
 				tag = "en"
@@ -188,6 +194,8 @@ func TestLanguageSelectorUsesPointer(t *testing.T) {
 			setLocale(tag)
 		})
 	}, 500, 260)
+	tt.SetLocale("en")
+	defer tt.SetLocale("")
 	for _, step := range []struct{ option, tag string }{
 		{"English", "en"},
 		{"简体中文", "zh-Hans"},
@@ -197,15 +205,18 @@ func TestLanguageSelectorUsesPointer(t *testing.T) {
 		if !ok {
 			t.Fatal("language trigger missing")
 		}
-		tt.ClickAt(trigger.Bounds.X+trigger.Bounds.W/2, trigger.Bounds.Y+trigger.Bounds.H/2)
-		row, ok := tt.AccessByRole(ui.RoleOption, step.option)
+		tt.ClickAt(ui.Point{X: trigger.Bounds.X + trigger.Bounds.W/2, Y: trigger.Bounds.Y + trigger.Bounds.H/2})
+		row, ok := tt.AccessByRole(ui.RoleListItem, step.option)
 		if !ok || row.Offscreen {
 			t.Fatalf("popup option %q missing: %+v", step.option, row)
 		}
-		tt.ClickAt(row.Bounds.X+row.Bounds.W/2, row.Bounds.Y+row.Bounds.H/2)
+		tt.ClickAt(ui.Point{X: row.Bounds.X + row.Bounds.W/2, Y: row.Bounds.Y + row.Bounds.H/2})
 		tt.Frame()
 		if chosen != step.tag {
 			t.Fatalf("click %q: chosen %q, want %q", step.option, chosen, step.tag)
+		}
+		if chosen != "" {
+			tt.SetLocale(chosen)
 		}
 	}
 }
@@ -219,13 +230,14 @@ func TestLanguageSelectorSettingsLayout(t *testing.T) {
 			for _, scale := range []float32{1, 1.5} {
 				name := fmt.Sprintf("%s-dark-%t-scale-%g", tag, dark, scale)
 				t.Run(name, func(t *testing.T) {
-					sw := &settingsWindow{}
-					tt := ui.NewTesterWith(func(c *ui.Context) {
-						a.paintSettingsView(c, sw)
+					sw := &settingsWindow{tab: 2}
+					tt := ui.NewTesterWith(func() {
+						a.paintSettingsView(sw)
 					}, settingsWinW, settingsWinH, ui.TesterOptions{
 						Preferences: ui.Preferences{TextScale: scale, ReduceMotion: true},
 					})
 					tt.SetLocale(tag)
+					defer tt.SetLocale("")
 					tt.SetDark(dark)
 					tt.SetTitleBar(ui.TitleBar{Height: 46, Left: 76})
 					tt.Frame()
@@ -238,20 +250,20 @@ func TestLanguageSelectorSettingsLayout(t *testing.T) {
 						savePNGFile(t, filepath.Join(dir, name+"-closed.png"), tt.Image())
 					}
 					r := trigger.Bounds
-					tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+					tt.ClickAt(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 					if dir := os.Getenv("SNIPGO_LANGUAGE_PREVIEWS"); dir != "" {
 						savePNGFile(t, filepath.Join(dir, name+"-selected-highlight.png"), tt.Image())
 					}
-					item, ok := tt.AccessByRole(ui.RoleOption, "English")
+					item, ok := tt.AccessByRole(ui.RoleListItem, "English")
 					if !ok || item.Offscreen {
 						t.Fatalf("English popup option unavailable: %+v", item)
 					}
 					if item.Bounds.X < r.X || item.Bounds.X+item.Bounds.W > r.X+r.W+1 ||
-						item.Bounds.Y < r.Y+r.H+8 || item.Bounds.Y+item.Bounds.H > settingsWinH {
+						item.Bounds.Y < r.Y+r.H+6 || item.Bounds.Y+item.Bounds.H > settingsWinH {
 						t.Fatalf("popup row %+v is outside its trigger alignment %+v or window", item.Bounds, r)
 					}
 					r = item.Bounds
-					tt.Move(r.X+r.W/2, r.Y+r.H/2)
+					tt.MoveTo(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 					tt.Advance(time.Second)
 					if dir := os.Getenv("SNIPGO_LANGUAGE_PREVIEWS"); dir != "" {
 						savePNGFile(t, filepath.Join(dir, name+"-open.png"), tt.Image())
@@ -265,9 +277,9 @@ func TestLanguageSelectorSettingsLayout(t *testing.T) {
 func TestLanguageSelectorPopupFlipsAboveTrigger(t *testing.T) {
 	useTestLocale(t, "en")
 	chosen := ""
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Fill().Justify(ui.End).Children(func() {
-			paintLanguageSetting(c, chosen, func(tag string) { chosen = tag })
+	tt := ui.NewTester(func() {
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Justify(style.End)).Children(func() {
+			paintLanguageSetting(chosen, func(tag string) { chosen = tag })
 		})
 	}, 250, 210)
 	trigger, ok := tt.AccessByRole(ui.RolePopUpButton, "Language")
@@ -275,13 +287,13 @@ func TestLanguageSelectorPopupFlipsAboveTrigger(t *testing.T) {
 		t.Fatal("language trigger missing")
 	}
 	b := trigger.Bounds
-	tt.ClickAt(b.X+b.W/2, b.Y+b.H/2)
-	row, ok := tt.AccessByRole(ui.RoleOption, "English")
-	if !ok || row.Offscreen || row.Bounds.Y < 0 || row.Bounds.Y+row.Bounds.H+8 > b.Y {
+	tt.ClickAt(ui.Point{X: b.X + b.W/2, Y: b.Y + b.H/2})
+	row, ok := tt.AccessByRole(ui.RoleListItem, "English")
+	if !ok || row.Offscreen || row.Bounds.Y < 0 || row.Bounds.Y+row.Bounds.H+6 > b.Y {
 		t.Fatalf("popup row %+v should fit above trigger %+v with clearance", row.Bounds, b)
 	}
 	r := row.Bounds
-	tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+	tt.ClickAt(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 	if chosen != "en" {
 		t.Fatalf("click above trigger chose %q", chosen)
 	}

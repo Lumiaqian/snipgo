@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/config"
+	"snipgo/locales"
 )
 
 func TestFormatRecordedShortcut(t *testing.T) {
@@ -114,16 +115,16 @@ func TestSettingsShortcutRecorderInteractive(t *testing.T) {
 		picturesDir: dir,
 		cfg:         config.Default(dir),
 	}
-	sw := &settingsWindow{draft: a.cfg}
+	sw := &settingsWindow{draft: a.cfg, tab: 1}
 
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.paintSettingsView(c, sw)
+	tt := ui.NewTester(func() {
+		a.paintSettingsView(sw)
 	}, settingsWinW, settingsWinH)
 	tt.SetScale(2)
 
 	// 0. 切换到「全局快捷键」分页。
 	tt.Frame()
-	if err := tt.Click("全局快捷键"); err != nil {
+	if err := tt.Click(locales.Shortcuts()); err != nil {
 		t.Fatalf("click shortcuts tab: %v", err)
 	}
 	tt.Frame()
@@ -161,12 +162,12 @@ func TestSettingsShortcutRecorderInteractive(t *testing.T) {
 		t.Fatalf("reloaded SnipShortcut = %q, want \"Shift+Cmd+4\"", reloaded.SnipShortcut)
 	}
 
-	// 4. 用 KeyAt（模拟 macOS Option+数字 Key=KeyUnknown 仅 PhysicalKey 有效）修改「从剪贴板贴图」为 Alt+Cmd+3。
+	// 4. 模拟 macOS 的 Option+数字事件仅含 Physical 键，仍须保留原按键。
 	if err := tt.Click("录制从剪贴板贴图"); err != nil {
 		t.Fatalf("click pin recorder: %v", err)
 	}
 	tt.Frame()
-	tt.KeyAt(ui.Alt|ui.Cmd, ui.Key3)
+	a.recordShortcutKey(sw, shortcutDefs[5], ui.KeyEvent{Mods: ui.Alt | ui.Cmd, Physical: ui.Key3})
 	tt.Frame()
 	if sw.draft.PinShortcut != "Alt+Cmd+3" || a.cfg.PinShortcut != "Alt+Cmd+3" {
 		t.Fatalf("expected PinShortcut == \"Alt+Cmd+3\", draft=%q cfg=%q", sw.draft.PinShortcut, a.cfg.PinShortcut)

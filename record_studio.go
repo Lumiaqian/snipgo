@@ -10,6 +10,7 @@ import (
 
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
+	style "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/video"
@@ -21,7 +22,7 @@ import (
 )
 
 type recordStudio struct {
-	enter                     *tahoe.PanelEnterState
+	viewChanged               ui.Signal[uint64]
 	scrubbing                 bool
 	badge                     badgeState
 	win                       *mygo.Window
@@ -41,7 +42,7 @@ var gifRates = []int{10, 15, 24, 30}
 
 func (a *app) openRecordStudio(r *regionRecording) {
 	a.closeRecordStudio()
-	s := &recordStudio{enter: &tahoe.PanelEnterState{}, source: r.path, hadAudio: r.hadAudio, width: min(max(a.cfg.RecordWidth, 0), 2), rate: min(max(a.cfg.RecordRate, 0), 3)}
+	s := &recordStudio{source: r.path, hadAudio: r.hadAudio, width: min(max(a.cfg.RecordWidth, 0), 2), rate: min(max(a.cfg.RecordRate, 0), 3)}
 	s.setOutput(r.path)
 	if r.interrupted {
 		s.status = locales.RecordInterrupted
@@ -70,7 +71,7 @@ func (a *app) openRecordStudio(r *regionRecording) {
 
 		AlwaysOnTop: true,
 
-		Content: ui.View(func(c *ui.Context) { a.paintRecordStudio(c, s) }),
+		Content: ui.View(func() { a.paintRecordStudio(s) }),
 	})
 	a.recStudio = s
 	s.win.OnClosed(func() {
@@ -120,6 +121,7 @@ func (s *recordStudio) dirty() {
 	} else {
 		s.setOutput("")
 	}
+	s.changed()
 }
 
 func (s *recordStudio) playPause() {
@@ -133,232 +135,286 @@ func (s *recordStudio) playPause() {
 	}
 }
 
-func (a *app) paintRecordStudio(c *ui.Context, s *recordStudio) {
-	c.Root().Background(ui.Transparent)
-	withAppTheme(c, func() {
-		ext := "MP4"
-		if s.format == 1 {
-			ext = "GIF"
-		}
-		tahoe.PanelEnter(c, tahoe.ContentPanel(c, s.win), s.enter).Padding(16).Gap(8).Children(func() {
-			s.paintHeader(c, ext)
-			s.paintStage(c)
-			s.paintTrim(c)
-			s.paintConfig(c)
-			a.paintRecordFooter(c, s, ext)
-			if c.Shortcut(0, ui.KeyEscape) || c.Shortcut(ui.Cmd, ui.KeyW) {
-				s.win.Close()
+func (s *recordStudio) changed() {
+	s.viewChanged.Update(func(v uint64) uint64 { return v + 1 })
+}
+
+func (s *recordStudio) extension() string {
+	if s.format == 1 {
+		return "GIF"
+	}
+	return "MP4"
+}
+
+func (a *app) paintRecordStudio(studio *recordStudio) {
+	_ = ui.Current().Locale()
+	withAppTheme(func() {
+		handlePanelWindowShortcuts(func() {
+			if studio.win != nil {
+				studio.win.Close()
 			}
+		})
+		ui.Shortcut(0, ui.KeySpace, func() {
+			if studio.cancel == nil {
+				studio.playPause()
+			}
+		})
+		ui.Shortcut(0, ui.KeyEnter, func() {
+			if studio.output == "" {
+				studio.export()
+			}
+		})
+		ui.Shortcut(ui.Cmd, ui.KeyS, func() { a.saveStudioOutput(studio, false) })
+		ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyS, func() { a.saveStudioOutput(studio, true) })
+		ui.Shortcut(ui.Cmd, ui.KeyC, func() { a.copyStudioOutput(studio) })
+		tahoe.PanelEnter(tahoe.ContentPanel(studio.win)).Children(func() {
+			tahoe.PanelHeader(iconRecord, locales.RecordWindowTitle(), nil)
+			ui.Column().Style(style.Grow(1), style.Basis(0), style.MinHeight(0),
+				style.Padding(0, 18, 8), style.Gap(7)).Children(func() {
+				studio.paintStage()
+				studio.paintTrim()
+				studio.paintConfig()
+				a.paintRecordFooter(studio)
+			})
 		})
 	})
 }
 
-func (s *recordStudio) paintHeader(c *ui.Context, ext string) {
-	p := tahoe.CurrentPalette(c)
-	busy := s.cancel != nil
-	tahoe.PanelHeader(c, iconRecord, locales.RecordWindowTitle(), func() {
-		label := s.status.Text()
-		if busy {
-			label = locales.RecordGenerating(ext, float64(s.progress)/100)
-		} else if label == "" && s.output != "" {
-			label = locales.RecordReady(ext)
-			if s.output == s.source && s.player != nil && s.player.Ready() {
-				w, h := s.player.Size()
-				label = locales.RecordReadyDimensions(ext, w, h)
-			}
-			if s.outputSize > 0 {
-				label = locales.RecordMediaSummary(label, s.end-s.start, float64(s.outputSize)/1e6)
-			}
-		} else if label == "" {
-			label = locales.RecordPending(ext)
-		}
-		if feedback := s.badge.Text(""); feedback != "" && !busy {
-			tahoe.StatusBadge(c, feedback, true)
-		} else if s.status != nil && !busy {
-			ui.Row(c).Radius(12).Padding(4, 10).Background(ui.RGBA(240, 155, 50, .16)).Children(func() {
-				ui.Text(c, label).FontSize(tahoe.TextSize(c, 11.5)).MaxLines(1).Ellipsis("…").TextColor(p.Text)
-			})
-		} else {
-			tahoe.StatusBadge(c, label, !busy && s.output != "")
-		}
-	})
+func (s *recordStudio) statusLabel() string {
+	_ = s.viewChanged.Get()
+	ext := s.extension()
+	if s.cancel != nil {
+		return locales.RecordGenerating(ext, float64(s.progress)/100)
+	}
+	if text := s.badge.Text(""); text != "" {
+		return text
+	}
+	if s.status != nil {
+		return s.status.Text()
+	}
+	if s.output == "" {
+		return locales.RecordPending(ext)
+	}
+	label := locales.RecordReady(ext)
+	if s.output == s.source && s.player != nil && s.player.Ready() {
+		w, h := s.player.Size()
+		label = locales.RecordReadyDimensions(ext, w, h)
+	}
+	if s.outputSize > 0 {
+		label = locales.RecordMediaSummary(label, s.end-s.start, float64(s.outputSize)/1e6)
+	}
+	return label
 }
 
-func (s *recordStudio) paintStage(c *ui.Context) {
-	p := tahoe.CurrentPalette(c)
-	ui.Box(c).FillWidth().Grow(1).Radius(tahoe.ConcentricRadius(tahoe.WindowRadius(s.win, panelCornerRadius), 16, 6)).Border(1, p.CardBorder).Background(stageBackground(c, p.Dark)).Padding(12).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-		if s.player != nil {
-			ui.Video(c, s.player).Fit(ui.Contain).Fill()
-			if s.player.Ready() {
-				if s.duration == 0 {
-					s.duration = s.player.Duration().Seconds()
-					s.end = s.duration
-				}
-				pos := s.player.Position().Seconds()
-				if s.player.Playing() && (pos >= s.end || pos+.1 < s.start) {
-					s.player.Seek(time.Duration(s.start * float64(time.Second)))
-				}
-				stamp := ui.Row(c).Absolute().Right(16).Bottom(16).Padding(3, 7).Radius(9).IgnoreInput(true)
-				prefs := c.Preferences()
-				if prefs.ReduceTransparency || prefs.HighContrast {
-					tahoe.MediaGlass(c, stamp)
-				} else {
-					stamp.Background(ui.RGBA(0, 0, 0, .6))
-				}
-				stamp.Children(func() {
-					ui.Text(c, locales.PlayerTime(s.player.Position().Seconds(), s.duration)).FontFeatures("tnum").FontSize(tahoe.TextSize(c, 11)).TextColor(ui.RGB(255, 255, 255))
-				})
+func (s *recordStudio) paintStage() {
+	ready := func() bool { return s.player != nil && s.player.Ready() }
+	if s.player != nil {
+		ui.Watch(s.player.Duration, func(duration, _ time.Duration) {
+			if s.duration == 0 && duration > 0 {
+				s.duration = duration.Seconds()
+				s.end = s.duration
+				s.changed()
 			}
-			c.After(100 * time.Millisecond)
+		})
+		ui.Watch(func() bool {
+			_ = s.viewChanged.Get()
+			pos := s.player.Position().Seconds()
+			playing := s.player.Playing()
+			return s.duration > 0 && playing && (pos >= s.end || pos+.1 < s.start)
+		}, func(outside, _ bool) {
+			if outside {
+				s.player.Seek(time.Duration(s.start * float64(time.Second)))
+			}
+		})
+	}
+	tahoe.Card(ui.Box()).Style(style.Width(style.Fill), style.Grow(1), style.Basis(0), style.MinHeight(0),
+		style.Overflow(style.Clip), style.Padding(8), style.Align(style.Center), style.Justify(style.Center),
+		style.Background(style.LightDark(style.RGB(236, 240, 247), style.RGB(19, 22, 29)))).Children(func() {
+		if s.player != nil {
+			ui.Video(s.player).Fit(ui.Contain).Style(style.Width(style.Fill), style.Height(style.Fill))
 		}
-		if s.player == nil || !s.player.Ready() {
+		ui.Show(ready, func() {
+			tahoe.MediaGlass(ui.Row().Style(style.Position(style.Absolute), style.Right(12), style.Bottom(10),
+				style.Padding(3, 7), style.Radius(9))).IgnoreInput(true).Children(func() {
+				ui.Text(func() string {
+					_ = s.viewChanged.Get()
+					return locales.PlayerTime(s.player.Position().Seconds(), s.duration)
+				}).Style(style.FontFeatures("tnum"), style.FontSize(textSize(11)), style.TextColor(style.RGB(255, 255, 255)))
+			})
+		}, func() {
 			label := locales.RecordLoadingPreview()
 			if s.player == nil && s.status != nil {
 				label = locales.RecordPreviewUnavailable()
 			}
-			ui.Box(c).Absolute().Fill().AlignItems(ui.Center).Justify(ui.Center).IgnoreInput(true).Children(func() { ui.Text(c, label).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextMuted) })
-		}
+			ui.Text(label).Style(style.FontSize(textSize(12)), style.TextColor(style.Palette.TextMuted))
+		})
+		tahoe.MediaGlass(ui.Row().Style(style.Position(style.Absolute), style.Left(12), style.Top(10),
+			style.MaxWidth(style.Percent(92)), style.Padding(4, 8), style.Radius(9))).Children(func() {
+			ui.Text(s.statusLabel).TooltipTruncated().Style(style.FontSize(textSize(11)), style.MinWidth(0),
+				style.TextColor(style.RGB(255, 255, 255)), style.SingleLine(true), style.Ellipsis("…"))
+		})
 	})
 }
 
-func recordEditCard(c *ui.Context, row ui.Element, busy bool) ui.Element {
-	card := tahoe.Card(c, row)
-	if busy {
-		card.Disabled(true).DimDisabled(false).IgnoreInput(true).Opacity(.55)
-	}
-	return card
-}
+func (s *recordStudio) editDisabled() bool { _ = s.viewChanged.Get(); return s.cancel != nil }
 
-func (s *recordStudio) paintTrim(c *ui.Context) {
-	busy := s.cancel != nil
-	recordEditCard(c, ui.Row(c).Padding(8, 12).Gap(10).AlignItems(ui.Center), busy).Children(func() {
-		ic := iconPlay
-		if s.player != nil && s.player.Playing() {
-			ic = iconPause
-		}
-		play := tahoe.IconToolControl(c, ic, locales.PlayPause(), locales.PlayPauseTip(), false, busy, ui.Transparent).Size(28, 28)
-		if !busy && (play.Clicked() || c.Shortcut(0, ui.KeySpace)) {
-			s.playPause()
-		}
-		if s.duration > 0 {
-			start, end := s.start, s.end
-			slider := ui.RangeSlider(c.Key("trim"), &start, &end, 0, s.duration, .1).Grow(1).Label(locales.TrimRange()).Disabled(busy)
-			if !busy && slider.Changed() {
+func (s *recordStudio) paintTrim() {
+	trimmed := func() bool { _ = s.viewChanged.Get(); return s.start != 0 || s.end != s.duration }
+	tahoe.Card(ui.Row()).Style(style.Padding(6, 10), style.Gap(6), style.Align(style.Center), style.Wrap(true), style.Shrink(0)).
+		Disabled(s.editDisabled).Children(func() {
+		playing := func() bool { return s.player != nil && s.player.Playing() }
+		ui.DynamicOn(playing, func(playing bool) {
+			glyph := iconPlay
+			if playing {
+				glyph = iconPause
+			}
+			tahoe.IconToolControl(glyph, locales.PlayPause(), locales.PlayPauseTip(), false, false, style.Transparent).OnClick(s.playPause)
+		})
+		ui.DynamicOn(func() float64 { _ = s.viewChanged.Get(); return s.duration }, func(duration float64) {
+			if duration <= 0 {
+				return
+			}
+			start, end := ui.NewSignal(s.start), ui.NewSignal(s.end)
+			ui.Watch(func() [2]float64 { _ = s.viewChanged.Get(); return [2]float64{s.start, s.end} }, func(span, _ [2]float64) {
+				start.Set(span[0])
+				end.Set(span[1])
+			})
+			ui.RangeSlider(start, end, 0, duration, .1).Key("trim").Label(locales.TrimRange()).
+				Style(style.Grow(1), style.MinWidth(100)).OnChange(func() {
 				old := s.start
-				s.start, s.end = start, end
+				s.start, s.end = start.Peek(), end.Peek()
 				s.dirty()
-				pos := s.end
-				if old != s.start {
-					pos = s.start
-				}
 				if s.player != nil {
-					s.player.Pause()
-					s.scrubbing = true
+					pos := s.end
+					if old != s.start {
+						pos = s.start
+					}
 					s.player.Seek(time.Duration(pos * float64(time.Second)))
 				}
-			}
-			if !busy && s.scrubbing && !slider.Pressed() && s.player != nil {
-				s.scrubbing = false
-				s.player.Seek(time.Duration(s.start * float64(time.Second)))
-				s.player.Play()
-			}
-		}
-		ui.Text(c, locales.TrimTimes(s.start, s.end)).FontFeatures("tnum").FontSize(tahoe.TextSize(c, 12)).NoWrap()
-		tahoe.StatusBadge(c, locales.Duration(s.end-s.start), false)
-		if (s.start != 0 || s.end != s.duration) && miniPillBtn(c, nil, locales.Reset(), false) && !busy {
-			s.start = 0
-			s.end = s.duration
-			s.dirty()
-		}
-	})
-}
-
-func (s *recordStudio) paintConfig(c *ui.Context) {
-	p := tahoe.CurrentPalette(c)
-	busy := s.cancel != nil
-	recordEditCard(c, ui.Row(c).Wrap().AlignItems(ui.Center).Padding(8, 12).Gap(8), busy).Children(func() {
-		field := func(label, id string, selected int, labels []string) int {
-			ui.Row(c).Shrink(0).Gap(8).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, label).FontSize(tahoe.TextSize(c, 11.5)).TextColor(p.TextMuted).NoWrap()
-				if next := tahoe.Segmented(c, id, selected, labels); next >= 0 {
-					selected = next
+			}).OnPress(func(pressed bool) {
+				if s.player == nil {
+					return
+				}
+				if pressed {
+					s.scrubbing = true
+					s.player.Pause()
+				} else if s.scrubbing {
+					s.scrubbing = false
+					s.player.Seek(time.Duration(s.start * float64(time.Second)))
+					s.player.Play()
 				}
 			})
-			return selected
-		}
-		width, rate, size, mute := s.width, s.rate, s.size, s.mute
-		format := field(locales.Format(), "record-format", s.format, []string{"MP4", "GIF"})
-		if format == 1 {
-			width = field(locales.WidthPx(), "gif-width", s.width, []string{"640", "960", "1280"})
-			rate = field(locales.FrameRateFPS(), "gif-rate", s.rate, []string{"10", "15", "24", "30"})
-		} else {
-			size = field(locales.Dimensions(), "mp4-size", s.size, []string{locales.Original(), "1080p"})
-			if s.hadAudio {
-				ui.Spacer(c)
-				tahoe.Switch(c, "mute-export", &mute, locales.MuteExport())
-			}
-		}
-		if !busy && (s.format != format || s.width != width || s.rate != rate || s.size != size || s.mute != mute) {
-			s.format, s.width, s.rate, s.size, s.mute = format, width, rate, size, mute
-			s.dirty()
-		}
-	})
-}
-
-func (a *app) paintRecordFooter(c *ui.Context, s *recordStudio, ext string) {
-	p := tahoe.CurrentPalette(c)
-	busy := s.cancel != nil
-	ui.Row(c).Height(44).Gap(8).AlignItems(ui.Center).Children(func() {
-		ready := s.output != "" && !busy
-		label := locales.GenerateBeforeDrag()
-		if ready {
-			label = locales.RecordDragFormat(ext)
-		}
-		drag := ui.ButtonBase(c).Height(28).PaddingX(11).Gap(5).AlignItems(ui.Center).Label(label).Disabled(!ready).DimDisabled(false)
-		tahoe.SecondaryChrome(c, drag, ready && drag.Hovered(), 14)
-		if ready {
-			drag.Cursor(ui.CursorGrab)
-			if data, e := transfer.FileData(s.output); e == nil {
-				drag.DragData(data)
-			}
-		} else {
-			drag.Cursor(ui.CursorDefault).Opacity(.55)
-		}
-		drag.Children(func() {
-			ui.Icon(c, iconDragFile).FontSize(14).TextColor(p.Text)
-			ui.Text(c, label).FontSize(tahoe.TextSize(c, 12)).NoWrap()
 		})
-		ui.Spacer(c)
-		if busy {
-			ui.Progress(c, float64(s.progress)/100).Width(120).Label(locales.ExportProgress())
-			if miniPillBtn(c, nil, locales.CancelExport(), false) {
-				s.cancel()
+		ui.Text(func() string {
+			_ = s.viewChanged.Get()
+			return locales.TrimTimes(s.start, s.end)
+		}).Style(style.FontFeatures("tnum"), style.FontSize(textSize(11.5)), style.NoWrap(true))
+		ui.DynamicOn(func() float64 { _ = s.viewChanged.Get(); return s.end - s.start }, func(duration float64) {
+			tahoe.StatusBadge(locales.Duration(duration), false)
+		})
+		ui.Show(trimmed, func() {
+			miniPillBtn(nil, locales.Reset(), false).OnClick(func() { s.start, s.end = 0, s.duration; s.dirty() })
+		})
+	})
+}
+
+func (s *recordStudio) paintConfig() {
+	field := func(key, label string, value *int, names []string) {
+		selected := ui.NewSignal(*value)
+		ui.Column().Style(style.Grow(1), style.MinWidth(108), style.Gap(3)).Children(func() {
+			ui.Text(label).Style(style.FontSize(textSize(11.5)), style.TextColor(style.Palette.TextMuted))
+			tahoe.SegmentedControl(selected, tahoe.SegmentedOptions{Key: key, Label: label, Labels: names, FillWidth: true, Compact: true}).
+				OnChange(func() { *value = selected.Peek(); s.dirty() })
+		})
+	}
+	tahoe.Card(ui.Row()).Style(style.Wrap(true), style.Align(style.Center), style.Padding(6, 10), style.Gap(8), style.Shrink(0)).
+		Disabled(s.editDisabled).Children(func() {
+		field("record-format", locales.Format(), &s.format, []string{"MP4", "GIF"})
+		ui.Show(func() bool { _ = s.viewChanged.Get(); return s.format == 1 }, func() {
+			field("gif-width", locales.WidthPx(), &s.width, []string{"640", "960", "1280"})
+			field("gif-rate", locales.FrameRateFPS(), &s.rate, []string{"10", "15", "24", "30"})
+		}, func() {
+			field("mp4-size", locales.Dimensions(), &s.size, []string{locales.Original(), "1080p"})
+			if s.hadAudio {
+				mute := ui.NewSignal(s.mute)
+				tahoe.Switch("mute-export", mute, locales.MuteExport()).Style(style.Width(textSize(128))).
+					OnChange(func() { s.mute = mute.Peek(); s.dirty() })
 			}
-		} else if !ready {
-			action := locales.ApplyTrim()
-			if s.format == 1 {
-				action = locales.GenerateGIF()
+		})
+	})
+}
+
+func (a *app) paintRecordFooter(s *recordStudio) {
+	ui.Row().Style(style.Gap(7), style.Align(style.Center), style.Justify(style.SpaceBetween),
+		style.Wrap(true), style.Shrink(0)).Children(func() {
+		dragLabel := func() string {
+			_ = s.viewChanged.Get()
+			if s.output == "" || s.cancel != nil {
+				return locales.GenerateBeforeDrag()
 			}
-			if actionPillBtn(c, iconCheck, action, locales.GenerateEnterTip(), true, false) || c.Shortcut(0, ui.KeyEnter) {
-				s.export()
+			return locales.RecordDragFormat(s.extension())
+		}
+		ui.DynamicOn(dragLabel, func(label string) {
+			ready := s.output != "" && s.cancel == nil
+			actionPillBtn(iconDragFile, label, label, false, true).Disabled(!ready).
+				Style(style.Cursor(style.CursorGrab)).DragDataFrom(func() transfer.Data {
+				data, _ := transfer.FileData(s.output)
+				return data
+			})
+		})
+		ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
+			mode := func() int {
+				_ = s.viewChanged.Get()
+				if s.cancel != nil {
+					return 0
+				}
+				if s.output != "" {
+					return 1
+				}
+				return 2 + s.format
 			}
-		} else {
-			saveAs := c.Shortcut(ui.Cmd|ui.Shift, ui.KeyS)
-			tahoe.GlassGroup(c, 13, 6, func(add func(ui.Element) ui.Element) {
-				if glassGroupBtn(c, add, iconSave, locales.Save(), locales.SaveRecordingTip()) || saveAs || c.Shortcut(ui.Cmd, ui.KeyS) {
-					a.saveRecording(s, saveAs)
+			ui.DynamicOn(mode, func(mode int) {
+				switch mode {
+				case 0:
+					ui.ProgressBar(func() float64 { _ = s.viewChanged.Get(); return float64(s.progress) / 100 }).
+						Style(style.Width(100)).Label(locales.ExportProgress())
+					miniPillBtn(nil, locales.CancelExport(), false).OnClick(func() {
+						if s.cancel != nil {
+							s.cancel()
+						}
+					})
+				case 1:
+					actionPillBtn(iconSave, locales.Save(), locales.SaveRecordingTip(), false, true).OnClick(func() { a.saveStudioOutput(s, false) })
+					actionPillBtn(iconCheck, locales.CopyFile(), locales.CopyFileTip(), true, false).OnClick(func() { a.copyStudioOutput(s) })
+				default:
+					label := locales.ApplyTrim()
+					if s.format == 1 {
+						label = locales.GenerateGIF()
+					}
+					actionPillBtn(iconCheck, label, locales.GenerateEnterTip(), true, false).OnClick(s.export)
 				}
 			})
-			if actionPillBtn(c, iconCheck, locales.CopyFile(), locales.CopyFileTip(), true, false) || c.Shortcut(ui.Cmd, ui.KeyC) {
-				if err := mygo.Clipboard.WriteFiles(s.output); err != nil {
-					s.status = func() string { return locales.CopyFailedDetail(uitext.Error(err)) }
-				} else {
-					s.status = nil
-					s.badge.setFor(locales.CopiedFile(), s.win, nil, 2500*time.Millisecond)
-				}
-			}
-		}
+		})
 	})
+}
+
+func (a *app) saveStudioOutput(s *recordStudio, ask bool) {
+	if s.output != "" && s.cancel == nil {
+		a.saveRecording(s, ask)
+	}
+}
+
+func (a *app) copyStudioOutput(s *recordStudio) {
+	if s.output == "" || s.cancel != nil {
+		return
+	}
+	if err := mygo.Clipboard.WriteFiles(s.output); err != nil {
+		s.status = func() string { return locales.CopyFailedDetail(uitext.Error(err)) }
+	} else {
+		s.status = nil
+		s.badge.setFor(locales.CopiedFile(), s.win, nil, 2500*time.Millisecond)
+	}
+	s.changed()
 }
 
 func (s *recordStudio) export() {
@@ -381,6 +437,7 @@ func (s *recordStudio) export() {
 	ctx, cancel := context.WithCancel(context.Background())
 	s.cancel = cancel
 	s.progress = 0
+	s.changed()
 	go func() {
 		studio, err := videocap.NewStudio()
 		if err == nil {
@@ -389,7 +446,7 @@ func (s *recordStudio) export() {
 				runOnMain(func() {
 					if !s.closed {
 						s.progress = n
-						s.win.Invalidate()
+						s.changed()
 					}
 				})
 			})
@@ -411,7 +468,7 @@ func (s *recordStudio) export() {
 					s.status = locales.LargeGIF
 				}
 			}
-			s.win.Invalidate()
+			s.changed()
 		})
 	}()
 }
@@ -445,7 +502,7 @@ func (a *app) saveRecording(s *recordStudio, ask bool) {
 				s.status = nil
 				s.badge.setFor(locales.RecordSaved(filepath.Base(dst)), s.win, nil, 2500*time.Millisecond)
 			}
-			s.win.Invalidate()
+			s.changed()
 		})
 	}()
 }

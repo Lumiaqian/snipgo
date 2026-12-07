@@ -7,6 +7,7 @@ import (
 	"snipgo/internal/annotate"
 	"strconv"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -36,7 +37,7 @@ func needsPreviewPixels(t annotate.Tool) bool {
 	return t == annotate.ToolLoupe || t == annotate.ToolMosaic || t == annotate.ToolErase
 }
 
-func (a *app) paintAnnotations(c *ui.Context, o *overlay, border image.Rectangle, canvasHovered bool) {
+func (a *app) paintAnnotations(o *overlay, border image.Rectangle, canvasHovered bool) {
 	ac := a.session.Annotations()
 	items := ac.Items()
 	selectedIdx := ac.Selected
@@ -94,10 +95,7 @@ func (a *app) paintAnnotations(c *ui.Context, o *overlay, border image.Rectangle
 	ox := float64(o.bounds.Min.X)
 	oy := float64(o.bounds.Min.Y)
 
-	ui.Box(c.Key("overlay-annotations")).Absolute().
-		Left(float32(border.Min.X)).Top(float32(border.Min.Y)).
-		Size(float32(border.Dx()), float32(border.Dy())).
-		ZIndex(3).
+	ui.Box().Key("overlay-annotations").Style(style.Position(style.Absolute), style.Left(float32(border.Min.X)), style.Top(float32(border.Min.Y)), style.ZIndex(3)).Style(style.Width(float32(border.Dx())), style.Height(float32(border.Dy()))).
 		IgnoreInput(true).
 		Draw(func(p *ui.Painter, r ui.Rect) {
 			baseX := r.X - float32(border.Min.X)
@@ -147,16 +145,16 @@ func paintCanvasAnnotations(p *ui.Painter, clipR ui.Rect, items []annotate.Item,
 					Y: float32(band.Min.Y),
 					W: float32(band.Dx()),
 					H: float32(band.Dy()),
-				}, ui.RGBA(0, 0, 0, 0.58), 0)
+				}, style.RGBA(0, 0, 0, 0.58), 0)
 			}
 			for _, sr := range spotUIRects {
-				p.Stroke(sr, ui.RGBA(255, 255, 255, 0.72), 6, 1.5)
+				p.Border(sr, style.RGBA(255, 255, 255, 0.72), 1.5, 6)
 			}
 		}
 
 		// 第三趟：上层高对比矢量标注
 		for _, it := range items {
-			col := ui.RGBA(it.Color.R, it.Color.G, it.Color.B, float32(it.Color.A)/255)
+			col := style.RGBA(it.Color.R, it.Color.G, it.Color.B, float32(it.Color.A)/255)
 			origStroke := max(1.5, it.Stroke)
 			sw := float32(origStroke) * scale
 			x0, y0 := toUI(it.P0)
@@ -166,19 +164,19 @@ func paintCanvasAnnotations(p *ui.Painter, clipR ui.Rect, items []annotate.Item,
 
 			switch it.Tool {
 			case annotate.ToolRect:
-				p.Stroke(ui.Rect{X: rx, Y: ry, W: rw, H: rh}, col, 4*scale, sw)
+				p.Border(ui.Rect{X: rx, Y: ry, W: rw, H: rh}, col, sw, 4*scale)
 			case annotate.ToolEllipse:
 				drawPreviewEllipse(p, rx, ry, rw, rh, sw, col)
 			case annotate.ToolArrow:
 				drawPreviewArrow(p, it.P0, it.P1, toUI, origStroke, scale, col)
 			case annotate.ToolPen:
-				drawPreviewHighlighter(p, it.Points, toUI, float32(max(10, it.Stroke))*scale, ui.RGBA(it.Color.R, it.Color.G, it.Color.B, 0.42))
+				drawPreviewHighlighter(p, it.Points, toUI, float32(max(10, it.Stroke))*scale, style.RGBA(it.Color.R, it.Color.G, it.Color.B, 0.42))
 			case annotate.ToolStep:
 				drawPreviewStepBadge(p, x0, y0, it.Step, it.Color, col, scale)
 			case annotate.ToolText:
 				fSize := float32(13+it.Stroke*2) * scale
-				p.RichText(x0+scale, y0+scale, 0, ui.Span{Text: it.Text, Size: fSize, Weight: 600, Color: ui.RGBA(0, 0, 0, 0.65)})
-				p.RichText(x0, y0, 0, ui.Span{Text: it.Text, Size: fSize, Weight: 600, Color: col})
+				p.RichText(x0+scale, y0+scale, 0, ui.Span{Text: it.Text, Style: style.Of(style.FontSize(fSize), style.FontWeight(600), style.TextColor(style.RGBA(0, 0, 0, 0.65)))})
+				p.RichText(x0, y0, 0, ui.Span{Text: it.Text, Style: style.Of(style.FontSize(fSize), style.FontWeight(600), style.TextColor(col))})
 			case annotate.ToolLoupe:
 				zoom := it.Zoom
 				if zoom <= 0 {
@@ -191,7 +189,7 @@ func paintCanvasAnnotations(p *ui.Painter, clipR ui.Rect, items []annotate.Item,
 
 		// 悬停跟随真·实时放大瞄准镜
 		if hoverLoupe != nil {
-			col := ui.RGBA(hoverLoupe.Color.R, hoverLoupe.Color.G, hoverLoupe.Color.B, float32(hoverLoupe.Color.A)/255)
+			col := style.RGBA(hoverLoupe.Color.R, hoverLoupe.Color.G, hoverLoupe.Color.B, float32(hoverLoupe.Color.A)/255)
 			hx, hy := toUI(hoverLoupe.P0)
 			rad := float32(annotate.LoupeRadius(hoverLoupe.Stroke)) * scale
 			zoom := hoverLoupe.Zoom
@@ -256,15 +254,15 @@ func samplePerimeterColor(src canvasPreviewSource, p0, p1 annotate.PointF) (colo
 }
 
 func drawErasePreview(p *ui.Painter, r ui.Rect, p0, p1 annotate.PointF, src canvasPreviewSource) {
-	fillCol := ui.RGBA(236, 238, 244, 0.85)
+	fillCol := style.RGBA(236, 238, 244, 0.85)
 	if col, ok := samplePerimeterColor(src, p0, p1); ok {
-		fillCol = ui.RGBA(col.R, col.G, col.B, 0.94)
+		fillCol = style.RGBA(col.R, col.G, col.B, 0.94)
 	}
 	p.Fill(r, fillCol, 3)
-	p.StrokeDashed(r, ui.RGBA(10, 132, 255, 0.55), 3, 1.1)
+	p.StrokeDashed(r, style.RGBA(10, 132, 255, 0.55), 3, 1.1)
 }
 
-func drawPreviewLoupe(p *ui.Painter, p0Logical annotate.PointF, x0, y0, x1, y1, rad, scale float32, zoom float64, accent ui.Color, src canvasPreviewSource, isGhost bool) {
+func drawPreviewLoupe(p *ui.Painter, p0Logical annotate.PointF, x0, y0, x1, y1, rad, scale float32, zoom float64, accent style.Color, src canvasPreviewSource, isGhost bool) {
 	if rad < 10 {
 		rad = 48 * scale
 	}
@@ -284,10 +282,10 @@ func drawPreviewLoupe(p *ui.Painter, p0Logical annotate.PointF, x0, y0, x1, y1, 
 			lx1, ly1 := x1-ux*(rimOuter+scale), y1-uy*(rimOuter+scale)
 			var stem ui.Path
 			stem.Cap(ui.RoundCap).MoveTo(lx0, ly0).LineTo(lx1, ly1)
-			p.StrokePath(&stem, 3.6*scale, ui.RGBA(255, 255, 255, 0.85))
+			p.StrokePath(&stem, 3.6*scale, style.RGBA(255, 255, 255, 0.85))
 			p.StrokePath(&stem, 2.0*scale, accent)
 		}
-		p.Stroke(ui.Rect{X: x0 - tr, Y: y0 - tr, W: tr * 2, H: tr * 2}, accent, tr, 2*scale)
+		p.Border(ui.Rect{X: x0 - tr, Y: y0 - tr, W: tr * 2, H: tr * 2}, accent, 2*scale, tr)
 		dotR := 2 * scale
 		p.Fill(ui.Rect{X: x0 - dotR, Y: y0 - dotR, W: dotR * 2, H: dotR * 2}, accent, dotR)
 	}
@@ -300,7 +298,7 @@ func drawPreviewLoupe(p *ui.Painter, p0Logical annotate.PointF, x0, y0, x1, y1, 
 	if isGhost {
 		shAlpha = 0.14
 	}
-	p.Shadow(whiteRingR, outerR, 0, 3.5*scale, 11*scale, 0, ui.RGBA(0, 0, 0, shAlpha))
+	p.Shadow(whiteRingR, outerR, 0, 3.5*scale, 11*scale, 0, style.RGBA(0, 0, 0, shAlpha))
 
 	hasLiveRegion := false
 	if sx, sy, ok := src.scaleXY(); ok && src.bmp != nil {
@@ -324,7 +322,7 @@ func drawPreviewLoupe(p *ui.Painter, p0Logical annotate.PointF, x0, y0, x1, y1, 
 			dy1 := lensR.Y + float32((cy1-uy0)/uH)*lensR.H
 			srcR := ui.Rect{X: float32(cx0), Y: float32(cy0), W: float32(cx1 - cx0), H: float32(cy1 - cy0)}
 			dstR := ui.Rect{X: dx0, Y: dy0, W: dx1 - dx0, H: dy1 - dy0}
-			p.Fill(lensR, ui.RGB(255, 255, 255), rad)
+			p.Fill(lensR, style.RGB(255, 255, 255), rad)
 			p.Clip(lensR, rad, func() {
 				p.ImageRegion(src.bmp, srcR, dstR, ui.ImageOptions{})
 			})
@@ -338,15 +336,15 @@ func drawPreviewLoupe(p *ui.Painter, p0Logical annotate.PointF, x0, y0, x1, y1, 
 		p.Line(x1, y1-crossLen, x1, y1+crossLen, 1.2, crossCol)
 	}
 
-	p.Stroke(whiteRingR, ui.RGB(255, 255, 255), outerR, ringW+0.5)
-	p.Stroke(accentRingR, accent, rimOuter, accentW+0.4)
+	p.Border(whiteRingR, style.RGB(255, 255, 255), ringW+0.5, outerR)
+	p.Border(accentRingR, accent, accentW+0.4, rimOuter)
 }
 
 func drawSelectionHandles(p *ui.Painter, it annotate.Item, x0, y0, x1, y1, scale float32) {
-	hi := ui.RGB(10, 132, 255)
+	hi := style.RGB(10, 132, 255)
 	dot := func(cx, cy float32) {
-		p.Fill(ui.Rect{X: cx - 5, Y: cy - 5, W: 10, H: 10}, ui.RGB(255, 255, 255), 5)
-		p.Stroke(ui.Rect{X: cx - 5, Y: cy - 5, W: 10, H: 10}, hi, 5, 2)
+		p.Fill(ui.Rect{X: cx - 5, Y: cy - 5, W: 10, H: 10}, style.RGB(255, 255, 255), 5)
+		p.Border(ui.Rect{X: cx - 5, Y: cy - 5, W: 10, H: 10}, hi, 2, 5)
 	}
 	switch it.Tool {
 	case annotate.ToolStep, annotate.ToolText:
@@ -368,14 +366,14 @@ func drawSelectionHandles(p *ui.Painter, it annotate.Item, x0, y0, x1, y1, scale
 		rx, ry := min(x0, x1), min(y0, y1)
 		rw, rh := float32(math.Abs(float64(x1-x0))), float32(math.Abs(float64(y1-y0)))
 		if it.Tool != annotate.ToolArrow {
-			p.StrokeDashed(ui.Rect{X: rx - 2, Y: ry - 2, W: rw + 4, H: rh + 4}, ui.RGBA(64, 172, 255, 0.75), 4, 1)
+			p.StrokeDashed(ui.Rect{X: rx - 2, Y: ry - 2, W: rw + 4, H: rh + 4}, style.RGBA(64, 172, 255, 0.75), 4, 1)
 		}
 		dot(x0, y0)
 		dot(x1, y1)
 	}
 }
 
-func drawPreviewEllipse(p *ui.Painter, rx, ry, rw, rh, sw float32, col ui.Color) {
+func drawPreviewEllipse(p *ui.Painter, rx, ry, rw, rh, sw float32, col style.Color) {
 	if rw < 1 || rh < 1 {
 		return
 	}
@@ -396,7 +394,7 @@ func drawPreviewEllipse(p *ui.Painter, rx, ry, rw, rh, sw float32, col ui.Color)
 	p.StrokePath(&path, sw, col)
 }
 
-func drawPreviewArrow(p *ui.Painter, p0, p1 annotate.PointF, toUI func(annotate.PointF) (float32, float32), origStroke float64, scale float32, col ui.Color) {
+func drawPreviewArrow(p *ui.Painter, p0, p1 annotate.PointF, toUI func(annotate.PointF) (float32, float32), origStroke float64, scale float32, col style.Color) {
 	poly, ok := annotate.ArrowPolygon(p0, p1, origStroke)
 	if !ok {
 		return
@@ -419,7 +417,7 @@ func drawPreviewArrow(p *ui.Painter, p0, p1 annotate.PointF, toUI func(annotate.
 	}
 }
 
-func drawPreviewHighlighter(p *ui.Painter, pts []annotate.PointF, toUI func(annotate.PointF) (float32, float32), pw float32, ink ui.Color) {
+func drawPreviewHighlighter(p *ui.Painter, pts []annotate.PointF, toUI func(annotate.PointF) (float32, float32), pw float32, ink style.Color) {
 	if len(pts) == 0 {
 		return
 	}
@@ -440,34 +438,34 @@ func drawPreviewHighlighter(p *ui.Painter, pts []annotate.PointF, toUI func(anno
 	p.StrokePath(&path, pw, ink)
 }
 
-func drawPreviewStepBadge(p *ui.Painter, cx, cy float32, step int, rawCol color.NRGBA, col ui.Color, scale float32) {
+func drawPreviewStepBadge(p *ui.Painter, cx, cy float32, step int, rawCol color.NRGBA, col style.Color, scale float32) {
 	rad := 13 * scale
 	rim := 2 * scale
-	p.Shadow(ui.Rect{X: cx - rad - rim, Y: cy - rad - rim, W: (rad + rim) * 2, H: (rad + rim) * 2}, rad+rim, 0, 1.5*scale, 4*scale, 0, ui.RGBA(0, 0, 0, 0.38))
-	p.Fill(ui.Rect{X: cx - rad - rim, Y: cy - rad - rim, W: (rad + rim) * 2, H: (rad + rim) * 2}, ui.RGB(255, 255, 255), rad+rim)
+	p.Shadow(ui.Rect{X: cx - rad - rim, Y: cy - rad - rim, W: (rad + rim) * 2, H: (rad + rim) * 2}, rad+rim, 0, 1.5*scale, 4*scale, 0, style.RGBA(0, 0, 0, 0.38))
+	p.Fill(ui.Rect{X: cx - rad - rim, Y: cy - rad - rim, W: (rad + rim) * 2, H: (rad + rim) * 2}, style.RGB(255, 255, 255), rad+rim)
 	p.Fill(ui.Rect{X: cx - rad, Y: cy - rad, W: rad * 2, H: rad * 2}, col, rad)
 
-	numCol := ui.RGB(255, 255, 255)
+	numCol := style.RGB(255, 255, 255)
 	if int(rawCol.R)+int(rawCol.G)+int(rawCol.B) > 650 {
-		numCol = ui.RGB(24, 24, 28)
+		numCol = style.RGB(24, 24, 28)
 	}
 	span := ui.Span{
-		Text:     strconv.Itoa(step),
-		Size:     13.5 * scale,
-		Weight:   700,
-		Features: "tnum",
-		Color:    numCol,
+		Text: strconv.Itoa(step),
+		Style: style.Of(style.FontSize(13.5*scale),
+			style.FontWeight(700),
+			style.FontFeatures("tnum"),
+			style.TextColor(numCol)),
 	}
-	tw, th := p.MeasureText(0, span)
-	p.RichText(cx-tw*0.5, cy-th*0.5, 0, span)
+	metrics := ui.ShapeText(span.Text, span.Style, 0)
+	p.RichText(cx-metrics.Width*0.5, cy-metrics.Height*0.5, 0, span)
 }
 
 func drawMosaicPreview(p *ui.Painter, r ui.Rect, p0, p1 annotate.PointF, scale float32, src canvasPreviewSource) {
 	cell := max(float32(4), 10*scale)
 	sx, sy, hasImg := src.scaleXY()
 	if !hasImg || src.img == nil || r.W <= 0 || r.H <= 0 {
-		c1 := ui.RGBA(40, 44, 52, 0.78)
-		c2 := ui.RGBA(180, 186, 198, 0.78)
+		c1 := style.RGBA(40, 44, 52, 0.78)
+		c2 := style.RGBA(180, 186, 198, 0.78)
 		row := 0
 		for y := r.Y; y < r.Y+r.H; y += cell {
 			h := min(cell, r.Y+r.H-y)
@@ -483,7 +481,7 @@ func drawMosaicPreview(p *ui.Painter, r ui.Rect, p0, p1 annotate.PointF, scale f
 			}
 			row++
 		}
-		p.StrokeDashed(r, ui.RGBA(255, 255, 255, 0.65), 2, 1)
+		p.StrokeDashed(r, style.RGBA(255, 255, 255, 0.65), 2, 1)
 		return
 	}
 
@@ -507,7 +505,7 @@ func drawMosaicPreview(p *ui.Painter, r ui.Rect, p0, p1 annotate.PointF, scale f
 			c10 := src.img.NRGBAAt(clampX(px+1), clampY(py))
 			c01 := src.img.NRGBAAt(clampX(px), clampY(py+1))
 			c11 := src.img.NRGBAAt(clampX(px+1), clampY(py+1))
-			avg := ui.RGB(
+			avg := style.RGB(
 				uint8((int(c00.R)+int(c10.R)+int(c01.R)+int(c11.R))/4),
 				uint8((int(c00.G)+int(c10.G)+int(c01.G)+int(c11.G))/4),
 				uint8((int(c00.B)+int(c10.B)+int(c01.B)+int(c11.B))/4),
@@ -515,5 +513,5 @@ func drawMosaicPreview(p *ui.Painter, r ui.Rect, p0, p1 annotate.PointF, scale f
 			p.Fill(ui.Rect{X: x, Y: y, W: w, H: h}, avg, 0)
 		}
 	}
-	p.StrokeDashed(r, ui.RGBA(255, 255, 255, 0.45), 2, 1)
+	p.StrokeDashed(r, style.RGBA(255, 255, 255, 0.45), 2, 1)
 }

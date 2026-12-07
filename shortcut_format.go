@@ -5,182 +5,12 @@ import (
 	"strings"
 
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/config"
 	"snipgo/locales"
 )
-
-func (a *app) shortcutRecorderRow(c *ui.Context, p tahoe.Palette, sw *settingsWindow, def shortcutItemDef, defCfg config.Settings) {
-	valPtr := def.ptr(&sw.draft)
-	defVal := *def.ptr(&defCfg)
-	recording := sw.recordingID == def.id
-	regErr := a.shortcutError(def.id)
-
-	row := ui.Row(c.Key("sc-row-" + def.id)).MinHeight(30).AlignItems(ui.Center).Gap(8)
-	row.Children(func() {
-		ui.Text(c, def.label()).Grow(1).FontSize(tahoe.TextSize(c, 12)).TextColor(p.Text)
-		if regErr != nil && !recording {
-			ui.Text(c, locales.ShortcutOccupied()).FontSize(10.5).FontWeight(600).TextColor(ui.RGB(235, 68, 60))
-		}
-
-		if recording {
-			recBtn := ui.ButtonBase(c.Key("sc-rec-"+def.id)).
-				Label(locales.RecordShortcutLabel(def.label())).
-				Tooltip(locales.ShortcutRecordingTip()).
-				Height(28).
-				Padding(0, 10).
-				Gap(5).
-				AlignItems(ui.Center).
-				Radius(11).
-				Background(p.ActiveBg).
-				Border(1.5, p.Accent).
-				InsetShadow(0, 1, 0, 0, p.CardTopRim).
-				Cursor(ui.CursorPointer).
-				AutoFocus()
-			recBtn.HandleInput(func(ev ui.InputEvent) bool {
-				switch ev.Kind {
-				case ui.InputText:
-					return true
-				case ui.InputKeyUp:
-					sw.recordingMods = ev.Mods
-					c.Invalidate()
-					return true
-				case ui.InputKeyDown:
-					sw.recordingMods = ev.Mods
-					if ev.Mods == 0 && (ev.Key == ui.KeyEscape || ev.PhysicalKey == ui.KeyEscape) {
-						sw.recordingErr = nil
-						a.stopShortcutRecording(sw, true)
-						c.Invalidate()
-						return true
-					}
-					if shortcutKeyToken(ev.PhysicalKey) == "" && shortcutKeyToken(ev.Key) == "" {
-						c.Invalidate()
-						return true
-					}
-					acc, ok := formatRecordedShortcut(ev.Mods, ev.Key, ev.PhysicalKey)
-					if !ok {
-						sw.recordingErr = locales.ShortcutModifierRequired
-						sw.saved = ""
-						c.Invalidate()
-						return true
-					}
-					if conflict := a.findShortcutConflict(sw.draft, def.id, acc); conflict != nil {
-						sw.recordingErr = func() string { return locales.ShortcutDuplicate(conflict()) }
-						sw.saved = ""
-						c.Invalidate()
-						return true
-					}
-					*valPtr = acc
-					sw.recordingErr = nil
-					a.stopShortcutRecording(sw, false)
-					a.applyAndSaveSettings(sw.draft)
-					if err := a.shortcutError(def.id); err != nil {
-						symbols := strings.Join(formatMacShortcutSymbols(acc), "")
-						sw.recordingErr = func() string { return locales.ShortcutPossiblyInUse(symbols) }
-						sw.setSavedBadge(locales.ShortcutConflict())
-					} else {
-						sw.setSavedBadge(locales.ShortcutActive())
-					}
-					c.Invalidate()
-					return true
-				}
-				return false
-			})
-			recBtn.Children(func() {
-				if sw.recordingMods != 0 {
-					for _, sym := range formatModSymbols(sw.recordingMods) {
-						paintKeycap(c, p, sym, true)
-					}
-					ui.Text(c, "…").FontSize(12).FontWeight(600).TextColor(p.ActiveText)
-				} else {
-					ui.Text(c, locales.PressShortcut()).FontSize(11).FontWeight(500).NoWrap().TextColor(p.ActiveText)
-				}
-			})
-			if recBtn.Clicked() {
-				sw.recordingErr = nil
-				a.stopShortcutRecording(sw, true)
-			}
-			return
-		}
-
-		if *valPtr != defVal {
-			resetBtn := ui.ButtonBase(c.Key("sc-rst-"+def.id)).
-				Label(locales.ResetShortcutLabel(def.label())).
-				Tooltip(locales.ShortcutDefaultTip(strings.Join(formatMacShortcutSymbols(defVal), " "))).
-				Size(24, 24).
-				Radius(12).
-				AlignItems(ui.Center).
-				Justify(ui.Center).
-				Cursor(ui.CursorPointer)
-			if resetBtn.Hovered() {
-				resetBtn.Background(p.SubtleBtnHover).Border(1, p.SubtleBorder)
-			}
-			resetBtn.Children(func() {
-				ui.Icon(c, iconUndo).FontSize(12).TextColor(p.TextSecondary)
-			})
-			if resetBtn.Clicked() {
-				*valPtr = defVal
-				sw.recordingErr = nil
-				a.applyAndSaveSettings(sw.draft)
-				sw.setSavedBadge(locales.ShortcutResetDone())
-			}
-		}
-
-		idleBtn := ui.ButtonBase(c.Key("sc-idle-"+def.id)).
-			Label(locales.RecordShortcutIdle(def.label())).
-			Tooltip(locales.ShortcutIdleTip()).
-			Height(28).
-			Padding(0, 8).
-			Gap(4).
-			AlignItems(ui.Center).
-			Radius(11).
-			Cursor(ui.CursorPointer)
-		if regErr != nil {
-			idleBtn.Background(ui.RGBA(235, 68, 60, 0.14)).Border(1, ui.RGBA(235, 68, 60, 0.45))
-		} else {
-			bg := p.InputBg
-			bd := p.InputBorder
-			if idleBtn.Hovered() {
-				bg = p.CardBgHover
-				bd = p.ActiveBorder
-			}
-			idleBtn.Background(bg).Border(1, bd)
-		}
-		idleBtn.Children(func() {
-			for _, sym := range formatMacShortcutSymbols(*valPtr) {
-				paintKeycap(c, p, sym, false)
-			}
-		})
-		if idleBtn.Clicked() {
-			a.startShortcutRecording(sw, def.id)
-		}
-	})
-}
-
-func paintKeycap(c *ui.Context, p tahoe.Palette, label string, active bool) {
-	bg := p.CardBg
-	bd := p.SubtleBorder
-	fg := p.Text
-	if active {
-		bg = p.ActiveBg
-		bd = p.ActiveBorder
-		fg = p.ActiveText
-	}
-	ui.Row(c).
-		MinWidth(20).
-		Height(20).
-		Padding(0, 6).
-		AlignItems(ui.Center).
-		Justify(ui.Center).
-		Radius(6).
-		Background(bg).
-		Border(1, bd).
-		InsetShadow(0, 1, 0, 0, p.CardTopRim).
-		Children(func() {
-			ui.Text(c, label).FontSize(11).FontWeight(600).NoWrap().TextColor(fg)
-		})
-}
 
 func (a *app) findShortcutConflict(cfg config.Settings, selfID, candidate string) textMessage {
 	want := canonicalShortcutKey(candidate)
@@ -429,4 +259,125 @@ func formatMacShortcutSymbols(acc string) []string {
 		out = append(out, strings.ToUpper(key))
 	}
 	return out
+}
+
+func (sw *settingsWindow) setShortcutError(msg textMessage) {
+	sw.recordingErr = msg
+	sw.recorderError.Set(msg.Text())
+}
+
+func (a *app) shortcutRecorderRow(sw *settingsWindow, def shortcutItemDef, defaults config.Settings) {
+	defaultValue := *def.ptr(&defaults)
+	current := func() string {
+		cfg := sw.settings.Get()
+		return *def.ptr(&cfg)
+	}
+	tahoe.FormRow(tahoe.FormRowOptions{Label: def.label(), Control: func() {
+		ui.Row().Style(s.Gap(5), s.Align(s.Center), s.Wrap(true)).Children(func() {
+			ui.Show(func() bool { return sw.recorder.Get() == def.id }, func() {
+				cancel := func() {
+					sw.setShortcutError(nil)
+					a.stopShortcutRecording(sw, true)
+				}
+				btn := shortcutButton(locales.RecordShortcutLabel(def.label()), locales.ShortcutRecordingTip()).
+					Key("recording").AutoFocus().OnClick(cancel).
+					Style(s.Background(s.Palette.Selection), s.BorderColor(s.Palette.Accent)).
+					OnKeyUp(func(event ui.KeyEvent) bool {
+						sw.heldMods.Set(event.Mods)
+						return true
+					}).OnKey(func(event ui.KeyEvent) bool {
+					sw.heldMods.Set(event.Mods)
+					if event.Mods == 0 && (event.Key == ui.KeyEscape || event.Physical == ui.KeyEscape) {
+						cancel()
+						return true
+					}
+					a.recordShortcutKey(sw, def, event)
+					return true
+				})
+				btn.Children(func() {
+					ui.DynamicOn(sw.heldMods.Get, func(mods ui.Modifiers) {
+						if mods == 0 {
+							ui.Text(locales.PressShortcut()).Style(s.FontSize(textSize(11)), s.NoWrap(true))
+							return
+						}
+						for _, sym := range formatModSymbols(mods) {
+							paintKeycap(sym)
+						}
+						ui.Text("…").Style(s.FontSize(textSize(12)), s.FontWeight(600))
+					})
+				})
+			}, func() {
+				ui.Show(func() bool { return current() != defaultValue }, func() {
+					pinMiniIconBtn(iconUndo, locales.ResetShortcutLabel(def.label()),
+						locales.ShortcutDefaultTip(strings.Join(formatMacShortcutSymbols(defaultValue), " "))).
+						OnClick(func() {
+							*def.ptr(&sw.draft) = defaultValue
+							sw.setShortcutError(nil)
+							a.commitSettings(sw, locales.ShortcutResetDone())
+						})
+				})
+				occupied := func() bool {
+					_ = sw.settings.Get()
+					return a.shortcutError(def.id) != nil
+				}
+				ui.Show(occupied, func() {
+					ui.Text(locales.ShortcutOccupied()).Style(s.FontSize(textSize(10.5)), s.FontWeight(600), s.TextColor(s.Palette.Danger))
+				})
+				shortcutButton(locales.RecordShortcutIdle(def.label()), locales.ShortcutIdleTip()).
+					Key(def.id).
+					Style(s.When(occupied, s.Background(s.RGBA(235, 68, 60, .14)), s.BorderColor(s.Palette.Danger))).
+					OnClick(func() { a.startShortcutRecording(sw, def.id) }).
+					Children(func() {
+						ui.DynamicOn(current, func(shortcut string) {
+							for _, sym := range formatMacShortcutSymbols(shortcut) {
+								paintKeycap(sym)
+							}
+						})
+					})
+			})
+		})
+	}})
+}
+
+func (a *app) recordShortcutKey(sw *settingsWindow, def shortcutItemDef, event ui.KeyEvent) {
+	if shortcutKeyToken(event.Physical) == "" && shortcutKeyToken(event.Key) == "" {
+		return
+	}
+	candidate, ok := formatRecordedShortcut(event.Mods, event.Key, event.Physical)
+	if !ok {
+		sw.setShortcutError(locales.ShortcutModifierRequired)
+		sw.setSavedBadge("")
+		return
+	}
+	if conflict := a.findShortcutConflict(sw.draft, def.id, candidate); conflict != nil {
+		sw.setShortcutError(func() string { return locales.ShortcutDuplicate(conflict()) })
+		sw.setSavedBadge("")
+		return
+	}
+	*def.ptr(&sw.draft) = candidate
+	sw.setShortcutError(nil)
+	a.stopShortcutRecording(sw, false)
+	a.applyAndSaveSettings(sw.draft)
+	sw.draftChanged()
+	if err := a.shortcutError(def.id); err != nil {
+		symbols := strings.Join(formatMacShortcutSymbols(candidate), "")
+		sw.setShortcutError(func() string { return locales.ShortcutPossiblyInUse(symbols) })
+		sw.setSavedBadge(locales.ShortcutConflict())
+	} else {
+		sw.setSavedBadge(locales.ShortcutActive())
+	}
+}
+
+func shortcutButton(label, tip string) ui.Element {
+	return tahoe.SecondaryChrome(ui.ButtonBase().Label(label).Tooltip(tip), 11).
+		Style(s.MinHeight(textSize(28)), s.Padding(2, 7), s.Gap(3), s.Align(s.Center),
+			s.Cursor(s.CursorPointer), s.Wrap(true), s.MinWidth(0))
+}
+
+func paintKeycap(label string) {
+	ui.Row().Style(s.MinWidth(textSize(19)), s.MinHeight(textSize(20)), s.Padding(0, 3), s.Align(s.Center),
+		s.Justify(s.Center), s.Radius(6), s.Background(s.Palette.Surface), s.BorderWidth(1),
+		s.BorderColor(s.Palette.Border)).Children(func() {
+		ui.Text(label).Style(s.FontSize(textSize(11)), s.FontWeight(600), s.NoWrap(true))
+	})
 }

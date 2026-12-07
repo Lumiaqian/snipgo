@@ -7,6 +7,7 @@ import (
 
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/locales"
@@ -16,6 +17,7 @@ type countdownSession struct {
 	win       *mygo.Window
 	cancel    context.CancelFunc
 	remaining int
+	tick      ui.Signal[int]
 }
 
 // startDelayedCapture 启动倒计时延时定格截图（方便从容展开二级悬停菜单或 Tooltip）。
@@ -38,11 +40,13 @@ func (a *app) startDelayedCapture(seconds int) {
 	}
 	a.countdown = cd
 
-	pos := a.placeTopCenterPill(countdownWinW, countdownWinH)
+	scale := max(1, mygo.Theme.Preferences().TextScale)
+	width, height := int(countdownWinW*scale), int(countdownWinH*scale)
+	pos := a.placeTopCenterPill(width, height)
 	cd.win = mygo.NewWindow(mygo.WindowOptions{
 		Title:           overlayTitle,
-		Width:           countdownWinW,
-		Height:          countdownWinH,
+		Width:           width,
+		Height:          height,
 		X:               pos.X,
 		Y:               pos.Y,
 		Frameless:       true,
@@ -54,8 +58,8 @@ func (a *app) startDelayedCapture(seconds int) {
 		DisableResize:   true,
 		DisableMinimize: true,
 		DisableMaximize: true,
-		Content: ui.View(func(c *ui.Context) {
-			a.paintCountdownView(c, cd)
+		Content: ui.View(func() {
+			a.paintCountdownView(cd)
 		}),
 	})
 	cd.win.SetContentProtection(true)
@@ -78,9 +82,7 @@ func (a *app) startDelayedCapture(seconds int) {
 						a.triggerCountdownNow()
 						return
 					}
-					if cd.win != nil && !cd.win.IsDestroyed() {
-						cd.win.Invalidate()
-					}
+					cd.tick.Set(cd.remaining)
 				})
 			}
 		}
@@ -140,39 +142,25 @@ func (a *app) stopCountdown() {
 	}
 }
 
-func (a *app) paintCountdownView(c *ui.Context, cd *countdownSession) {
-	c.Root().Background(ui.Transparent)
-	withAppTheme(c, func() {
-		if handlePanelWindowShortcuts(c, func() { a.stopCountdown() }) {
-			return
-		}
-		if !c.FocusTakesText() && (c.Shortcut(0, ui.KeyEnter) || c.Shortcut(0, ui.KeySpace)) {
-			if cd.win != nil {
-				go mygo.RunOnMain(func() { a.triggerCountdownNow() })
-				return
-			}
-			a.triggerCountdownNow()
-		}
-		p := tahoe.CurrentPalette(c)
-		pill := ui.Row(c).
-			Fill().
-			Padding(0, 14).
-			Gap(8).
-			AlignItems(ui.Center).
-			Radius(21).
-			Border(1, p.ActiveBorder)
-		pill = tahoe.FloatingCapsule(c, pill, 21, p.ActiveBorder)
-		pill.Children(func() {
-			ui.Icon(c, iconTimer).FontSize(15).TextColor(p.Accent)
-			ui.Text(c, locales.CaptureCountdown(cd.remaining)).Grow(1).
-				FontSize(12.5).FontWeight(600).FontFeatures("tnum").TextColor(p.Text).
-				ContentTransition(ui.ContentTransition{Numeric: true, Down: true})
-			if miniPillBtnLabeled(c.Key("cd-now"), nil, locales.CaptureNow(), locales.CaptureImmediately(), true) {
-				go mygo.RunOnMain(func() { a.triggerCountdownNow() })
-			}
-			if miniPillBtn(c, nil, locales.Cancel(), false) {
-				go mygo.RunOnMain(func() { a.stopCountdown() })
-			}
+func (a *app) paintCountdownView(cd *countdownSession) {
+	withAppTheme(func() {
+		handlePanelWindowShortcuts(a.stopCountdown)
+		ui.Shortcut(0, ui.KeyEnter, a.triggerCountdownNow)
+		ui.Shortcut(0, ui.KeySpace, a.triggerCountdownNow)
+		tahoe.FloatingCapsule(ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, 12),
+			s.Gap(6), s.Align(s.Center)), 21, s.Palette.Border).Children(func() {
+			ui.Icon(iconTimer).AccessHidden(true).Style(s.FontSize(textSize(15)), s.TextColor(s.Palette.Accent))
+			ui.Text(func() string {
+				n := cd.tick.Get()
+				if n <= 0 {
+					n = cd.remaining
+				}
+				return locales.CaptureCountdown(n)
+			}).Style(s.Grow(1), s.MinWidth(0), s.FontSize(textSize(12.5)), s.FontWeight(600), s.FontFeatures("tnum"),
+				s.SingleLine(true), s.Ellipsis("…")).
+				ContentTransition(ui.ContentTransition{Numeric: true})
+			miniPillBtnLabeled(nil, locales.CaptureNow(), locales.CaptureImmediately(), true).OnClick(a.triggerCountdownNow)
+			miniPillBtn(nil, locales.Cancel(), false).OnClick(a.stopCountdown)
 		})
 	})
 }

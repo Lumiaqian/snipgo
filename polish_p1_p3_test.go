@@ -44,7 +44,7 @@ func TestOverlayAndPinTextReEditFlow(t *testing.T) {
 	}
 
 	// 双击选区内已有文字进入预填重编态
-	if !a.onCanvasInput(o, ui.InputEvent{Kind: ui.InputPointerDown, Button: 0, X: 72, Y: 78, Clicks: 2}) {
+	if !a.onCanvasInput(o, ui.PointerEvent{Kind: ui.PointerPress, Button: 0, X: 72, Y: 78, Clicks: 2}) {
 		t.Fatal("double click on existing ToolText should be handled")
 	}
 	if !a.textEditing || a.textEditIdx != 0 || a.textEditBuf != "初始批注" {
@@ -52,7 +52,7 @@ func TestOverlayAndPinTextReEditFlow(t *testing.T) {
 	}
 
 	// Esc 取消重编不修改原内容
-	tt := ui.NewTester(a.selectionView(o), bounds.Dx(), bounds.Dy())
+	tt := ui.NewTester(a.selectionView(o), float32(bounds.Dx()), float32(bounds.Dy()))
 	tt.Frame()
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
@@ -64,15 +64,15 @@ func TestOverlayAndPinTextReEditFlow(t *testing.T) {
 	a.textEditing = true
 	a.textEditX, a.textEditY = 40, 60
 	a.textEditBuf = "短"
-	wTT := ui.NewTester(func(c *ui.Context) {
-		a.paintTextEditor(c, o)
-	}, bounds.Dx(), bounds.Dy())
+	wTT := ui.NewTester(func() {
+		a.paintTextEditor(o)
+	}, float32(bounds.Dx()), float32(bounds.Dy()))
 	wTT.Frame()
 	rShort, okShort := wTT.Find("文字批注输入框")
 	if !okShort {
 		t.Fatal("missing 文字批注输入框 for short text")
 	}
-	a.textEditBuf = "这是一段明显更长的文字批注内容用于验证输入框自动加宽"
+	wTT.Type("这是一段明显更长的文字批注内容用于验证输入框自动加宽")
 	wTT.Frame()
 	rLong, okLong := wTT.Find("文字批注输入框")
 	if !okLong || rLong.W <= rShort.W {
@@ -83,7 +83,7 @@ func TestOverlayAndPinTextReEditFlow(t *testing.T) {
 	a.textEditBuf = ""
 
 	// 再次双击修改并提交，随后验证清空删除 + Undo 恢复
-	if !a.onCanvasInput(o, ui.InputEvent{Kind: ui.InputPointerDown, Button: 0, X: 72, Y: 78, Clicks: 2}) {
+	if !a.onCanvasInput(o, ui.PointerEvent{Kind: ui.PointerPress, Button: 0, X: 72, Y: 78, Clicks: 2}) {
 		t.Fatal("second double click should enter edit mode")
 	}
 	a.textEditBuf = "更新后批注"
@@ -91,7 +91,7 @@ func TestOverlayAndPinTextReEditFlow(t *testing.T) {
 	if ac.Items()[0].Text != "更新后批注" {
 		t.Fatalf("Text after commit = %q, want 更新后批注", ac.Items()[0].Text)
 	}
-	if !a.onCanvasInput(o, ui.InputEvent{Kind: ui.InputPointerDown, Button: 0, X: 72, Y: 78, Clicks: 2}) {
+	if !a.onCanvasInput(o, ui.PointerEvent{Kind: ui.PointerPress, Button: 0, X: 72, Y: 78, Clicks: 2}) {
 		t.Fatal("third double click should enter edit mode")
 	}
 	a.textEditBuf = "   "
@@ -122,12 +122,11 @@ func TestOverlayAndPinTextReEditFlow(t *testing.T) {
 		annot:       annotate.NewCanvas(),
 	}
 	p.annot.AddText(80, 90, "贴图批注")
-	pinTT := ui.NewTester(func(c *ui.Context) {
-		a.pinView(c, p)
+	pinTT := ui.NewTester(func() {
+		a.pinView(p)
 	}, 480, 320)
 	pinTT.Frame()
-	pinTT.ClickAt(95, 98)
-	pinTT.ClickAt(95, 98)
+	pinTT.ClickCount(ui.Point{X: 95, Y: 98}, 2)
 	pinTT.Frame()
 	if !p.textEditing || p.textEditIdx != 0 || p.textEditBuf != "贴图批注" {
 		t.Fatalf("expected pin double click to enter text re-edit, editing=%v idx=%d buf=%q", p.textEditing, p.textEditIdx, p.textEditBuf)
@@ -163,8 +162,8 @@ func TestPinEditFullParityStyleBarAndHotkeys(t *testing.T) {
 	a := &app{cfg: config.Default(t.TempDir()), pins: []*pinWin{p}}
 
 	// 放大镜工具且已选中图元（显示颜色 + 粗细 + 删除 + 放大镜倍率全套样式栏）在 480x320 下无裁切/重叠。
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.pinView(c, p)
+	tt := ui.NewTester(func() {
+		a.pinView(p)
 	}, 480, 320)
 	opts := uitest.AuditOptions{
 		RequiredLabels: []string{"贴图标注栏", "贴图样式栏"},
@@ -222,8 +221,8 @@ func TestPinZoomShortcutsAndNotices(t *testing.T) {
 		annot:       annotate.NewCanvas(),
 	}
 	a := &app{cfg: config.Default(t.TempDir()), pins: []*pinWin{p}}
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.pinView(c, p)
+	tt := ui.NewTester(func() {
+		a.pinView(p)
 	}, 400, 300)
 	tt.Frame()
 
@@ -272,8 +271,8 @@ func TestScrollCapturePauseShortcutsAndPausedAudit(t *testing.T) {
 		pxH:    900,
 		frames: 4,
 	}
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.paintScrollCtrlView(c, sc)
+	tt := ui.NewTester(func() {
+		a.paintScrollCtrlView(sc)
 	}, scrollCtrlW, scrollCtrlH)
 	tt.Frame()
 
@@ -323,8 +322,8 @@ func TestOCRShortcutsAndExpandLinks(t *testing.T) {
 		},
 	}
 
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.paintOCRView(c, ow)
+	tt := ui.NewTester(func() {
+		a.paintOCRView(ow)
 	}, ocrWinW, ocrWinH)
 	tt.Frame()
 	if tt.HasText("https://c.example") {
@@ -375,8 +374,8 @@ func TestCountdownTriggerNow(t *testing.T) {
 	cd := &countdownSession{remaining: 4}
 	a.countdown = cd
 
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.paintCountdownView(c, cd)
+	tt := ui.NewTester(func() {
+		a.paintCountdownView(cd)
 	}, countdownWinW, countdownWinH)
 	tt.Frame()
 	uitest.AssertAgentReady(t, tt, uitest.AuditOptions{
@@ -425,8 +424,8 @@ func TestHistorySaveAndDigitQuickCopy(t *testing.T) {
 		},
 	}
 
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.paintHistoryView(c, hw)
+	tt := ui.NewTester(func() {
+		a.paintHistoryView(hw)
 	}, historyWinW, historyWinH)
 	tt.Frame()
 
