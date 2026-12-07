@@ -265,11 +265,18 @@ func TestSnipGoResponsiveMatrix(t *testing.T) {
 					setLocale(lang)
 					var clip uitest.ClipOptions
 					var omissions []matrixOmission
+					var unmount func()
 					path := ""
 					if root != "" {
 						path = filepath.Join(root, window.class, window.name)
 					}
-					uitest.AssertResponsiveMatrix(t, window.view, uitest.MatrixOptions{
+					build := func(c uitest.MatrixCase) func() {
+						mounted := ui.NewSignal(true)
+						unmount = func() { mounted.Set(false) }
+						view := window.view(c)
+						return func() { ui.Show(mounted, view) }
+					}
+					uitest.AssertResponsiveMatrix(t, build, uitest.MatrixOptions{
 						Locales: []string{lang}, TextScales: []float32{scale}, Sizes: window.sizes(scale), SnapshotDir: path,
 						Accessibility: []uitest.MatrixAccessibility{
 							{Name: "standard", Preferences: ui.Preferences{ReduceMotion: true}},
@@ -286,6 +293,8 @@ func TestSnipGoResponsiveMatrix(t *testing.T) {
 						},
 						Prepare: func(t *testing.T, tt *ui.Tester, c uitest.MatrixCase) {
 							t.Cleanup(func() { tt.SetLocale("") })
+							// Unmount first so locale changes stop rebuilding this view.
+							t.Cleanup(unmount)
 							if window.contentPanel {
 								tt.SetTitleBar(ui.TitleBar{Height: 46, Left: 76})
 							}
