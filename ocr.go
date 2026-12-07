@@ -59,6 +59,7 @@ type ocrWindow struct {
 	selectedMode *ui.Signal[int]
 	raw          *ui.Signal[int]
 	editor       *ui.Signal[string]
+	textFocused  ui.Signal[bool]
 	linksVisible *ui.Signal[bool]
 	onCopyText   func(string)
 }
@@ -383,11 +384,6 @@ func (a *app) paintOCRView(ow *ocrWindow) {
 	withAppTheme(func() {
 		handlePanelWindowShortcuts(a.closeOCRWindow)
 		ui.Shortcut(ui.Cmd, ui.KeyC, copyResult)
-		ui.Shortcut(0, ui.KeyTab, func() {
-			if !ow.loading && ow.hasTable {
-				changeMode((ow.mode+1)%3, false)
-			}
-		})
 		tahoe.PanelEnter(tahoe.ContentPanel(ow.win)).Children(func() {
 			tahoe.PanelHeader(iconOCR, locales.OcrResults(), func() {
 				ui.Show(loaded, func() {
@@ -397,6 +393,9 @@ func (a *app) paintOCRView(ow *ocrWindow) {
 				}, func() { tahoe.StatusBadge(locales.OcrRecognizing(), false) })
 			})
 			ui.Show(func() bool { return loaded() && ow.hasTable }, func() {
+				ui.Show(func() bool { return !ow.textFocused.Get() }, func() {
+					ui.Shortcut(0, ui.KeyTab, func() { changeMode((ow.mode+1)%3, false) })
+				})
 				ui.Column().Style(s.Padding(0, 18, 8), s.Gap(5), s.Shrink(0)).Children(func() {
 					tahoe.SegmentedControl(ow.selectedMode, tahoe.SegmentedOptions{
 						Key: "ocr-format", Label: locales.OcrResults(), FillWidth: true,
@@ -726,6 +725,9 @@ func paintOCRTextView(ow *ocrWindow) {
 		ow.editor = ui.NewSignal(ow.text)
 	}
 	ta := ui.TextAreaBase(ow.editor).Label(locales.OcrText()).OnChange(func() { ow.text = ow.editor.Peek() })
+	ta.OnFocus(ow.textFocused.Set)
+	// Replacing the editor can remove it without a blur event.
+	ui.OnCleanup(func() { ow.textFocused.Set(false) })
 	ta.Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(34), s.Padding(10, 12),
 		s.Background(s.Transparent), s.TextColor(s.Palette.Text), s.CaretColor(s.Palette.Accent),
 		s.FontSize(textSize(13.5)), s.LineHeight(1.65))

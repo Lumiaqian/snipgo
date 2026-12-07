@@ -308,6 +308,7 @@ func TestOCRShortcutsAndExpandLinks(t *testing.T) {
 	a := &app{cfg: config.Default(t.TempDir())}
 	var copied []string
 	ow := &ocrWindow{
+		loading:   true,
 		hasTable:  true,
 		mode:      ocrModePlain,
 		plainText: "alpha beta",
@@ -325,6 +326,10 @@ func TestOCRShortcutsAndExpandLinks(t *testing.T) {
 	tt := ui.NewTester(func() {
 		a.paintOCRView(ow)
 	}, ocrWinW, ocrWinH)
+	uitest.AssertKeyboardTabOrder(t, tt, []string{"重新识图"})
+	// Mount the format switch when the asynchronous OCR result becomes ready.
+	ow.loading = false
+	ow.ready.Set(true)
 	tt.Frame()
 	if tt.HasText("https://c.example") {
 		t.Fatal("expected third link to stay collapsed before expanding")
@@ -363,6 +368,18 @@ func TestOCRShortcutsAndExpandLinks(t *testing.T) {
 	tt.Frame()
 	if ow.mode != ocrModePlain {
 		t.Fatalf("third Tab mode = %v, want ocrModePlain", ow.mode)
+	}
+
+	if err := tt.Focus("识图文本"); err != nil {
+		t.Fatal(err)
+	}
+	uitest.AssertKeyboardTabOrder(t, tt, []string{"打开链接 1"})
+	if ow.mode != ocrModePlain {
+		t.Fatalf("Tab from the editor changed mode to %v", ow.mode)
+	}
+	tt.Key(0, ui.KeyTab)
+	if ow.mode != ocrModeMarkdown {
+		t.Fatalf("Tab after leaving the editor left mode at %v, want ocrModeMarkdown", ow.mode)
 	}
 }
 

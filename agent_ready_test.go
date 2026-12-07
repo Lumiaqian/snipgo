@@ -475,6 +475,11 @@ func TestAgentReadyOCRPanel(t *testing.T) {
 			RequireFocusable:    true,
 		}
 		uitest.AssertAgentReady(t, tt, opts)
+		uitest.AssertKeyboardTabOrder(t, tt, []string{"识图文本", "重新识图", "贴为便签", "复制全文"})
+		tt.Key(ui.Shift, ui.KeyTab)
+		if !tt.Focused("贴为便签") {
+			t.Fatal("Shift+Tab did not return focus to the pin action")
+		}
 
 		ow.loading = true
 		tt.Frame()
