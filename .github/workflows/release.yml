@@ -1,27 +1,32 @@
 name: Release
 
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to publish (e.g. v0.1.0)"
+        description: "Existing release tag for this recovery run"
         required: true
-        default: "v0.1.0"
+        default: "v0.1.20"
         type: string
 
 permissions:
   contents: read
 
+env:
+  GOWORK: "off"
+  RELEASE_TAG: v0.1.20
+  RELEASE_SHA: ad8df1b58c4cc602e5ba3d227b255666a7293b23
+  RELEASE_TAG_OBJECT: d06b44e71b5a6d2a14660eac1bbac59a94cff09c
+
 concurrency:
-  group: release-${{ github.ref_name }}-${{ inputs.tag }}
+  # Match the concurrency group of the original tag-triggered run.
+  group: release-v0.1.20-
 
 jobs:
   build:
     name: Build macOS Release
-    runs-on: macos-latest
+    if: github.repository == 'Lumiaqian/snipgo' && github.ref == 'refs/heads/cindy/release-v0.1.20-intel' && inputs.tag == 'v0.1.20'
+    runs-on: macos-26-intel
     timeout-minutes: 30
     # 构建与测试只需读权限；发布放到单独的 publish job。
     permissions:
@@ -33,6 +38,10 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/v0.1.20
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Go
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
@@ -41,23 +50,23 @@ jobs:
 
       - name: Resolve release version
         id: meta
-        env:
-          INPUT_TAG: ${{ inputs.tag }}
         run: |
-          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
-            TAG="${INPUT_TAG}"
-          else
-            TAG="${GITHUB_REF_NAME}"
-          fi
-          case "$TAG" in
-            v*) VERSION="${TAG#v}" ;;
-            *)  VERSION="$TAG"; TAG="v${TAG}" ;;
-          esac
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-
-          jq --arg v "$VERSION" '.version = $v' mygo.json > mygo.json.tmp
-          mv mygo.json.tmp mygo.json
+          ref="refs/tags/$RELEASE_TAG"
+          test "$(git cat-file -t "$ref")" = tag
+          test "$(git rev-parse "$ref")" = "$RELEASE_TAG_OBJECT"
+          test "$(git rev-parse "$ref^{commit}")" = "$RELEASE_SHA"
+          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+          test -z "$(git status --porcelain)"
+          test "$(uname -m)" = x86_64
+          xcodebuild -version
+          xcodebuild -version | awk '$1 == "Xcode" && $2 + 0 >= 26 { found=1 } END { exit !found }'
+          version="${RELEASE_TAG#v}"
+          jq -e --arg v "$version" '.version == $v' mygo.json
+          grep -F "defaultAppVersion = \"$version\"" updater_ui.go
+          grep -Fx "## $version" CHANGELOG.md
+          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          printf 'Workflow revision %s\nProduct revision %s\n' "$GITHUB_SHA" "$RELEASE_SHA"
 
       - name: Run unit tests, visual render checks, and vet
         run: |
@@ -91,7 +100,7 @@ jobs:
             -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
           # Pin verification to the leaf identity imported into this isolated keychain.
           fingerprint="$(security find-identity -p codesigning "$keychain" | awk '$2 ~ /^[[:xdigit:]]{40}$/ {print $2}' | sort -u)"
-          [[ "$fingerprint" =~ ^[[:xdigit:]]{40}$ ]] || { echo "::error::Expected one release identity"; exit 1; }
+          test "$(printf '%s' "$fingerprint" | tr '[:upper:]' '[:lower:]')" = 266927f0652f68f7d6cd5c5c8535746c3dd8ce5b
           echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
           rm -f "$RUNNER_TEMP/certificate.p12"
           security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain"
@@ -116,22 +125,9 @@ jobs:
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          if [ -n "${MYGO_UPDATER_PRIVATE_KEY:-}" ] && [ -f CHANGELOG.md ]; then
-            python3 - "$VERSION" <<'PY'
-          import re, sys
-          ver = sys.argv[1].lstrip("v")
-          text = open("CHANGELOG.md", encoding="utf-8").read()
-          found = False
-          for line in text.splitlines():
-              if line.startswith("## "):
-                  head = line[3:].strip().split()[0].strip("[]").lstrip("v")
-                  if head == ver:
-                      found = True
-                      break
-          if not found:
-              with open("CHANGELOG.md", "w", encoding="utf-8") as f:
-                  f.write(text.rstrip() + f"\n\n## {ver}\n\n- 版本 v{ver} 自动构建发布\n")
-          PY
+          if [ -z "${MYGO_UPDATER_PRIVATE_KEY:-}" ]; then
+            echo "::error::The Ed25519 updater signing key is required"
+            exit 1
           fi
 
           go tool mygo build -platform "darwin/arm64,darwin/amd64,darwin/universal"
@@ -146,11 +142,10 @@ jobs:
           for f in build/darwin-*/update-darwin-*.json build/darwin-*/snipgo-*-darwin-*.tar.gz build/darwin-*/snipgo-*-to-*-darwin-*.delta; do
             cp "$f" dist/
           done
-          if [ -n "${MYGO_UPDATER_PRIVATE_KEY:-}" ]; then
-            for arch in arm64 amd64 universal; do
-              test -f "dist/update-darwin-${arch}.json"
-            done
-          fi
+          for arch in arm64 amd64 universal; do
+            test -s "dist/update-darwin-${arch}.json"
+            test -s "dist/snipgo-${VERSION}-darwin-${arch}.tar.gz"
+          done
 
           (cd dist && shasum -a 256 SnipGo-* snipgo-* update-*.json > SHA256SUMS.txt)
           cat dist/SHA256SUMS.txt
@@ -178,6 +173,37 @@ jobs:
           for app in build/darwin-*/*.app; do
             python3 scripts/check-recording-entitlements.py "$app"
           done
+
+      - name: Verify recorder slices and run Intel smoke tests
+        env:
+          RELEASE_FINGERPRINT: ${{ steps.signing.outputs.fingerprint }}
+        run: |
+          for target in arm64 amd64 universal; do
+            case "$target" in
+              arm64) expected=arm64 ;;
+              amd64) expected=x86_64 ;;
+              universal) expected='arm64 x86_64' ;;
+            esac
+            app="build/darwin-$target/SnipGo.app"
+            helper="$app/Contents/Resources/bin/SnipGoVideo"
+            test -x "$helper"
+            test ! -e "$app/Contents/Frameworks/libVideocap.dylib"
+            codesign --verify --strict --all-architectures -R="certificate leaf = H\"$RELEASE_FINGERPRINT\"" "$helper"
+            for code in "$app/Contents/MacOS/SnipGo" "$helper"; do
+              slices=$(lipo -archs "$code" | tr ' ' '\n' | sort | paste -sd ' ' -)
+              test "$slices" = "$expected"
+              echo "$code: $slices"
+              for slice in $slices; do
+                details=$(codesign -dvv --arch "$slice" "$code" 2>&1)
+                [[ "$details" == *"(runtime)"* ]]
+              done
+            done
+          done
+          for target in amd64 universal; do
+            /usr/bin/arch -x86_64 "build/darwin-$target/SnipGo.app/Contents/MacOS/SnipGo" --check-recorder
+          done
+          # This exact product commit ran the arm64 smoke tests for its thin and universal bundles.
+          echo 'Apple Silicon runtime evidence: https://github.com/Lumiaqian/snipgo/actions/runs/47842088678/job/146708110654'
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -207,6 +233,10 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
           NOTARIZED: ${{ needs.build.outputs.notarized }}
         run: |
+          test "$TAG" = "$RELEASE_TAG"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.sha')" = "$RELEASE_TAG_OBJECT"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$RELEASE_TAG_OBJECT" --jq '.object.sha')" = "$RELEASE_SHA"
+          (cd dist && sha256sum -c SHA256SUMS.txt)
           NOTES_FILE="$RUNNER_TEMP/release-notes.md"
           {
             echo "### 下载安装（macOS 14+）"
@@ -219,19 +249,5 @@ jobs:
             fi
           } > "$NOTES_FILE"
 
-          FLAGS=(--repo "$GITHUB_REPOSITORY" --title "SnipGo ${VERSION}" --generate-notes --notes "$(cat "$NOTES_FILE")")
-          case "$TAG" in
-            *-*) FLAGS+=(--prerelease) ;;
-          esac
-
-          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
-            FLAGS+=(--target "$GITHUB_SHA")
-          else
-            FLAGS+=(--verify-tag)
-          fi
-
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber
-          else
-            gh release create "$TAG" dist/* "${FLAGS[@]}"
-          fi
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "SnipGo ${VERSION}" --generate-notes --notes-file "$NOTES_FILE"
