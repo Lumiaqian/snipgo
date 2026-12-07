@@ -23,7 +23,7 @@ import (
 var appIconPNG []byte
 
 const (
-	defaultAppVersion = "0.1.18"
+	defaultAppVersion = "0.1.19"
 	updateGitHubRepo  = "Lumiaqian/snipgo"
 	updateWinW        = 500
 	updateWinH        = 440
