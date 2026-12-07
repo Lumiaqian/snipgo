@@ -2,6 +2,8 @@ package main
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -171,5 +173,116 @@ func TestEnglishCatalogPluralAndPermission(t *testing.T) {
 	opts := permissionPromptOptions()
 	if !strings.Contains(opts.Detail, "Screen & System Audio Recording") || opts.Buttons[opts.CancelButton] != "Cancel" {
 		t.Fatalf("English permission prompt = %+v", opts)
+	}
+}
+
+func TestLanguageSelectorUsesPointer(t *testing.T) {
+	setLocale := useTestLocale(t, "en")
+	chosen := ""
+	tt := ui.NewTester(func(c *ui.Context) {
+		paintLanguageSetting(c, chosen, func(tag string) {
+			chosen = tag
+			if tag == "" {
+				tag = "en"
+			}
+			setLocale(tag)
+		})
+	}, 500, 260)
+	for _, step := range []struct{ option, tag string }{
+		{"English", "en"},
+		{"简体中文", "zh-Hans"},
+		{"跟随系统", ""},
+	} {
+		trigger, ok := tt.AccessByRole(ui.RolePopUpButton, locales.Language())
+		if !ok {
+			t.Fatal("language trigger missing")
+		}
+		tt.ClickAt(trigger.Bounds.X+trigger.Bounds.W/2, trigger.Bounds.Y+trigger.Bounds.H/2)
+		row, ok := tt.AccessByRole(ui.RoleOption, step.option)
+		if !ok || row.Offscreen {
+			t.Fatalf("popup option %q missing: %+v", step.option, row)
+		}
+		tt.ClickAt(row.Bounds.X+row.Bounds.W/2, row.Bounds.Y+row.Bounds.H/2)
+		tt.Frame()
+		if chosen != step.tag {
+			t.Fatalf("click %q: chosen %q, want %q", step.option, chosen, step.tag)
+		}
+	}
+}
+
+func TestLanguageSelectorSettingsLayout(t *testing.T) {
+	setLocale := useTestLocale(t, "en")
+	a := &app{}
+	for _, tag := range []string{"en", "zh-Hans"} {
+		setLocale(tag)
+		for _, dark := range []bool{false, true} {
+			for _, scale := range []float32{1, 1.5} {
+				name := fmt.Sprintf("%s-dark-%t-scale-%g", tag, dark, scale)
+				t.Run(name, func(t *testing.T) {
+					sw := &settingsWindow{}
+					tt := ui.NewTesterWith(func(c *ui.Context) {
+						a.paintSettingsView(c, sw)
+					}, settingsWinW, settingsWinH, ui.TesterOptions{
+						Preferences: ui.Preferences{TextScale: scale, ReduceMotion: true},
+					})
+					tt.SetLocale(tag)
+					tt.SetDark(dark)
+					tt.SetTitleBar(ui.TitleBar{Height: 46, Left: 76})
+					tt.Frame()
+					tt.Advance(time.Second)
+					trigger, ok := tt.AccessByRole(ui.RolePopUpButton, locales.Language())
+					if !ok || !trigger.Focusable || trigger.Offscreen {
+						t.Fatalf("language trigger unavailable: %+v", trigger)
+					}
+					if dir := os.Getenv("SNIPGO_LANGUAGE_PREVIEWS"); dir != "" {
+						savePNGFile(t, filepath.Join(dir, name+"-closed.png"), tt.Image())
+					}
+					r := trigger.Bounds
+					tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+					if dir := os.Getenv("SNIPGO_LANGUAGE_PREVIEWS"); dir != "" {
+						savePNGFile(t, filepath.Join(dir, name+"-selected-highlight.png"), tt.Image())
+					}
+					item, ok := tt.AccessByRole(ui.RoleOption, "English")
+					if !ok || item.Offscreen {
+						t.Fatalf("English popup option unavailable: %+v", item)
+					}
+					if item.Bounds.X < r.X || item.Bounds.X+item.Bounds.W > r.X+r.W+1 ||
+						item.Bounds.Y < r.Y+r.H+8 || item.Bounds.Y+item.Bounds.H > settingsWinH {
+						t.Fatalf("popup row %+v is outside its trigger alignment %+v or window", item.Bounds, r)
+					}
+					r = item.Bounds
+					tt.Move(r.X+r.W/2, r.Y+r.H/2)
+					tt.Advance(time.Second)
+					if dir := os.Getenv("SNIPGO_LANGUAGE_PREVIEWS"); dir != "" {
+						savePNGFile(t, filepath.Join(dir, name+"-open.png"), tt.Image())
+					}
+				})
+			}
+		}
+	}
+}
+
+func TestLanguageSelectorPopupFlipsAboveTrigger(t *testing.T) {
+	useTestLocale(t, "en")
+	chosen := ""
+	tt := ui.NewTester(func(c *ui.Context) {
+		ui.Column(c).Fill().Justify(ui.End).Children(func() {
+			paintLanguageSetting(c, chosen, func(tag string) { chosen = tag })
+		})
+	}, 250, 210)
+	trigger, ok := tt.AccessByRole(ui.RolePopUpButton, "Language")
+	if !ok {
+		t.Fatal("language trigger missing")
+	}
+	b := trigger.Bounds
+	tt.ClickAt(b.X+b.W/2, b.Y+b.H/2)
+	row, ok := tt.AccessByRole(ui.RoleOption, "English")
+	if !ok || row.Offscreen || row.Bounds.Y < 0 || row.Bounds.Y+row.Bounds.H+8 > b.Y {
+		t.Fatalf("popup row %+v should fit above trigger %+v with clearance", row.Bounds, b)
+	}
+	r := row.Bounds
+	tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+	if chosen != "en" {
+		t.Fatalf("click above trigger chose %q", chosen)
 	}
 }
