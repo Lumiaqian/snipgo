@@ -57,11 +57,11 @@ func TestAgentReadyPaletteBarInteractive(t *testing.T) {
 	a.session.Hover(1000, 40)
 	a.session.SampleColorToPalette(nil)
 
-	tt := ui.NewTester(func(c *ui.Context) {
-		withAppTheme(c, func() {
-			a.paintPickedPaletteBar(c, o, bounds)
+	tt := ui.NewTester(func() {
+		withAppTheme(func() {
+			a.paintPickedPaletteBar(o, bounds)
 		})
-	}, bounds.Dx(), bounds.Dy())
+	}, float32(bounds.Dx()), float32(bounds.Dy()))
 
 	opts := uitest.AuditOptions{
 		RequiredLabels: []string{"已采集色板栏"},
@@ -151,9 +151,9 @@ func TestAgentReadyInteractiveColorSwatchPin(t *testing.T) {
 		paletteFmt:    beautify.ColorHEX,
 	}
 
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.pinView(c, p)
-	}, dipW, dipH)
+	tt := ui.NewTester(func() {
+		a.pinView(p)
+	}, float32(dipW), float32(dipH))
 
 	opts := uitest.AuditOptions{
 		RequiredInteractive: []string{
@@ -222,10 +222,10 @@ func TestAgentReadyInteractivePalettePin(t *testing.T) {
 		paletteFmt:    beautify.ColorHEX,
 	}
 
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.pinView(c, p)
-	}, dipW, dipH)
-	tt.Move(float32(dipW)/2, float32(dipH)/2)
+	tt := ui.NewTester(func() {
+		a.pinView(p)
+	}, float32(dipW), float32(dipH))
+	tt.MoveTo(ui.Point{X: float32(dipW) / 2, Y: float32(dipH) / 2})
 	tt.Frame()
 
 	opts := uitest.AuditOptions{
@@ -276,8 +276,8 @@ func TestAgentReadyInteractivePalettePin(t *testing.T) {
 
 func TestColorToastRendersInLightAndDarkTheme(t *testing.T) {
 	col := color.NRGBA{R: 14, G: 165, B: 233, A: 255}
-	tt := ui.NewTester(func(c *ui.Context) {
-		paintColorToast(c, "#0EA5E9", col)
+	tt := ui.NewTester(func() {
+		paintColorToast("#0EA5E9", col)
 	}, 200, 36)
 
 	for _, dark := range []bool{false, true} {

@@ -13,6 +13,7 @@ import (
 	"github.com/Lumiaqian/mygo-ui-sdk/behaviors"
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/recordsess"
@@ -35,6 +36,8 @@ type regionRecording struct {
 	started, pausedAt, confirmUntil        time.Time
 	removed                                time.Duration
 	busy, system, mic, hadAudio, micDenied bool
+	controlsVersion                        ui.Signal[uint64]
+	controlMode                            ui.Signal[bool]
 }
 
 func (r *regionRecording) elapsed() time.Duration {
@@ -153,6 +156,7 @@ func (a *app) startRecording(sel image.Rectangle) {
 			a.deferUI(func() {
 				r.ctrl.Hide()
 				r.countdown = nil
+				r.controlMode.Set(true)
 				if !start {
 					a.closeRecording(r)
 					os.RemoveAll(dir)
@@ -210,7 +214,7 @@ func (a *app) beginRegionStream(r *regionRecording) {
 			}
 			r.started = time.Now()
 			a.updateRecordingStatus(r)
-			r.ctrl.Invalidate()
+			r.controlsVersion.Update(func(v uint64) uint64 { return v + 1 })
 			r.ctrl.ShowInactive()
 			a.refreshMenu()
 		})
@@ -229,13 +233,16 @@ func (a *app) openRecordingControls(r *regionRecording) {
 		Panel:             true,
 		DisableShadow:     true,
 		IgnoreMouseEvents: true,
-		Content: ui.View(func(c *ui.Context) {
-			c.Root().Background(ui.Transparent)
-			col := ui.RGB(255, 69, 58)
-			if !r.pausedAt.IsZero() {
-				col = ui.RGB(255, 159, 10)
-			}
-			ui.Box(c).Size(float32(b.Dx()), float32(b.Dy())).Border(2, col).IgnoreInput(true)
+		Content: ui.View(func() {
+			withAppTheme(func() {
+				ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.BorderWidth(2), s.BorderColor(func() s.Color {
+					_ = r.controlsVersion.Get()
+					if !r.pausedAt.IsZero() {
+						return s.RGB(255, 159, 10)
+					}
+					return s.RGB(255, 69, 58)
+				})).IgnoreInput(true)
+			})
 		})})
 	r.frame.SetContentProtection(true)
 	preparePinWindow(r.frame)
@@ -253,35 +260,35 @@ func (a *app) openRecordingControls(r *regionRecording) {
 		pos := behaviors.PlaceFloating(work, r.region.Global, image.Pt(width, height), behaviors.PlacementOptions{PreferredSide: behaviors.SideBottom, Align: behaviors.AlignCenter, Gap: 10}).Point
 		return mygo.Rectangle{X: pos.X, Y: pos.Y, Width: width, Height: height}
 	}
-	r.controlBounds = boundsFor(360, 44)
+	scale := float32(max(1, mygo.Theme.Preferences().TextScale))
+	r.controlBounds = boundsFor(int(math.Ceil(360*float64(scale))), int(math.Ceil(44*float64(scale))))
 	bounds := r.controlBounds
 	if cd := r.countdown; cd != nil {
-		width := 328
-		if cd.fromFrozen {
-			width = 364
-		}
-		bounds = boundsFor(width, 42)
+		width, height := recordingCountdownSize(cd.fromFrozen, scale)
+		bounds = boundsFor(width, height)
 	}
 	r.ctrl = mygo.NewWindow(mygo.WindowOptions{
-		Title:         locales.RecordControlTitle(),
-		Width:         bounds.Width,
-		Height:        bounds.Height,
-		X:             bounds.X,
-		Y:             bounds.Y,
-		Frameless:     true,
-		Panel:         true,
-		AlwaysOnTop:   true,
-		DisableResize: true,
-		Transparent:   true,
-		Vibrancy:      vibrancyForGlassLevel(a.cfg.GlassLevel),
-		CornerRadius:  22,
-		Hidden:        true,
-		Content: ui.View(func(c *ui.Context) {
-			if cd := r.countdown; cd != nil {
-				paintRecordCountdown(c, cd)
-				return
-			}
-			a.paintRecording(c, r)
+		Title:           locales.RecordControlTitle(),
+		Width:           bounds.Width,
+		Height:          bounds.Height,
+		X:               bounds.X,
+		Y:               bounds.Y,
+		Frameless:       true,
+		Panel:           true,
+		AlwaysOnTop:     true,
+		DisableResize:   true,
+		DisableMaximize: true,
+		Transparent:     true,
+		Vibrancy:        vibrancyForGlassLevel(a.cfg.GlassLevel),
+		CornerRadius:    22,
+		Hidden:          true,
+		Content: ui.View(func() {
+			cd := r.countdown
+			ui.Show(func() bool { return cd != nil && !r.controlMode.Get() }, func() {
+				paintRecordCountdown(cd)
+			}, func() {
+				a.paintRecording(r)
+			})
 		}),
 	})
 	r.ctrl.OnClose(func(e *mygo.CloseEvent) {
@@ -299,119 +306,133 @@ func (a *app) openRecordingControls(r *regionRecording) {
 	}
 }
 
-func paintRecordCountdown(c *ui.Context, cd *recordCountdown) {
-	c.Root().Background(ui.Transparent)
-	withAppTheme(c, func() {
-		remaining := max(1, int(math.Ceil(time.Until(cd.deadline).Seconds())))
-		c.After(100 * time.Millisecond)
-		tahoe.FloatingCapsule(c, ui.Row(c).Fill().PaddingX(12).Gap(5).AlignItems(ui.Center), 21, tahoe.CurrentPalette(c).ActiveBorder).Children(func() {
-			ui.Icon(c, iconRecord).FontSize(15).TextColor(ui.RGB(236, 64, 56))
-			label := locales.RecordCountdown(remaining)
-			if cd.fromFrozen {
-				label = locales.RecordCountdownLive(remaining)
+func recordingCountdownLabel(fromFrozen bool, remaining int) string {
+	if fromFrozen {
+		return locales.RecordCountdownLive(remaining)
+	}
+	return locales.RecordCountdown(remaining)
+}
+
+func recordingCountdownSize(fromFrozen bool, scale float32) (int, int) {
+	measure := func(label string, size float32) float32 {
+		return ui.ShapeText(label, s.Of(s.FontSize(scaleText(size, scale)), s.FontWeight(600)), 0).Width
+	}
+	label := recordingCountdownLabel(fromFrozen, 3)
+	width := measure(label, 12) + measure(locales.StartNow(), 11) + scaleText(26.5, scale) + 81
+	return max(328, int(math.Ceil(float64(width)))), max(42, int(math.Ceil(float64(scaleText(26, scale))))+14)
+}
+
+func paintRecordCountdown(cd *recordCountdown) {
+	withAppTheme(func() {
+		c := ui.Current()
+		count := func() int { return max(1, int(math.Ceil(time.Until(cd.deadline).Seconds()))) }
+		remaining := ui.NewSignal(count())
+		var cancelTick func()
+		var update func()
+		update = func() {
+			n := count()
+			remaining.Set(n)
+			if n > 1 {
+				cancelTick = c.After(time.Until(cd.deadline.Add(-time.Duration(n-1)*time.Second)), update)
 			}
-			ui.Text(c, label).Grow(1).FontSize(12).FontFeatures("tnum").ContentTransition(ui.ContentTransition{Numeric: true, Down: true})
-			ui.Spacer(c)
-			start := miniPillBtnLabeled(c.Key("record-now"), nil, locales.StartNow(), locales.StartNow(), true)
-			cancel := miniPillBtnLabeled(c.Key("record-cancel"), iconClose, "", locales.Cancel(), false)
-			if cancel || c.Shortcut(0, ui.KeyEscape) {
-				cd.resolve(false)
-				return
+		}
+		if n := remaining.Peek(); n > 1 {
+			cancelTick = c.After(time.Until(cd.deadline.Add(-time.Duration(n-1)*time.Second)), update)
+		}
+		ui.OnCleanup(func() {
+			if cancelTick != nil {
+				cancelTick()
 			}
-			if start || c.Shortcut(0, ui.KeyEnter) || c.Shortcut(0, ui.KeySpace) {
-				cd.resolve(true)
-			}
+		})
+		start, cancel := func() { cd.resolve(true) }, func() { cd.resolve(false) }
+		ui.Shortcut(0, ui.KeyEscape, cancel)
+		ui.Shortcut(0, ui.KeyEnter, start)
+		ui.Shortcut(0, ui.KeySpace, start)
+		tahoe.FloatingCapsule(ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, 12), s.Gap(5), s.Align(s.Center)),
+			21, s.Palette.Border).Children(func() {
+			ui.Icon(iconRecord).AccessHidden(true).Style(s.FontSize(textSize(15)), s.TextColor(s.RGB(236, 64, 56)))
+			ui.Text(func() string { return recordingCountdownLabel(cd.fromFrozen, remaining.Get()) }).
+				Style(s.Grow(1), s.MinWidth(0), s.FontSize(textSize(12)), s.FontFeatures("tnum"), s.SingleLine(true), s.Ellipsis("…")).
+				ContentTransition(ui.ContentTransition{Numeric: true})
+			miniPillBtnLabeled(nil, locales.StartNow(), locales.StartNow(), true).OnClick(start)
+			pinMiniIconBtn(iconClose, locales.Cancel(), "").OnClick(cancel)
 		})
 	})
 }
 
-func (a *app) paintRecording(c *ui.Context, r *regionRecording) {
-	c.Root().Background(ui.Transparent)
-	if r.agentCancel != nil {
-		withAppTheme(c, func() {
-			ui.Row(c).Fill().AlignItems(ui.Center).Gap(12).Children(func() {
-				ui.Text(c, locales.AgentRecording())
-				if miniPillBtn(c, nil, locales.StopAgentRecording(), false) {
-					r.agentCancel()
-				}
+func (a *app) paintRecording(r *regionRecording) {
+	withAppTheme(func() {
+		if r.agentCancel != nil {
+			ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Gap(12)).Children(func() {
+				ui.Text(locales.AgentRecording()).Style(s.FontSize(textSize(12)))
+				miniPillBtn(nil, locales.StopAgentRecording(), false).OnClick(r.agentCancel)
 			})
-		})
-		return
-	}
-	withAppTheme(c, func() {
-		c.After(time.Second)
-		bar := behaviors.Toolbar(c.Key("record-controls"), behaviors.ToolbarOptions{Label: locales.RecordControls()})
-		tahoe.FloatingCapsule(c, bar.Root.Fill().PaddingX(12).AlignItems(ui.Center).Justify(ui.SpaceBetween), 22, tahoe.CurrentPalette(c).PanelRim).Children(func() {
-			paused := !r.pausedAt.IsZero()
-			red := ui.RGB(207, 50, 44)
-			dot := ui.RGB(255, 69, 58)
-			alpha := float32(1)
-			if paused {
-				dot = ui.RGB(255, 159, 10)
-				alpha = .75
-			} else {
-				alpha = float32(.8 + .2*math.Sin(float64(time.Now().UnixMilli()%1600)*2*math.Pi/1600))
-				c.After(80 * time.Millisecond)
-			}
-			ui.Row(c).Width(65).Gap(5).AlignItems(ui.Center).DragWindow().Tooltip(r.audioLabel()).Children(func() {
-				ui.Box(c).Size(7, 7).Radius(4).Background(dot).Opacity(alpha)
-				ui.Text(c, r.clock()).FontSize(13).FontWeight(600).FontFeatures("tnum").NoWrap()
+			return
+		}
+		read := r.controlsVersion.Get
+		paused := func() bool { _ = read(); return !r.pausedAt.IsZero() }
+		busy := func() bool { _ = read(); return r.busy }
+		confirmsDiscard := func() bool { _ = read(); return time.Now().Before(r.confirmUntil) }
+		pause := func() { a.changeRecording("pause") }
+		system := func() { a.changeRecording("system") }
+		mic := func() { a.changeRecording("mic") }
+		discard, stop := func() { a.endRecording(true) }, func() { a.endRecording(false) }
+		ui.Shortcut(0, ui.KeySpace, pause)
+		ui.Shortcut(0, ui.KeyA, system)
+		ui.Shortcut(0, ui.KeyM, mic)
+		ui.Shortcut(0, ui.KeyEscape, discard)
+		ui.Shortcut(0, ui.KeyEnter, stop)
+
+		bar := behaviors.Toolbar(behaviors.ToolbarOptions{Label: locales.RecordControls()})
+		tahoe.FloatingCapsule(bar.Root.Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, 12),
+			s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(3)), 22, s.Palette.Border).Children(func() {
+			ui.Row().Style(s.Gap(5), s.Align(s.Center)).DragWindow().Tooltip(func() string { _ = read(); return r.audioLabel() }).Children(func() {
+				ui.Box().Style(s.Width(7), s.Height(7), s.Radius(4), s.Background(s.RGB(255, 69, 58)),
+					s.When(paused, s.Background(s.RGB(255, 159, 10))))
+				ui.Text(func() string { _ = read(); return r.clock() }).
+					Style(s.MinWidth(textSize(43)), s.FontSize(textSize(13)), s.FontWeight(600), s.FontFeatures("tnum"), s.NoWrap(true))
 			})
-			tahoe.ToolbarDivider(c)
-			pauseIcon, pauseTip := iconPause, locales.PauseRecordingTip()
-			if paused {
-				pauseIcon, pauseTip = iconPlay, locales.ResumeRecordingTip()
-			}
-			pause := tahoe.IconToolControl(c.Key("record-pause"), pauseIcon, r.pauseLabel(), pauseTip, paused, r.busy, ui.Transparent)
-			if pause.Clicked() || c.Shortcut(0, ui.KeySpace) {
-				a.changeRecording("pause")
-			}
-			if tahoe.IconToolButton(c, iconSystemSound, locales.SystemAudio(), locales.ToggleSystemAudioTip(r.audioLabel()), r.system, r.busy) || c.Shortcut(0, ui.KeyA) {
-				a.changeRecording("system")
-			}
-			ui.Box(c).Size(30, 30).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-				if tahoe.IconToolButton(c, iconMicrophone, locales.Microphone(), locales.ToggleMicrophoneTip(r.audioLabel()), r.mic, r.busy) || c.Shortcut(0, ui.KeyM) {
-					a.changeRecording("mic")
+			tahoe.ToolbarDivider()
+			ui.DynamicOn(paused, func(paused bool) {
+				glyph, tip := iconPause, locales.PauseRecordingTip()
+				if paused {
+					glyph, tip = iconPlay, locales.ResumeRecordingTip()
 				}
-				if r.micDenied {
-					ui.Text(c, "!").Absolute().Right(2).Top(2).FontSize(10).FontWeight(700).TextColor(red).IgnoreInput(true)
-				} else if r.pendingAudio == "mic" {
-					ui.Text(c, "…").Absolute().Right(2).Top(2).FontSize(10).IgnoreInput(true)
-				} else if r.mic && r.level > .01 {
-					ui.Box(c).Absolute().Right(2).Top(2).Size(5, 5).Radius(3).Background(ui.RGB(52, 199, 89)).IgnoreInput(true)
-				}
+				tahoe.IconToolButton(glyph, r.pauseLabel(), tip, paused, false).Disabled(busy).OnClick(pause)
 			})
-			tahoe.ToolbarDivider(c)
-			confirm := time.Now().Before(r.confirmUntil)
-			tint := ui.Transparent
-			if confirm {
-				tint = red
-			}
-			discard := tahoe.IconToolControl(c, iconClose, r.discardLabel(), locales.DiscardRecordingTip(), false, r.busy, tint)
-			if confirm {
-				discard.Background(red.Alpha(.18)).Border(1, red.Alpha(.55))
-			}
-			if discard.Clicked() || c.Shortcut(0, ui.KeyEscape) {
-				a.endRecording(true)
-			}
+			tahoe.IconToolButton(iconSystemSound, locales.SystemAudio(), "", func() bool { _ = read(); return r.system }, false).
+				Tooltip(func() string { _ = read(); return locales.ToggleSystemAudioTip(r.audioLabel()) }).Disabled(busy).OnClick(system)
+			ui.Box().Style(s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				tahoe.IconToolButton(iconMicrophone, locales.Microphone(), "", func() bool { _ = read(); return r.mic }, false).
+					Tooltip(func() string { _ = read(); return locales.ToggleMicrophoneTip(r.audioLabel()) }).Disabled(busy).OnClick(mic)
+				ui.Text(func() string {
+					_ = read()
+					if r.micDenied {
+						return "!"
+					}
+					if r.pendingAudio == "mic" {
+						return "…"
+					}
+					return ""
+				}).Style(s.Position(s.Absolute), s.Right(2), s.Top(2), s.FontSize(textSize(10)),
+					s.FontWeight(700), s.TextColor(s.Palette.Danger)).IgnoreInput(true).AccessHidden(true)
+				ui.Show(func() bool { _ = read(); return r.mic && r.level > .01 }, func() {
+					ui.Box().Style(s.Position(s.Absolute), s.Right(2), s.Top(2), s.Radius(3),
+						s.Background(s.RGB(52, 199, 89)), s.Width(5), s.Height(5)).IgnoreInput(true)
+				})
+			})
+			tahoe.ToolbarDivider()
+			red := s.RGB(207, 50, 44)
+			pinMiniIconBtn(iconClose, locales.Cancel(), locales.DiscardRecordingTip()).
+				Label(func() string { _ = read(); return r.discardLabel() }).Disabled(busy).OnClick(discard).
+				Style(s.When(confirmsDiscard, s.Background(red.Alpha(.18)), s.BorderWidth(1), s.BorderColor(red.Alpha(.55))))
 			tip := locales.StopRecordingTip()
 			if a.cfg.SnipShortcut != "" && a.shortcutErr == nil {
 				tip = locales.StopRecordingGlobalTip(strings.Join(formatMacShortcutSymbols(a.cfg.SnipShortcut), ""))
 			}
-			stop := ui.ButtonBase(c).Label(locales.Stop()).Tooltip(tip).Height(28).PaddingX(12).Gap(5).AlignItems(ui.Center).Radius(14).Background(red).Disabled(r.busy)
-			scale := float32(1)
-			if stop.Pressed() {
-				scale = .96
-			}
-			scale = stop.AnimateTo("stop-press", scale, tahoe.SpringPop())
-			stop.Scale(scale, scale)
-			stop.Children(func() {
-				ui.Box(c).Size(9, 9).Radius(2).Background(ui.RGB(255, 255, 255))
-				ui.Text(c, locales.Stop()).FontSize(12).FontWeight(600).TextColor(ui.RGB(255, 255, 255))
-			})
-			if stop.Clicked() || c.Shortcut(0, ui.KeyEnter) {
-				a.endRecording(false)
-			}
+			actionPillBtn(iconRecord, locales.Stop(), tip, false, false).Style(
+				s.Background(red), s.Hover(s.Background(red.Mix(s.RGB(0, 0, 0), .1))),
+				s.TextColor(s.RGB(255, 255, 255))).Disabled(busy).OnClick(stop)
 		})
 	})
 }
@@ -432,7 +453,7 @@ func (a *app) changeRecording(action string) {
 	case "system":
 		r.pendingAudio = "system"
 	}
-	r.ctrl.Invalidate()
+	r.controlsVersion.Update(func(v uint64) uint64 { return v + 1 })
 	go func() {
 		ctx := context.Background()
 		var err error
@@ -473,8 +494,7 @@ func (a *app) changeRecording(action string) {
 				}
 				r.hadAudio = r.hadAudio || r.system || r.mic
 			}
-			r.frame.Invalidate()
-			r.ctrl.Invalidate()
+			r.controlsVersion.Update(func(v uint64) uint64 { return v + 1 })
 			a.refreshMenu()
 		})
 	}()
@@ -507,11 +527,12 @@ func (a *app) endRecording(discard bool) {
 	if discard && r.elapsed() >= 3*time.Second && !time.Now().Before(r.confirmUntil) {
 		r.confirmUntil = time.Now().Add(3 * time.Second)
 		a.showActionToast(locales.DiscardAgain())
-		r.ctrl.Invalidate()
+		r.controlsVersion.Update(func(v uint64) uint64 { return v + 1 })
 		a.refreshMenu()
 		return
 	}
 	r.busy = true
+	r.controlsVersion.Update(func(v uint64) uint64 { return v + 1 })
 	go func() {
 		err := r.stream.Stop(context.Background())
 		runOnMain(func() {
@@ -546,7 +567,7 @@ func (a *app) updateRecordingStatus(r *regionRecording) {
 					}
 					r.level = level
 				}
-				r.ctrl.Invalidate()
+				r.controlsVersion.Update(func(v uint64) uint64 { return v + 1 })
 				a.refreshMenu()
 			}
 			a.updateRecordingStatus(r)

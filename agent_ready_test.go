@@ -17,6 +17,7 @@ import (
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/Lumiaqian/mygo-ui-sdk/uitest"
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/annotate"
@@ -27,6 +28,7 @@ import (
 	"snipgo/internal/session"
 	"snipgo/internal/store"
 	"snipgo/internal/vision"
+	"snipgo/locales"
 )
 
 func makeTestSampleImage(w, h int) *image.NRGBA {
@@ -64,16 +66,16 @@ func TestUITestPilotOverlayToolbarAgentReady(t *testing.T) {
 
 	tt := ui.NewTester(a.selectionView(o), 1440, 900)
 	tt.Frame()
-	tt.ClickAt(500, 300)
+	tt.ClickAt(ui.Point{X: 500, Y: 300})
 	tt.Frame()
 
 	tt.SetPreferences(ui.Preferences{TextScale: 1.5})
 	tt.Frame()
-	bar, ok := tt.Access("标注工具栏")
+	bar, ok := tt.AccessNamed("标注工具栏")
 	if !ok {
 		t.Fatal("missing toolbar")
 	}
-	copyButton, ok := tt.Access("复制")
+	copyButton, ok := tt.AccessNamed("复制")
 	if !ok {
 		t.Fatal("missing copy button")
 	}
@@ -106,11 +108,11 @@ func TestUITestPilotOverlayToolbarAgentReady(t *testing.T) {
 	uitest.AssertAgentReady(t, tt, opts)
 
 	// Verify active toggle and swatch radio roles are exposed to assistive tech / agents.
-	loupeInfo, ok := tt.Access("放大")
+	loupeInfo, ok := tt.AccessNamed("放大")
 	if !ok || loupeInfo.Role != ui.RoleToggleButton || !loupeInfo.Checked || !loupeInfo.Focusable {
 		t.Fatalf("放大 access info=%+v ok=%v, want focusable checked RoleToggleButton", loupeInfo, ok)
 	}
-	colorInfo, ok := tt.Access("颜色 1")
+	colorInfo, ok := tt.AccessNamed("颜色 1")
 	if !ok || colorInfo.Role != ui.RoleRadio || !colorInfo.Focusable {
 		t.Fatalf("颜色 1 access info=%+v ok=%v, want focusable RoleRadio", colorInfo, ok)
 	}
@@ -130,7 +132,7 @@ func TestUITestPilotOverlayToolbarAgentReady(t *testing.T) {
 	if a.session.Annotations().Color != annotate.Palette[1] {
 		t.Fatalf("expected Color=Palette[1], got %+v", a.session.Annotations().Color)
 	}
-	if info, ok := tt.Access("颜色 2"); !ok || !info.Checked || !info.Focused {
+	if info, ok := tt.AccessNamed("颜色 2"); !ok || !info.Checked || !info.Focused {
 		t.Fatalf("颜色 2 should report Checked=true Focused=true after single click: ok=%v info=%+v", ok, info)
 	}
 
@@ -152,14 +154,12 @@ func TestUITestPilotOverlayToolbarAgentReady(t *testing.T) {
 }
 
 func TestLiquidSwitchAccessibleAndKeyboardToggle(t *testing.T) {
-	on := false
+	on := ui.NewSignal(false)
 	changes := 0
-	tt := ui.NewTester(func(c *ui.Context) {
-		withAppTheme(c, func() {
-			ui.Column(c).Padding(16).Children(func() {
-				if tahoe.Switch(c, "demo", &on, "启用快存") {
-					changes++
-				}
+	tt := ui.NewTester(func() {
+		withAppTheme(func() {
+			ui.Column().Style(style.Padding(16)).Children(func() {
+				tahoe.Switch("demo", on, "启用快存").OnChange(func() { changes++ })
 			})
 		})
 	}, 360, 80)
@@ -170,7 +170,7 @@ func TestLiquidSwitchAccessibleAndKeyboardToggle(t *testing.T) {
 	}
 	uitest.AssertAgentReady(t, tt, opts)
 
-	info, ok := tt.Access("启用快存")
+	info, ok := tt.AccessNamed("启用快存")
 	if !ok || info.Role != ui.RoleSwitch || info.Checked || !info.Focusable {
 		t.Fatalf("initial switch info=%+v ok=%v, want unchecked focusable RoleSwitch", info, ok)
 	}
@@ -179,17 +179,17 @@ func TestLiquidSwitchAccessibleAndKeyboardToggle(t *testing.T) {
 		t.Fatalf("click switch: %v", err)
 	}
 	tt.Frame()
-	if !on || changes != 1 {
-		t.Fatalf("after click: on=%v changes=%d, want true 1", on, changes)
+	if !on.Peek() || changes != 1 {
+		t.Fatalf("after click: on=%v changes=%d, want true 1", on.Peek(), changes)
 	}
-	if info, ok := tt.Access("启用快存"); !ok || !info.Checked {
+	if info, ok := tt.AccessNamed("启用快存"); !ok || !info.Checked {
 		t.Fatalf("after click: checked=%v ok=%v, want true", info.Checked, ok)
 	}
 
 	tt.Key(0, ui.KeySpace)
 	tt.Frame()
-	if on || changes != 2 {
-		t.Fatalf("after Space: on=%v changes=%d, want false 2", on, changes)
+	if on.Peek() || changes != 2 {
+		t.Fatalf("after Space: on=%v changes=%d, want false 2", on.Peek(), changes)
 	}
 }
 
@@ -204,14 +204,14 @@ func TestAgentReadySettingsAllTabs(t *testing.T) {
 	}
 	sw := &settingsWindow{draft: cfg}
 
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.paintSettingsView(c, sw)
+	tt := ui.NewTester(func() {
+		a.paintSettingsView(sw)
 	}, settingsWinW, settingsWinH)
 
 	// Tab 0: 外观与主题
 	tab0Opts := uitest.AuditOptions{
 		RequiredInteractive: []string{
-			"外观与主题", "全局快捷键", "通用与更新",
+			"外观", "快捷键", "通用",
 			"跟随系统", "浅色", "深色", "清透", "标准", "浓磨砂",
 			"自动", "海湾蓝", "恢复默认", "完成",
 		},
@@ -227,13 +227,16 @@ func TestAgentReadySettingsAllTabs(t *testing.T) {
 	if sw.draft.AccentColor != "blue" {
 		t.Fatalf("expected AccentColor=blue, got %q", sw.draft.AccentColor)
 	}
-	if info, ok := tt.Access("海湾蓝"); !ok || info.Role != ui.RoleRadio || !info.Checked {
+	if info, ok := tt.AccessNamed("海湾蓝"); !ok || info.Role != ui.RoleRadio || !info.Checked {
 		t.Fatalf("海湾蓝 access info=%+v ok=%v, want checked RoleRadio", info, ok)
 	}
 
 	// Tab 1: 全局快捷键（含重置与录制态）
 	sw.draft.SnipShortcut = "Shift+Cmd+9"
-	sw.tab = 1
+	sw.draftChanged()
+	if err := tt.Click(locales.Shortcuts()); err != nil {
+		t.Fatal(err)
+	}
 	tt.Frame()
 	tab1Opts := uitest.AuditOptions{
 		RequiredInteractive: []string{
@@ -244,39 +247,32 @@ func TestAgentReadySettingsAllTabs(t *testing.T) {
 	uitest.AssertAgentReady(t, tt, tab1Opts)
 	uitest.AssertThemeParity(t, tt, tab1Opts)
 
-	sw.recordingID = "snip"
+	a.startShortcutRecording(sw, "snip")
 	tt.Frame()
 	recOpts := uitest.AuditOptions{
 		RequiredInteractive: []string{"录制区域截图快捷键", "完成"},
 		RequireFocusable:    true,
 	}
 	uitest.AssertAgentReady(t, tt, recOpts)
-	sw.recordingID = ""
+	a.stopShortcutRecording(sw, true)
 
 	// Tab 2: 通用与更新
-	sw.tab = 2
+	if err := tt.Click(locales.General()); err != nil {
+		t.Fatal(err)
+	}
 	tt.Frame()
 	tab2Opts := uitest.AuditOptions{
-		RequiredInteractive: []string{
-			"保留启动画面",
-			"按 ⌘S 免弹窗一键快存到默认文件夹（⇧⌘S 另存为）",
-			"保存 PNG 文件时自动同时复制图像到剪贴板",
-			"登录 macOS 时自动启动 SnipGo",
-			"保存最近截图历史（关闭后不再记录新的截图）",
-			"更改目录…", "3 秒", "5 秒", "10 秒", "HEX", "RGB", "OKLCH", "Tailwind",
-			"恢复默认", "完成",
-		},
+		RequiredInteractive: []string{locales.Language(), locales.OpenAtLogin(), locales.QuickSaveSwitch(),
+			locales.CopyOnSaveSwitch(), locales.ChangeDirectory(), locales.SaveHistorySwitch(), locales.RestoreDefaults(), locales.Done()},
 		RequireFocusable: true,
 	}
 	uitest.AssertAgentReady(t, tt, tab2Opts)
 	uitest.AssertThemeParity(t, tt, tab2Opts)
-	if err := tt.Click("命令行与 Agent"); err != nil {
-		t.Fatal(err)
+	scroll := ui.Point{X: settingsWinW / 2, Y: settingsWinH / 2}
+	for _, label := range []string{locales.KeepStartupFrame(), locales.Seconds(3), locales.Seconds(5), locales.Seconds(10),
+		"HEX", "RGB", "OKLCH", "Tailwind", locales.AgentConsentSwitch(), locales.InstallCLI(), locales.CheckForUpdates(), locales.ClearSkipped()} {
+		revealUIControl(t, tt, scroll, label)
 	}
-	tt.Frame()
-	agentOpts := uitest.AuditOptions{RequiredInteractive: []string{"安装命令行工具", "允许本机命令行与 Agent 访问桌面与历史"}, RequireFocusable: true}
-	uitest.AssertAgentReady(t, tt, agentOpts)
-	uitest.AssertThemeParity(t, tt, agentOpts)
 	if dir := os.Getenv("SNIPGO_PREVIEW_DIR"); dir != "" {
 		for _, dark := range []bool{false, true} {
 			tt.SetDark(dark)
@@ -291,49 +287,47 @@ func TestAgentReadySettingsAllTabs(t *testing.T) {
 	}
 }
 
-// Compare the visible accessibility boxes against the full controls rendered at
-// the same width with enough vertical space to eliminate viewport clipping.
+// revealUIControl scrolls a content viewport until a named control is fully
+// visible. Test the wheel path, including the outer ScrollBody gutter.
+func revealUIControl(t *testing.T, tt *ui.Tester, scroll ui.Point, label string) ui.AccessInfo {
+	t.Helper()
+	for i := 0; i < 12; i++ {
+		seen, found := tt.AccessNamed(label)
+		for _, node := range tt.Access().Nodes {
+			if node.Label != label || seen.Role != node.Role {
+				continue
+			}
+			if found && !seen.Offscreen && seen.Bounds.W > 1 && seen.Bounds.H > 1 &&
+				seen.Bounds.W+.9 >= float32(node.Bounds.W) && seen.Bounds.H+.9 >= float32(node.Bounds.H) {
+				return seen
+			}
+			direction := float32(160)
+			if float32(node.Bounds.Y) < scroll.Y {
+				direction = -direction
+			}
+			tt.Scroll(scroll, 0, direction)
+			tt.Advance(250 * time.Millisecond)
+			break
+		}
+	}
+	t.Fatalf("%q cannot be fully revealed by scrolling", label)
+	return ui.AccessInfo{}
+}
+
 func TestGeneralSettingsFirstScreen(t *testing.T) {
 	dir := t.TempDir()
 	cfg := config.Default(dir)
 	a := &app{cfg: cfg, picturesDir: dir, userDataDir: dir}
-	openGeneral := func(height int) *ui.Tester {
-		sw := &settingsWindow{draft: cfg}
-		sw.draft.QuickSaveDir = "/Pictures/SnipGo"
-		tt := ui.NewTester(func(c *ui.Context) { a.paintSettingsView(c, sw) }, 500, height)
-		tt.Frame()
-		if err := tt.Click("通用与更新"); err != nil {
-			t.Fatal(err)
-		}
-		tt.Advance(time.Second)
-		tt.Frame()
-		return tt
-	}
-
-	viewport, full := openGeneral(settingsWinH), openGeneral(900)
-	if err := uitest.CheckFirstScreen(viewport, full, ui.Rect{W: 500, H: settingsWinH}, ui.RoleRadio, "3 秒", "5 秒", "10 秒", "HEX", "RGB", "OKLCH", "Tailwind"); err != nil {
-		t.Fatal(err)
-	}
-	if err := uitest.CheckFirstScreen(viewport, full, ui.Rect{W: settingsWinW, H: settingsWinH}, ui.RoleButton, "检查更新"); err != nil {
-		t.Fatal(err)
-	}
-	viewport.SetPreferences(ui.Preferences{TextScale: 1.5})
-	viewport.Frame()
-	checkScaledTargets(t, viewport, settingsWinW, settingsWinH, "恢复默认", "完成")
-	viewport.SetPreferences(ui.Preferences{TextScale: 1})
-	viewport.Frame()
-	walkThemes(t, viewport, "settings")
-	if dir := os.Getenv("SNIPGO_PREVIEW_DIR"); dir != "" {
-		savePNGFile(t, filepath.Join(dir, "settings-general-first-screen.png"), viewport.Image())
-	}
-	if err := viewport.Click("命令行与 Agent"); err != nil {
-		t.Fatal(err)
-	}
-	viewport.Frame()
-	install, ok := viewport.Access("安装命令行工具")
-	if !ok || !install.Focusable || install.Disabled {
-		t.Fatal("CLI install action unreachable")
-	}
+	sw := &settingsWindow{draft: cfg, tab: 2}
+	tt := ui.NewTester(func() { a.paintSettingsView(sw) }, settingsMinW, settingsMinH)
+	tt.SetPreferences(ui.Preferences{TextScale: 1.5})
+	tt.Advance(time.Second)
+	checkScaledTargets(t, tt, settingsMinW, settingsMinH, locales.Language(), locales.RestoreDefaults(), locales.Done())
+	scroll := ui.Point{X: settingsMinW / 2, Y: settingsMinH / 2}
+	revealUIControl(t, tt, scroll, locales.CheckForUpdates())
+	revealUIControl(t, tt, scroll, locales.PrereleaseUpdatesSwitch())
+	revealUIControl(t, tt, scroll, locales.InstallCLI())
+	checkScaledTargets(t, tt, settingsMinW, settingsMinH, locales.RestoreDefaults(), locales.Done())
 }
 
 func TestAgentReadyTemplateStudio(t *testing.T) {
@@ -348,8 +342,8 @@ func TestAgentReadyTemplateStudio(t *testing.T) {
 	}
 	tw.refreshPreview()
 
-	tt := ui.NewTester(func(c *ui.Context) {
-		a.paintTemplateView(c, tw)
+	tt := ui.NewTester(func() {
+		a.paintTemplateView(tw)
 	}, templateWinW, templateWinH)
 	walkThemes(t, tt, "template")
 
@@ -373,7 +367,7 @@ func TestAgentReadyTemplateStudio(t *testing.T) {
 	if tw.opts.Kind != beautify.TemplateWindow {
 		t.Fatalf("expected TemplateWindow, got %v", tw.opts.Kind)
 	}
-	if info, ok := tt.Access("原生窗口"); !ok || info.Role != ui.RoleRadio || !info.Checked {
+	if info, ok := tt.AccessNamed("原生窗口"); !ok || info.Role != ui.RoleRadio || !info.Checked {
 		t.Fatalf("原生窗口 access info=%+v ok=%v, want checked RoleRadio", info, ok)
 	}
 }
@@ -384,8 +378,8 @@ func TestAgentReadyHistoryPanel(t *testing.T) {
 
 	t.Run("empty", func(t *testing.T) {
 		hw := &historyWindow{thumbs: map[string]*ui.Bitmap{}}
-		tt := ui.NewTester(func(c *ui.Context) {
-			a.paintHistoryView(c, hw)
+		tt := ui.NewTester(func() {
+			a.paintHistoryView(hw)
 		}, historyWinW, historyWinH)
 		opts := uitest.AuditOptions{
 			RequiredLabels:   []string{"最近截图历史（0）"},
@@ -404,8 +398,8 @@ func TestAgentReadyHistoryPanel(t *testing.T) {
 			},
 			thumbs: map[string]*ui.Bitmap{"e1": bmp, "e2": bmp},
 		}
-		tt := ui.NewTester(func(c *ui.Context) {
-			a.paintHistoryView(c, hw)
+		tt := ui.NewTester(func() {
+			a.paintHistoryView(hw)
 		}, historyWinW, historyWinH)
 		walkThemes(t, tt, "history")
 		opts := uitest.AuditOptions{
@@ -447,8 +441,8 @@ func TestAgentReadyOCRPanel(t *testing.T) {
 			links:      []string{"https://example.com/a", "https://example.com/b"},
 			onCopyText: func(s string) { copied = s },
 		}
-		tt := ui.NewTester(func(c *ui.Context) {
-			a.paintOCRView(c, ow)
+		tt := ui.NewTester(func() {
+			a.paintOCRView(ow)
 		}, ocrWinW, ocrWinH)
 
 		opts := uitest.AuditOptions{
@@ -473,14 +467,19 @@ func TestAgentReadyOCRPanel(t *testing.T) {
 
 	t.Run("plain_text_and_loading", func(t *testing.T) {
 		ow := &ocrWindow{text: "hello world", plainText: "hello world"}
-		tt := ui.NewTester(func(c *ui.Context) {
-			a.paintOCRView(c, ow)
+		tt := ui.NewTester(func() {
+			a.paintOCRView(ow)
 		}, ocrWinW, ocrWinH)
 		opts := uitest.AuditOptions{
 			RequiredInteractive: []string{"识图文本", "重新识图", "贴为便签", "复制全文"},
 			RequireFocusable:    true,
 		}
 		uitest.AssertAgentReady(t, tt, opts)
+		uitest.AssertKeyboardTabOrder(t, tt, []string{"识图文本", "重新识图", "贴为便签", "复制全文"})
+		tt.Key(ui.Shift, ui.KeyTab)
+		if !tt.Focused("贴为便签") {
+			t.Fatal("Shift+Tab did not return focus to the pin action")
+		}
 
 		ow.loading = true
 		tt.Frame()
@@ -516,10 +515,10 @@ func TestAgentReadyPinModes(t *testing.T) {
 	}
 
 	t.Run("hover_bar", func(t *testing.T) {
-		tt := ui.NewTester(func(c *ui.Context) {
-			a.pinView(c, p)
+		tt := ui.NewTester(func() {
+			a.pinView(p)
 		}, 480, 320)
-		tt.Move(240, 160)
+		tt.MoveTo(ui.Point{X: 240, Y: 160})
 		tt.Frame()
 		opts := uitest.AuditOptions{
 			RequiredLabels: []string{"贴图工具栏", "拖出文件"},
@@ -535,8 +534,8 @@ func TestAgentReadyPinModes(t *testing.T) {
 	t.Run("edit_bar", func(t *testing.T) {
 		p.editMode = true
 		defer func() { p.editMode = false }()
-		tt := ui.NewTester(func(c *ui.Context) {
-			a.pinView(c, p)
+		tt := ui.NewTester(func() {
+			a.pinView(p)
 		}, 480, 320)
 		opts := uitest.AuditOptions{
 			RequiredLabels: []string{"贴图标注栏"},
@@ -555,8 +554,8 @@ func TestAgentReadyPinModes(t *testing.T) {
 		p.comparePeer = img
 		p.comparePeerBmp = bmp
 		defer func() { p.compareMode = false }()
-		tt := ui.NewTester(func(c *ui.Context) {
-			a.pinView(c, p)
+		tt := ui.NewTester(func() {
+			a.pinView(p)
 		}, 480, 320)
 		opts := uitest.AuditOptions{
 			RequiredLabels:      []string{"贴图对比栏"},
@@ -567,9 +566,9 @@ func TestAgentReadyPinModes(t *testing.T) {
 		uitest.AssertThemeParity(t, tt, opts)
 		p.win = &mygo.Window{}
 		defer func() { p.win = nil }()
-		tt.Press(120, 100)
-		tt.Move(360, 100)
-		tt.Release(360, 100)
+		tt.Press(ui.Point{X: 120, Y: 100}, 0)
+		tt.MoveTo(ui.Point{X: 360, Y: 100})
+		tt.Release(ui.Point{X: 360, Y: 100})
 		if p.compareSplit != 0.75 || p.compareDrag {
 			t.Fatalf("split drag ended at %v, dragging=%v", p.compareSplit, p.compareDrag)
 		}
@@ -577,6 +576,7 @@ func TestAgentReadyPinModes(t *testing.T) {
 			p.compareMode, p.compareDiff = true, diff
 			p.comparePeer, p.comparePeerBmp = peer.img, peer.bmp
 			p.compareDiffBmp = bmp
+			p.repaint()
 			tt.Frame()
 			tt.Key(0, ui.KeyX)
 			tt.Frame()
@@ -592,6 +592,7 @@ func TestAgentReadyPinModes(t *testing.T) {
 				p.compareMode, p.compareDiff = true, diff
 				p.comparePeer, p.comparePeerBmp = peer.img, peer.bmp
 				p.compareDiffBmp = bmp
+				p.repaint()
 				tt.Frame()
 			}
 			if err := tt.Click("退出"); err != nil {
@@ -607,8 +608,8 @@ func TestAgentReadyPinModes(t *testing.T) {
 	t.Run("collapsed_pill", func(t *testing.T) {
 		p.collapsed = true
 		defer func() { p.collapsed = false }()
-		tt := ui.NewTester(func(c *ui.Context) {
-			a.pinView(c, p)
+		tt := ui.NewTester(func() {
+			a.pinView(p)
 		}, collapsedPillW, collapsedPillH)
 		opts := uitest.AuditOptions{
 			RequiredInteractive: []string{"展开"},
@@ -629,8 +630,8 @@ func TestAgentReadyScrollUpdateCountdown(t *testing.T) {
 			pxH:    900,
 			frames: 4,
 		}
-		tt := ui.NewTester(func(c *ui.Context) {
-			a.paintScrollCtrlView(c, sc)
+		tt := ui.NewTester(func() {
+			a.paintScrollCtrlView(sc)
 		}, scrollCtrlW, scrollCtrlH)
 		opts := uitest.AuditOptions{
 			RequiredInteractive: []string{"取消长截图", "暂停拼接", "长图贴图", "保存长图", "完成复制"},
@@ -650,8 +651,8 @@ func TestAgentReadyScrollUpdateCountdown(t *testing.T) {
 				Size:    8 * 1024 * 1024,
 			},
 		}
-		tt := ui.NewTester(func(c *ui.Context) {
-			a.paintUpdateView(c, u)
+		tt := ui.NewTester(func() {
+			a.paintUpdateView(u)
 		}, updateWinW, updateWinH)
 
 		availOpts := uitest.AuditOptions{
@@ -663,6 +664,7 @@ func TestAgentReadyScrollUpdateCountdown(t *testing.T) {
 
 		u.state = updReady
 		u.stagedVersion = "0.1.9"
+		u.invalidateUI()
 		tt.Frame()
 		uitest.AssertAgentReady(t, tt, uitest.AuditOptions{
 			RequiredInteractive: []string{"下次启动生效", "立即重启应用"},
@@ -670,6 +672,7 @@ func TestAgentReadyScrollUpdateCountdown(t *testing.T) {
 		})
 
 		u.state = updUpToDate
+		u.invalidateUI()
 		tt.Frame()
 		uitest.AssertAgentReady(t, tt, uitest.AuditOptions{
 			RequiredInteractive: []string{"GitHub 发布页", "好"},
@@ -678,6 +681,7 @@ func TestAgentReadyScrollUpdateCountdown(t *testing.T) {
 
 		u.state = updError
 		u.err = errors.New("网络超时")
+		u.invalidateUI()
 		tt.Frame()
 		uitest.AssertAgentReady(t, tt, uitest.AuditOptions{
 			RequiredInteractive: []string{"手动下载", "重新检查"},
@@ -687,8 +691,8 @@ func TestAgentReadyScrollUpdateCountdown(t *testing.T) {
 
 	t.Run("countdown", func(t *testing.T) {
 		cd := &countdownSession{remaining: 3}
-		tt := ui.NewTester(func(c *ui.Context) {
-			a.paintCountdownView(c, cd)
+		tt := ui.NewTester(func() {
+			a.paintCountdownView(cd)
 		}, countdownWinW, countdownWinH)
 		opts := uitest.AuditOptions{
 			RequiredInteractive: []string{"立即定格", "取消"},
@@ -744,17 +748,16 @@ func walkThemes(t *testing.T, tt *ui.Tester, stem string) {
 func TestPanelDisplayPreferences(t *testing.T) {
 	var got tahoe.Palette
 	var font float32
-	enter := &tahoe.PanelEnterState{}
-	tt := ui.NewTesterWith(func(c *ui.Context) {
-		got = tahoe.CurrentPalette(c)
-		font = tahoe.TextSize(c, 12)
-		tahoe.PanelEnter(c, tahoe.ContentPanel(c, nil), enter).Children(func() {
-			tahoe.PanelHeader(c, nil, "Native header", nil)
+	tt := ui.NewTesterWith(func() {
+		got = tahoe.CurrentPalette()
+		font = tahoe.TextSize(12)
+		tahoe.PanelEnter(tahoe.ContentPanel(nil)).Children(func() {
+			tahoe.PanelHeader(nil, "Native header", nil)
 		})
 	}, 500, 200, ui.TesterOptions{Preferences: ui.Preferences{ReduceTransparency: true, HighContrast: true, ReduceMotion: true, TextScale: 1.5}})
 	tt.SetTitleBar(ui.TitleBar{Height: 46, Left: 76})
 	tt.Frame()
-	title, ok := tt.Access("Native header")
+	title, ok := tt.AccessNamed("Native header")
 	if !ok || title.Bounds.X < 76 {
 		t.Fatalf("title under traffic lights: %+v", title)
 	}
@@ -766,7 +769,7 @@ func TestPanelDisplayPreferences(t *testing.T) {
 func checkScaledTargets(t *testing.T, tt *ui.Tester, w, h int, labels ...string) {
 	t.Helper()
 	for _, label := range labels {
-		target, ok := tt.Access(label)
+		target, ok := tt.AccessNamed(label)
 		b := target.Bounds
 		if !ok || target.Offscreen || b.W <= 0 || b.H <= 0 || b.X < 0 || b.Y < 0 || b.X+b.W > float32(w) || b.Y+b.H > float32(h) {
 			t.Errorf("scaled target %q out of %dx%d viewport: %+v", label, w, h, b)
@@ -805,7 +808,7 @@ func TestStartupSourceCanBeChosenBeforeAndAfterDragging(t *testing.T) {
 		a.session.Deliver(gen, session.Snapshot{Frames: []crop.Screen{{Bounds: o.bounds, Scale: 1, Pixels: pixels}}}, nil)
 	}
 	a.session.StartLive()
-	tt := ui.NewTester(a.selectionView(o), o.bounds.Dx(), o.bounds.Dy())
+	tt := ui.NewTester(a.selectionView(o), float32(o.bounds.Dx()), float32(o.bounds.Dy()))
 	opts := uitest.AuditOptions{
 		RequiredLabels: []string{"截图画面"}, RequiredInteractive: []string{"启动画面", "实时画面"}, RequireFocusable: true,
 	}
@@ -819,7 +822,7 @@ func TestStartupSourceCanBeChosenBeforeAndAfterDragging(t *testing.T) {
 	tt.Frame()
 	assertSource := func(label string, live bool) {
 		t.Helper()
-		info, ok := tt.Access(label)
+		info, ok := tt.AccessNamed(label)
 		if !ok || !info.Checked || a.session.IsLive() != live || (o.bitmap == nil) != live {
 			t.Fatalf("%s was not selected and displayed: ok=%v access=%+v live=%v", label, ok, info, a.session.IsLive())
 		}
@@ -827,7 +830,8 @@ func TestStartupSourceCanBeChosenBeforeAndAfterDragging(t *testing.T) {
 	choose := func(label string, live bool) {
 		t.Helper()
 		if err := tt.Click(label); err != nil {
-			t.Fatal(err)
+			info, _ := tt.AccessByRole(ui.RoleRadio, label)
+			t.Fatalf("%v (access=%+v)", err, info)
 		}
 		tt.Frame()
 		assertSource(label, live)
@@ -845,12 +849,12 @@ func TestStartupSourceCanBeChosenBeforeAndAfterDragging(t *testing.T) {
 	assertSource("实时画面", true)
 	choose("启动画面", false)
 
-	tt.Press(100, 100)
-	tt.Move(500, 300)
-	tt.Release(500, 300)
-	tt.Press(500, 300)
-	tt.Move(550, 320)
-	tt.Release(550, 320)
+	tt.Press(ui.Point{X: 100, Y: 100}, 0)
+	tt.MoveTo(ui.Point{X: 500, Y: 300})
+	tt.Release(ui.Point{X: 500, Y: 300})
+	tt.Press(ui.Point{X: 500, Y: 300}, 0)
+	tt.MoveTo(ui.Point{X: 550, Y: 320})
+	tt.Release(ui.Point{X: 550, Y: 320})
 	choose("实时画面", true)
 	choose("启动画面", false)
 	if got, locked, ok := a.session.ActiveRect(); !ok || !locked || got != image.Rect(100, 100, 550, 320) {

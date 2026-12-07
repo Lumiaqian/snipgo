@@ -228,9 +228,7 @@ func (a *app) ready() {
 		}
 		if a.setWin != nil {
 			a.setWin.draft.ColorFormat = key
-			if a.setWin.win != nil && !a.setWin.win.IsDestroyed() {
-				a.setWin.win.Invalidate()
-			}
+			a.setWin.draftChanged()
 		}
 	}
 	var err error
@@ -832,16 +830,17 @@ func (a *app) applyThemeLive(cfg config.Settings) {
 	if a.countdown != nil {
 		applyWindowTheme(a.countdown.win, st)
 	}
+	if a.colorToast != nil {
+		applyWindowAppearance(a.colorToast.win, st.Appearance)
+	}
 	for _, o := range a.overlays {
 		if o != nil && o.win != nil && !o.win.IsDestroyed() {
 			applyWindowAppearance(o.win, st.Appearance)
-			o.win.Invalidate()
 		}
 	}
 	for _, p := range a.pins {
 		if p != nil && p.win != nil && !p.win.IsDestroyed() {
 			applyWindowAppearance(p.win, st.Appearance)
-			p.win.Invalidate()
 		}
 	}
 }

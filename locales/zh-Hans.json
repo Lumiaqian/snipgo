@@ -1670,5 +1670,9 @@
         "type": "double"
       }
     }
-  }
+  },
+  "morePinActions": "更多贴图操作",
+  "moreCaptureTools": "更多截图工具",
+  "captureAndRecording": "截图与录屏",
+  "saveAndHistory": "保存与历史"
 }

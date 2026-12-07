@@ -11,6 +11,7 @@ import (
 
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/beautify"
@@ -21,7 +22,9 @@ import (
 
 const (
 	ocrWinW = 500
-	ocrWinH = 380
+	ocrWinH = 430
+	ocrMinW = 400
+	ocrMinH = 340
 )
 
 type ocrViewMode int
@@ -52,7 +55,12 @@ type ocrWindow struct {
 	showAllLinks bool
 	copiedBadge  string
 	badge        badgeState
-	enter        *tahoe.PanelEnterState
+	ready        ui.Signal[bool]
+	selectedMode *ui.Signal[int]
+	raw          *ui.Signal[int]
+	editor       *ui.Signal[string]
+	textFocused  ui.Signal[bool]
+	linksVisible *ui.Signal[bool]
 	onCopyText   func(string)
 }
 
@@ -217,7 +225,6 @@ func (a *app) openOCRWindow(img *image.NRGBA, anchor image.Rectangle) {
 		thumb:   ui.NewBitmap(img),
 		srcImg:  img,
 		loading: true,
-		enter:   &tahoe.PanelEnterState{},
 	}
 	a.ocr = ow
 
@@ -233,10 +240,10 @@ func (a *app) openOCRWindow(img *image.NRGBA, anchor image.Rectangle) {
 		Panel:       false,
 		AlwaysOnTop: true,
 
-		MinWidth:  400,
-		MinHeight: 280,
-		Content: ui.View(func(c *ui.Context) {
-			a.paintOCRView(c, ow)
+		MinWidth:  ocrMinW,
+		MinHeight: ocrMinH,
+		Content: ui.View(func() {
+			a.paintOCRView(ow)
 		}),
 	})
 	ow.win.OnClosed(func() {
@@ -288,9 +295,10 @@ func (a *app) openOCRWindow(img *image.NRGBA, anchor image.Rectangle) {
 					a.sessionStatus(func() string { return locales.OcrCopiedStatus(nChars) })
 				}
 			}
-			if ow.win != nil && !ow.win.IsDestroyed() {
-				ow.win.Invalidate()
+			if ow.editor != nil {
+				ow.editor.Set(ow.text)
 			}
+			ow.ready.Set(true)
 		})
 	}()
 }
@@ -339,218 +347,197 @@ func (a *app) placeOCRWindow(anchor image.Rectangle) image.Point {
 	return image.Pt(x, y)
 }
 
-func (a *app) paintOCRView(c *ui.Context, ow *ocrWindow) {
-	c.Root().Background(ui.Transparent)
-	withAppTheme(c, func() {
-		if handlePanelWindowShortcuts(c, func() { a.closeOCRWindow() }) {
-			return
+func (a *app) paintOCRView(ow *ocrWindow) {
+	c := ui.Current()
+	_ = c.Locale()
+	if ow.selectedMode == nil {
+		ow.selectedMode = ui.NewSignal(int(ow.mode))
+		raw := 0
+		if ow.showRaw {
+			raw = 1
 		}
-		typing := c.FocusTakesText()
-		hasReadyText := !ow.loading && ow.err == nil && strings.TrimSpace(ow.text) != ""
-		if !typing && hasReadyText && c.Shortcut(ui.Cmd, ui.KeyC) {
+		ow.raw = ui.NewSignal(raw)
+		ow.editor = ui.NewSignal(ow.text)
+		ow.linksVisible = ui.NewSignal(ow.showAllLinks)
+	}
+	loaded := func() bool { return ow.ready.Get() || !ow.loading }
+	hasText := func() bool { return loaded() && strings.TrimSpace(ow.editor.Get()) != "" }
+	changeMode := func(mode ocrViewMode, copyMode bool) {
+		ow.switchMode(mode)
+		ow.selectedMode.Set(int(mode))
+		ow.editor.Set(ow.text)
+		_, _, note := ocrPrimaryActionCopy(ow)
+		if copyMode {
 			ow.copyText(ow.text)
-			_, _, copiedMsg := ocrPrimaryActionCopy(ow)
-			ow.setCopiedBadge(copiedMsg)
+		} else {
+			note = []string{locales.OcrViewText(), locales.OcrViewMarkdown(), locales.OcrViewTSV()}[mode]
 		}
-		if !typing && !ow.loading && ow.hasTable && c.Shortcut(0, ui.KeyTab) {
-			nextMode := (ow.mode + 1) % 3
-			ow.switchMode(nextMode)
-			switch nextMode {
-			case ocrModeMarkdown:
-				ow.setCopiedBadge(locales.OcrViewMarkdown())
-			case ocrModeTSV:
-				ow.setCopiedBadge(locales.OcrViewTSV())
-			default:
-				ow.setCopiedBadge(locales.OcrViewText())
-			}
+		ow.setCopiedBadge(note)
+	}
+	copyResult := func() {
+		if strings.TrimSpace(ow.text) != "" && !ow.loading && ow.err == nil {
+			ow.copyText(ow.text)
+			_, _, note := ocrPrimaryActionCopy(ow)
+			ow.setCopiedBadge(note)
 		}
-
-		p := tahoe.CurrentPalette(c)
-		card := tahoe.PanelEnter(c, tahoe.ContentPanel(c, ow.win), ow.enter)
-
-		card.Children(func() {
-			// 1. 顶部无框拖拽标题栏（右侧自动消隐状态胶囊）
-			tahoe.PanelHeader(c, iconOCR, locales.OcrResults(), func() {
-				if ow.loading {
-					tahoe.StatusBadge(c, locales.OcrRecognizing(), false)
-				} else {
-					tahoe.StatusBadge(c, ow.badge.Text(ow.copiedBadge), true)
-				}
+	}
+	withAppTheme(func() {
+		handlePanelWindowShortcuts(a.closeOCRWindow)
+		ui.Shortcut(ui.Cmd, ui.KeyC, copyResult)
+		tahoe.PanelEnter(tahoe.ContentPanel(ow.win)).Children(func() {
+			tahoe.PanelHeader(iconOCR, locales.OcrResults(), func() {
+				ui.Show(loaded, func() {
+					ui.DynamicOn(func() string { return ow.badge.Text(ow.copiedBadge) }, func(msg string) {
+						tahoe.StatusBadge(msg, true)
+					})
+				}, func() { tahoe.StatusBadge(locales.OcrRecognizing(), false) })
+			})
+			ui.Show(func() bool { return loaded() && ow.hasTable }, func() {
+				ui.Show(func() bool { return !ow.textFocused.Get() }, func() {
+					ui.Shortcut(0, ui.KeyTab, func() { changeMode((ow.mode+1)%3, false) })
+				})
+				ui.Column().Style(s.Padding(0, 18, 8), s.Gap(5), s.Shrink(0)).Children(func() {
+					tahoe.SegmentedControl(ow.selectedMode, tahoe.SegmentedOptions{
+						Key: "ocr-format", Label: locales.OcrResults(), FillWidth: true,
+						Labels: []string{locales.PlainText(), "Markdown", locales.TableTSV()},
+					}).OnChange(func() { changeMode(ocrViewMode(ow.selectedMode.Peek()), true) })
+					ui.Show(func() bool { return ow.selectedMode.Get() != int(ocrModePlain) }, func() {
+						ui.Row().Style(s.Justify(s.End)).Children(func() {
+							tahoe.SegmentedControl(ow.raw, tahoe.SegmentedOptions{
+								Key: "ocr-view", Label: locales.OcrText(), Compact: true,
+								Labels: []string{locales.Table(), locales.SourceText()},
+							}).OnChange(func() {
+								nextRaw := ow.raw.Peek() == 1
+								if ow.showRaw && !nextRaw {
+									if tbl, ok := parseEditedTable(ow.mode, ow.text); ok {
+										ow.table = tbl
+									}
+								}
+								ow.showRaw = nextRaw
+							})
+						})
+					})
+				})
 			})
 
-			// 2. 浮动格式切换栏（检测到 2×2 及以上表格时出现）
-			if !ow.loading && ow.hasTable {
-				modeRow := ui.Row(c).Wrap().
-					Padding(0, 18, 10, 18).
-					Gap(8).
-					AlignItems(ui.Center)
-				modeRow.Children(func() {
-					tabs := [...]struct {
-						mode  ocrViewMode
-						label string
-						badge string
-					}{
-						{ocrModePlain, locales.PlainText(), locales.CopiedPlainText()},
-						{ocrModeMarkdown, "Markdown", locales.CopiedMarkdown()},
-						{ocrModeTSV, locales.TableTSV(), locales.CopiedTSV()},
-					}
-					if picked := tahoe.Segmented(c, "ocr-mode", int(ow.mode), []string{tabs[0].label, tabs[1].label, tabs[2].label}); picked >= 0 && tabs[picked].mode != ow.mode {
-						tab := tabs[picked]
-						ow.switchMode(tab.mode)
-						ow.copyText(ow.text)
-						ow.setCopiedBadge(tab.badge)
-					}
-					ui.Spacer(c)
-					if ow.mode == ocrModeMarkdown || ow.mode == ocrModeTSV {
-						sel := 0
-						if ow.showRaw {
-							sel = 1
+			body := ui.Column().Style(s.Grow(1), s.Basis(0), s.MinHeight(0), s.Width(s.Fill))
+			body.Children(func() {
+				tahoe.ScrollBody(func() {
+					content := tahoe.Card(ui.Column().Style(s.Width(s.Fill), s.Height(func() float32 {
+						reserve := float32(16)
+						if loaded() && len(ow.links) > 0 {
+							reserve += 78
 						}
-						if picked := tahoe.CompactSegmented(c, "ocr-view-toggle", sel, []string{locales.Table(), locales.SourceText()}); picked >= 0 {
-							nextRaw := picked == 1
-							if ow.showRaw && !nextRaw {
-								if tbl, ok := parseEditedTable(ow.mode, ow.text); ok {
-									ow.table = tbl
-								}
+						return max(152, body.Size().Get().Height-reserve)
+					}), s.Overflow(s.Clip)))
+					content.Children(func() {
+						ui.DynamicOn(func() struct {
+							ready     bool
+							mode, raw int
+						} {
+							return struct {
+								ready     bool
+								mode, raw int
+							}{loaded(), ow.selectedMode.Get(), ow.raw.Get()}
+						}, func(state struct {
+							ready     bool
+							mode, raw int
+						}) {
+							switch {
+							case !state.ready:
+								paintOCREmptyState(iconOCR, s.Palette.Accent, locales.OcrWorking(), locales.OcrLocalHint(), false)
+							case ow.err != nil:
+								paintOCREmptyState(iconClose, s.Palette.Danger, locales.OcrFailed(), uitext.Error(ow.err), true)
+							case ow.text == "":
+								paintOCREmptyState(iconOCR, s.Palette.TextMuted, locales.OcrEmpty(), locales.OcrEmptyHint(), false)
+							case ow.hasTable && state.mode != int(ocrModePlain) && state.raw == 0 && len(ow.table.Rows) > 0:
+								paintOCRTableView(ow)
+							default:
+								paintOCRTextView(ow)
 							}
-							ow.showRaw = nextRaw
-						}
-					}
+						})
+					})
+					ui.Show(func() bool { return loaded() && len(ow.links) > 0 }, func() { paintOCRLinks(ow) })
 				})
-			}
+			})
 
-			// 3. 二维码与链接浮动卡片（检测到二维码或网址时展示）
-			if !ow.loading && len(ow.links) > 0 {
-				ui.Box(c).Padding(0, 18, 10, 18).Children(func() {
-					linkCard := ui.Column(c).
-						Radius(12).
-						Padding(7, 10).
-						Gap(6).
-						Background(p.BadgeInfoBg).
-						Border(1, p.BadgeInfoBd)
-					linkCard.Children(func() {
-						limit := len(ow.links)
-						if !ow.showAllLinks && limit > 2 {
-							limit = 2
+			ui.Row().Style(s.Padding(8, 18), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8), s.Shrink(0)).Children(func() {
+				compact := func() bool { return c.Size().Get().Width < textSize(360)() }
+				ui.Row().Style(s.Gap(5), s.Align(s.Center)).Children(func() {
+					ui.DynamicOn(compact, func(compact bool) {
+						retry := locales.OcrRetry()
+						pin := locales.PinNote()
+						if compact {
+							retry, pin = "", ""
 						}
-						for i, lk := range ow.links[:limit] {
-							lk := lk
-							isURL := strings.HasPrefix(lk, "http://") || strings.HasPrefix(lk, "https://")
-							row := ui.Row(c.Key(500 + i)).Height(24).Gap(6).AlignItems(ui.Center)
-							row.Children(func() {
-								tag := locales.QrCode()
-								if isURL {
-									tag = locales.Link()
-								}
-								ui.Row(c).Height(18).Padding(0, 7).AlignItems(ui.Center).Radius(9).
-									Background(p.BadgeInfoBg).
-									Border(1, p.BadgeInfoBd).
-									Shrink(0).
-									Children(func() {
-										ui.Text(c, tag).FontSize(tahoe.TextSize(c, 10.5)).FontWeight(500).NoWrap().TextColor(p.BadgeInfoFg)
-									})
-								ui.Text(c, lk).FontSize(tahoe.TextSize(c, 12)).MaxLines(1).Ellipsis("…").Grow(1).
-									TextColor(p.Text)
-								if isURL {
-									openLabel := locales.Open()
-									if len(ow.links) > 1 {
-										openLabel = locales.OcrOpenLinkNumber(i + 1)
-									}
-									if miniPillBtnLabeled(c.Key("ocr-open"), iconExternal, locales.Open(), openLabel, true) {
-										go func() { _ = mygo.Shell.OpenExternal(lk) }()
-									}
-								}
-								copyLabel := locales.CopyLink()
-								if len(ow.links) > 1 {
-									copyLabel = locales.OcrCopyLinkNumber(i + 1)
-								}
-								if miniPillBtnLabeled(c.Key("ocr-copy"), iconCopy, locales.Copy(), copyLabel, false) {
-									ow.copyText(lk)
-									ow.setCopiedBadge(locales.CopiedLink())
+						tahoe.PillButtonLabeled(iconOCR, retry, locales.OcrRetry(), locales.OcrRetryTip(), 28, 8, 14, 12, false, true).
+							OnClick(func() {
+								a.closeOCRWindow()
+								if a.session != nil {
+									a.session.StartLiveOCR()
 								}
 							})
+						ui.Show(hasText, func() {
+							tahoe.PillButtonLabeled(iconPin, pin, locales.PinNote(), locales.PinNoteTip(), 28, 8, 14, 12, false, true).
+								OnClick(func() { a.pinExtractedText(ow.text) })
+						})
+					})
+				})
+				ui.Show(hasText, func() {
+					ui.DynamicOn(ow.selectedMode.Get, func(int) {
+						label, tip, _ := ocrPrimaryActionCopy(ow)
+						actionPillBtn(iconCopy, label, tip, true, false).OnClick(copyResult)
+					})
+				})
+			})
+		})
+	})
+}
+
+func paintOCRLinks(ow *ocrWindow) {
+	tahoe.Card(ui.Column()).Style(s.Padding(7, 9), s.Gap(5)).Children(func() {
+		ui.DynamicOn(ow.linksVisible.Get, func(all bool) {
+			limit := len(ow.links)
+			if !all {
+				limit = min(limit, 2)
+			}
+			for i, link := range ow.links[:limit] {
+				ui.Row().Key(i).Style(s.Gap(5), s.Align(s.Center), s.MinHeight(textSize(26))).Children(func() {
+					isURL := strings.HasPrefix(link, "http://") || strings.HasPrefix(link, "https://")
+					tag := locales.QrCode()
+					if isURL {
+						tag = locales.Link()
+					}
+					tahoe.StatusBadge(tag, false)
+					ui.Text(link).Tooltip(link).Style(s.FontSize(textSize(11.5)), s.MinWidth(0), s.Grow(1),
+						s.SingleLine(true), s.Ellipsis("…"))
+					if isURL {
+						name := locales.Open()
+						if len(ow.links) > 1 {
+							name = locales.OcrOpenLinkNumber(i + 1)
 						}
-						if len(ow.links) > 2 {
-							ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
-								btnText := locales.ShowLinksCount(len(ow.links))
-								btnLabel := locales.ShowAllLinks()
-								if ow.showAllLinks {
-									btnText = locales.CollapseLinks()
-									btnLabel = locales.HideExtraLinks()
-								}
-								if miniPillBtnLabeled(c.Key("ocr-links-toggle"), nil, btnText, btnLabel, false) {
-									ow.showAllLinks = !ow.showAllLinks
-								}
-							})
-						}
+						miniPillBtnLabeled(iconExternal, locales.Open(), name, false).OnClick(func() {
+							go func() { _ = mygo.Shell.OpenExternal(link) }()
+						})
+					}
+					name := locales.CopyLink()
+					if len(ow.links) > 1 {
+						name = locales.OcrCopyLinkNumber(i + 1)
+					}
+					miniPillBtnLabeled(iconCopy, locales.Copy(), name, false).OnClick(func() {
+						ow.copyText(link)
+						ow.setCopiedBadge(locales.CopiedLink())
 					})
 				})
 			}
-
-			// 4. 统一透亮正文玻璃卡片（表格可视化视图 / 源码与纯文本无框编辑区）
-			bodyWrap := ui.Column(c).Grow(1).Padding(0, 18, 0, 18)
-			bodyWrap.Children(func() {
-				contentCard := tahoe.Card(c, ui.Column(c).Fill().Clip())
-				contentCard.Children(func() {
-					switch {
-					case ow.loading:
-						paintOCREmptyState(c, iconOCR, p.Accent,
-							locales.OcrWorking(),
-							locales.OcrLocalHint(),
-							false)
-					case ow.err != nil:
-						paintOCREmptyState(c, iconClose, ui.RGB(235, 68, 60),
-							locales.OcrFailed(),
-							uitext.Error(ow.err),
-							true)
-					case strings.TrimSpace(ow.text) == "":
-						paintOCREmptyState(c, iconOCR, p.TextMuted,
-							locales.OcrEmpty(),
-							locales.OcrEmptyHint(),
-							false)
-					case ow.hasTable && (ow.mode == ocrModeMarkdown || ow.mode == ocrModeTSV) && !ow.showRaw && len(ow.table.Rows) > 0:
-						paintOCRTableView(c, ow)
-					default:
-						paintOCRTextView(c, ow)
-					}
-				})
-			})
-
-			// 5. 底部操作栏
-			footer := ui.Row(c).
-				Height(54).
-				Padding(0, 18).
-				Gap(8).
-				AlignItems(ui.Center)
-			footer.Children(func() {
-				hasText := !ow.loading && strings.TrimSpace(ow.text) != ""
-				tahoe.GlassGroup(c, 13, 8, func(add func(ui.Element) ui.Element) {
-					if glassGroupBtn(c, add, iconOCR, locales.OcrRetry(), locales.OcrRetryTip()) {
-						go mygo.RunOnMain(func() {
-							a.closeOCRWindow()
-							if a.session != nil {
-								a.session.StartLiveOCR()
-							}
-						})
-					}
-					if hasText {
-						if glassGroupBtn(c, add, iconPin, locales.PinNote(), locales.PinNoteTip()) {
-							txtCopy := ow.text
-							go mygo.RunOnMain(func() {
-								a.pinExtractedText(txtCopy)
-							})
-						}
-					}
-				})
-				ui.Spacer(c)
-				if hasText {
-					ctaLabel, ctaTip, copiedMsg := ocrPrimaryActionCopy(ow)
-					if actionPillBtn(c, iconCopy, ctaLabel, ctaTip, true, false) {
-						ow.copyText(ow.text)
-						ow.setCopiedBadge(copiedMsg)
-					}
+			if len(ow.links) > 2 {
+				text, name := locales.ShowLinksCount(len(ow.links)), locales.ShowAllLinks()
+				if all {
+					text, name = locales.CollapseLinks(), locales.HideExtraLinks()
 				}
-			})
+				miniPillBtnLabeled(nil, text, name, false).Style(s.AlignSelf(s.Start)).
+					OnClick(func() { ow.showAllLinks = !all; ow.linksVisible.Set(!all) })
+			}
 		})
 	})
 }
@@ -587,26 +574,12 @@ func ocrPrimaryActionCopy(ow *ocrWindow) (label, tip, copied string) {
 	return locales.CopyAllText(), locales.CopyAllTextTip(), locales.OcrCopiedChars(nChars)
 }
 
-func paintOCREmptyState(c *ui.Context, ic *ui.SVG, accent ui.Color, title, subtitle string, isErr bool) {
-	p := tahoe.CurrentPalette(c)
-	badgeBg := accent.Alpha(0.14)
-	if isErr {
-		titleCol := accent
-		ui.Column(c).Fill().Padding(20, 24).AlignItems(ui.Center).Justify(ui.Center).Gap(8).Children(func() {
-			ui.Box(c).Size(38, 38).Radius(19).Background(badgeBg).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-				ui.Icon(c, ic).FontSize(17).TextColor(accent)
-			})
-			ui.Text(c, title).FontSize(tahoe.TextSize(c, 13.5)).FontWeight(600).TextColor(titleCol)
-			ui.Text(c, subtitle).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
-		})
-		return
-	}
-	ui.Column(c).Fill().Padding(20, 24).AlignItems(ui.Center).Justify(ui.Center).Gap(8).Children(func() {
-		ui.Box(c).Size(38, 38).Radius(19).Background(badgeBg).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-			ui.Icon(c, ic).FontSize(17).TextColor(accent)
-		})
-		ui.Text(c, title).FontSize(tahoe.TextSize(c, 13)).FontWeight(500).TextColor(p.TextSecondary)
-		ui.Text(c, subtitle).FontSize(tahoe.TextSize(c, 11.5)).TextColor(p.TextMuted)
+func paintOCREmptyState(ic *ui.SVG, accent s.Color, title, subtitle string, isErr bool) {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(10, 14),
+		s.Align(s.Center), s.Justify(s.Center), s.Gap(6)).Children(func() {
+		ui.Icon(ic).AccessHidden(true).Style(s.FontSize(textSize(20)), s.TextColor(accent))
+		ui.Text(title).Style(s.FontSize(textSize(13)), s.FontWeight(600), s.TextColor(accent))
+		ui.Text(subtitle).Style(s.FontSize(textSize(11.5)), s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -645,63 +618,42 @@ func ocrTableColWeights(tbl vision.Table) []float32 {
 	return weights
 }
 
-func paintOCRTableCell(c *ui.Context, key string, rowIdx, colIdx int, cell string, weight float32, isHeader bool, ow *ocrWindow) {
-	p := tahoe.CurrentPalette(c)
-	hovBg := p.Accent.Alpha(0.10)
-	if p.Dark {
-		hovBg = p.Accent.Alpha(0.14)
-	}
+func paintOCRTableCell(key string, rowIdx, colIdx int, cell string, weight float32, isHeader bool, ow *ocrWindow) {
 	cellLabel := locales.OcrCell(rowIdx+1, colIdx+1)
 	if strings.TrimSpace(cell) != "" {
 		cellLabel = locales.OcrCellValue(rowIdx+1, colIdx+1, cell)
 	}
-	box := ui.ButtonBase(c.Key(key)).
+	box := ui.ButtonBase().Key(key).
 		Label(cellLabel).
-		Grow(weight).
-		Basis(0).
-		MinWidth(44).
-		Padding(9, 12).
-		Cursor(ui.CursorPointer).
+		Style(s.Grow(weight), s.Basis(0), s.MinWidth(44), s.Padding(9, 12), s.Cursor(s.CursorPointer)).
 		Tooltip(locales.CopyCellTip())
-	if box.Hovered() {
-		box.Background(hovBg)
-	}
-	box.Children(func() {
-		fs := float32(12.5)
-		fw := 400
-		col := p.Text
+	box.Style(s.Hover(s.Background(s.Palette.Accent.Alpha(.14)))).Children(func() {
+		size := float32(12.5)
+		weight := s.Weight(400)
 		if isHeader {
-			fs = 12
-			fw = 600
-			col = p.TextSecondary
+			weight = s.Weight(600)
 		}
-		ui.Text(c, cell).FontSize(fs).FontWeight(fw).LineHeight(1.4).FontFeatures("tnum").TextColor(col)
+		ui.Text(cell).Style(s.FontSize(textSize(size)), s.FontWeight(weight), s.LineHeight(1.4), s.FontFeatures("tnum"))
 	})
-	if box.Clicked() {
+	box.OnClick(func() {
 		ow.copyText(cell)
 		ow.setCopiedBadge(locales.CopiedCell())
-	}
+	})
 }
 
-func paintOCRTableView(c *ui.Context, ow *ocrWindow) {
-	p := tahoe.CurrentPalette(c)
+func paintOCRTableView(ow *ocrWindow) {
 	weights := ocrTableColWeights(ow.table)
 	if len(weights) == 0 || len(ow.table.Rows) == 0 {
-		paintOCRTextView(c, ow)
+		paintOCRTextView(ow)
 		return
 	}
 
-	headerBg := ui.RGBA(0, 0, 0, 0.035)
-	zebraBg := ui.RGBA(0, 0, 0, 0.02)
-	rowDivider := ui.RGBA(0, 0, 0, 0.045)
-	if p.Dark {
-		headerBg = ui.RGBA(255, 255, 255, 0.065)
-		zebraBg = ui.RGBA(255, 255, 255, 0.025)
-		rowDivider = ui.RGBA(255, 255, 255, 0.05)
-	}
+	headerBg := s.LightDark(s.RGBA(0, 0, 0, .035), s.RGBA(255, 255, 255, .065))
+	zebraBg := s.LightDark(s.RGBA(0, 0, 0, .02), s.RGBA(255, 255, 255, .025))
+	rowDivider := s.Palette.Border
 
 	// 表头行
-	hdrRow := ui.Row(c.Key("ocr-tbl-hdr")).FillWidth().Background(headerBg)
+	hdrRow := ui.Row().Key("ocr-tbl-hdr").Style(s.Width(s.Fill), s.Background(headerBg))
 	hdrRow.Children(func() {
 		r0 := ow.table.Rows[0]
 		for j, w := range weights {
@@ -709,21 +661,21 @@ func paintOCRTableView(c *ui.Context, ow *ocrWindow) {
 			if j < len(r0) {
 				cell = r0[j]
 			}
-			paintOCRTableCell(c, fmt.Sprintf("ocr-cell-0-%d", j), 0, j, cell, w, true, ow)
+			paintOCRTableCell(fmt.Sprintf("ocr-cell-0-%d", j), 0, j, cell, w, true, ow)
 		}
 	})
-	tahoe.Hairline(c)
+	tahoe.Hairline()
 
 	// 可滚动数据行
-	scroller := ui.Scroll(c.Key("ocr-tbl-scroll")).Grow(1).FillWidth()
+	scroller := ui.ScrollView().Key("ocr-tbl-scroll").Style(s.Grow(1), s.Width(s.Fill))
 	scroller.Children(func() {
 		bodyRows := ow.table.Rows[1:]
-		ui.Column(c).FillWidth().Children(func() {
+		ui.Column().Style(s.Width(s.Fill)).Children(func() {
 			for i, row := range bodyRows {
 				i, row := i, row
-				tr := ui.Row(c.Key(fmt.Sprintf("ocr-tr-%d", i+1))).FillWidth()
+				tr := ui.Row().Key(fmt.Sprintf("ocr-tr-%d", i+1)).Style(s.Width(s.Fill))
 				if i%2 == 1 {
-					tr.Background(zebraBg)
+					tr.Style(s.Background(zebraBg))
 				}
 				tr.Children(func() {
 					for j, w := range weights {
@@ -731,11 +683,11 @@ func paintOCRTableView(c *ui.Context, ow *ocrWindow) {
 						if j < len(row) {
 							cell = row[j]
 						}
-						paintOCRTableCell(c, fmt.Sprintf("ocr-cell-%d-%d", i+1, j), i+1, j, cell, w, false, ow)
+						paintOCRTableCell(fmt.Sprintf("ocr-cell-%d-%d", i+1, j), i+1, j, cell, w, false, ow)
 					}
 				})
 				if i < len(bodyRows)-1 {
-					ui.Box(c).Height(1).FillWidth().Background(rowDivider)
+					ui.Box().Style(s.Height(1), s.Width(s.Fill), s.Background(rowDivider))
 				}
 			}
 		})
@@ -746,7 +698,7 @@ func paintOCRTableView(c *ui.Context, ow *ocrWindow) {
 	if ow.mode == ocrModeTSV {
 		modeHint = locales.OcrTSVDimensions(len(ow.table.Rows), len(weights))
 	}
-	paintOCRCardFooter(c, locales.OcrCopyCellHint(), modeHint)
+	paintOCRCardFooter(locales.OcrCopyCellHint(), func() string { return modeHint })
 }
 
 func ocrTextStats(s string) (lines, chars int) {
@@ -759,42 +711,39 @@ func ocrTextStats(s string) (lines, chars int) {
 	return lines, chars
 }
 
-func paintOCRCardFooter(c *ui.Context, leftHint, rightStat string) {
-	p := tahoe.CurrentPalette(c)
-	tahoe.Hairline(c)
-	ui.Row(c).Height(28).Padding(0, 14).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, leftHint).FontSize(tahoe.TextSize(c, 10.5)).NoWrap().TextColor(p.TextMuted)
-		ui.Spacer(c)
-		ui.Text(c, rightStat).FontSize(tahoe.TextSize(c, 10.5)).FontFeatures("tnum").NoWrap().TextColor(p.TextMuted)
+func paintOCRCardFooter(leftHint string, rightStat func() string) {
+	tahoe.Hairline()
+	ui.Row().Style(s.Padding(4, 10), s.Align(s.Center), s.Justify(s.SpaceBetween),
+		s.Gap(4), s.Wrap(true), s.Shrink(0)).Children(func() {
+		ui.Text(leftHint).Style(s.FontSize(textSize(10.5)), s.TextColor(s.Palette.TextMuted))
+		ui.Text(rightStat).Style(s.FontSize(textSize(10.5)), s.FontFeatures("tnum"), s.TextColor(s.Palette.TextMuted))
 	})
 }
 
-func paintOCRTextView(c *ui.Context, ow *ocrWindow) {
-	p := tahoe.CurrentPalette(c)
-	taKey := fmt.Sprintf("ocr-ta-%d-%v", ow.mode, ow.showRaw)
-	ta := ui.TextAreaBase(c.Key(taKey), &ow.text).
-		Label(locales.OcrText()).
-		Grow(1).
-		FillWidth().
-		Padding(14, 16).
-		Background(ui.Transparent).
-		TextColor(p.Text).
-		CaretColor(p.Accent)
-
+func paintOCRTextView(ow *ocrWindow) {
+	if ow.editor == nil {
+		ow.editor = ui.NewSignal(ow.text)
+	}
+	ta := ui.TextAreaBase(ow.editor).Label(locales.OcrText()).OnChange(func() { ow.text = ow.editor.Peek() })
+	ta.OnFocus(ow.textFocused.Set)
+	// Replacing the editor can remove it without a blur event.
+	ui.OnCleanup(func() { ow.textFocused.Set(false) })
+	ta.Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(34), s.Padding(10, 12),
+		s.Background(s.Transparent), s.TextColor(s.Palette.Text), s.CaretColor(s.Palette.Accent),
+		s.FontSize(textSize(13.5)), s.LineHeight(1.65))
 	hint := locales.OcrEditTextHint()
 	if ow.hasTable && ow.showRaw && ow.mode != ocrModePlain {
-		ta.Font("SF Mono, Menlo, monospace").FontSize(12.5).LineHeight(1.6)
+		ta.Style(s.Font("SF Mono, Menlo, monospace"), s.FontSize(textSize(12.5)), s.LineHeight(1.6))
 		if ow.mode == ocrModeMarkdown {
-			ta.TabSize(4)
+			ta.Style(s.TabSize(4))
 			hint = locales.OcrEditMarkdown()
 		} else {
-			ta.TabSize(8)
+			ta.Style(s.TabSize(8))
 			hint = locales.OcrEditTSV()
 		}
-	} else {
-		ta.FontSize(13.5).LineHeight(1.65)
 	}
-
-	lines, chars := ocrTextStats(ow.text)
-	paintOCRCardFooter(c, hint, locales.OcrTextCount(lines, chars))
+	paintOCRCardFooter(hint, func() string {
+		lines, chars := ocrTextStats(ow.editor.Get())
+		return locales.OcrTextCount(lines, chars)
+	})
 }

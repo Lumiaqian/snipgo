@@ -8,6 +8,7 @@ import (
 
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/pinops"
@@ -45,7 +46,7 @@ func (a *app) togglePinCompare(p *pinWin) {
 	}
 	if p.win != nil && !p.win.IsDestroyed() {
 		p.win.Focus()
-		p.win.Invalidate()
+		p.repaint()
 	}
 }
 
@@ -65,9 +66,7 @@ func (p *pinWin) startPixelDiff(peerImg, selfImg *image.NRGBA) {
 			if res.Image != nil {
 				p.compareDiffBmp = ui.NewBitmap(res.Image)
 			}
-			if p.win != nil && !p.win.IsDestroyed() {
-				p.win.Invalidate()
-			}
+			p.repaint()
 		})
 	})
 }
@@ -82,9 +81,7 @@ func (p *pinWin) exitCompareMode() {
 	p.comparePeer = nil
 	p.comparePeerBmp = nil
 	p.compareDiffBmp = nil
-	if p.win != nil && !p.win.IsDestroyed() {
-		p.win.Invalidate()
-	}
+	p.repaint()
 }
 
 func (a *app) findComparePeer(self *pinWin) *pinWin {
@@ -124,114 +121,104 @@ func (a *app) findComparePeer(self *pinWin) *pinWin {
 	return best
 }
 
-func (a *app) paintPinCompareLayer(c *ui.Context, p *pinWin, w, h float32) {
-	if p.compareDiff && p.compareDiffBmp != nil {
-		ui.Image(c, p.compareDiffBmp).Size(w, h)
-	} else {
-		// 右侧底层展示当前贴图 B，左侧按 splitX 裁剪覆盖展示对比贴图 A。
-		if p.bmp != nil {
-			ui.Image(c, p.bmp).Size(w, h)
-		}
-		splitX := max(float32(2), min(w-2, float32(p.compareSplit)*w))
-		if p.comparePeerBmp != nil {
-			ui.Box(c).Absolute().Left(0).Top(0).Size(splitX, h).Clip().IgnoreInput(true).Children(func() {
-				ui.Image(c, p.comparePeerBmp).Size(w, h)
-			})
-		}
-		// 垂直拉帘分割线与中央抓手圆钮
-		ui.Box(c).Absolute().Left(0).Top(0).Size(w, h).ZIndex(4).
-			HandleInput(func(ev ui.InputEvent) bool {
-				switch ev.Kind {
-				case ui.InputPointerDown:
-					if ev.Button != 0 || ev.Mods == ui.Ctrl || w <= 0 {
-						return false
-					}
-					p.compareDrag = true
-				case ui.InputPointerMove:
-					if !p.compareDrag {
-						return false
-					}
-				case ui.InputPointerUp:
-					if ev.Button != 0 || !p.compareDrag {
-						return false
-					}
-					p.compareDrag = false
-					return true
-				default:
-					return false
-				}
-				p.compareSplit = max(0.02, min(0.98, float64(ev.X)/float64(w)))
-				return true
-			}).
-			Draw(func(pt *ui.Painter, r ui.Rect) {
-				sx := r.X + splitX
-				pt.Line(sx, r.Y, sx, r.Y+r.H, 2, ui.RGBA(255, 255, 255, 0.95))
-				cy := r.Y + r.H*0.5
-				const kr = float32(13)
-				pt.Shadow(ui.Rect{X: sx - kr, Y: cy - kr, W: kr * 2, H: kr * 2}, kr, 0, 2, 8, 0, ui.RGBA(0, 0, 0, 0.45))
-				pt.Fill(ui.Rect{X: sx - kr, Y: cy - kr, W: kr * 2, H: kr * 2}, ui.RGBA(22, 24, 30, 0.92), kr)
-				pt.Stroke(ui.Rect{X: sx - kr, Y: cy - kr, W: kr * 2, H: kr * 2}, ui.RGB(255, 255, 255), kr, 1.5)
-				sp := ui.Span{Text: "↔", Size: 12, Weight: 700, Color: ui.RGB(255, 255, 255)}
-				tw, th := pt.MeasureText(0, sp)
-				pt.RichText(sx-tw*0.5, cy-th*0.5, 0, sp)
-			})
-		// 左上 / 右上极简角标
-		pal := tahoe.CurrentPalette(c)
-		liquidGlassCapsule(
-			c,
-			ui.Row(c).Absolute().Left(8).Top(8).Height(20).Padding(0, 8).AlignItems(ui.Center).ZIndex(5).
-				IgnoreInput(true),
-			10,
-			false,
-		).Children(func() {
-			ui.Text(c, locales.CompareA()).FontSize(10.5).FontWeight(500).NoWrap().TextColor(pal.Text)
-		})
-		liquidGlassCapsule(
-			c,
-			ui.Row(c).Absolute().Right(8).Top(8).Height(20).Padding(0, 8).AlignItems(ui.Center).ZIndex(5).
-				IgnoreInput(true),
-			10,
-			false,
-		).Children(func() {
-			ui.Text(c, locales.CompareB()).FontSize(10.5).FontWeight(500).NoWrap().TextColor(pal.ActiveText)
-		})
-	}
-
-	// 底部对比控制条
-	bar := liquidGlassCapsule(
-		c,
-		ui.Row(c).Absolute().
-			Role(ui.RoleToolbar).
-			Label(locales.PinCompareToolbar()).
-			Right(8).Bottom(8).
-			Height(34).
-			Padding(0, 6).
-			Gap(4).
-			AlignItems(ui.Center).
-			ZIndex(8),
-		17,
-		false,
-	)
-	_ = bar.Clicked()
-	bar.Children(func() {
-		diffLabel := locales.HeatmapPercent(p.compareDiffRes.DiffPercent)
-		if p.comparePending {
-			diffLabel = locales.HeatmapWorking()
-		}
-		cmpSel := 0
+func (a *app) paintPinCompareLayer(p *pinWin) {
+	c := ui.Current()
+	w := func() float32 { return c.Size().Get().Width }
+	split := func() float32 { _ = p.viewChanged.Get(); return max(2, min(w()-2, float32(p.compareSplit)*w())) }
+	ui.DynamicOn(func() *ui.Bitmap {
+		_ = p.viewChanged.Get()
 		if p.compareDiff {
-			cmpSel = 1
+			return p.compareDiffBmp
 		}
-		if picked := tahoe.CompactSegmented(c, "pin-cmp", cmpSel, []string{locales.Wipe(), diffLabel}); picked >= 0 {
-			p.compareDiff = picked == 1
+		return nil
+	}, func(heatmap *ui.Bitmap) {
+		if heatmap != nil {
+			ui.Image(heatmap).Style(s.Width(s.Fill), s.Height(s.Fill)).IgnoreInput(true)
+			return
 		}
-		if miniPillBtn(c, iconCopy, locales.Copy(), true) {
-			a.copyCompareComposite(p)
+		if p.bmp != nil {
+			ui.Image(p.bmp).Style(s.Width(s.Fill), s.Height(s.Fill)).IgnoreInput(true)
 		}
-		if miniPillBtn(c, iconClose, locales.Exit(), false) {
-			p.exitCompareMode()
+		if p.comparePeerBmp != nil {
+			ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Width(split), s.Height(s.Fill), s.Overflow(s.Clip)).
+				IgnoreInput(true).Children(func() { ui.Image(p.comparePeerBmp).Style(s.Width(w), s.Height(s.Fill)) })
 		}
+		handle := ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Width(s.Fill), s.Height(s.Fill), s.ZIndex(4),
+			s.Cursor(s.CursorResizeEW)).OnPointer(func(ev ui.PointerEvent) {
+			switch ev.Kind {
+			case ui.PointerPress:
+				if ev.Button != 0 || ev.Mods == ui.Ctrl {
+					return
+				}
+				p.compareDrag = true
+			case ui.PointerMove:
+				if !p.compareDrag {
+					return
+				}
+			case ui.PointerRelease, ui.PointerCancel:
+				p.compareDrag = false
+				return
+			}
+			if w() > 0 {
+				p.compareSplit = max(.02, min(.98, float64(ev.X)/float64(w())))
+				p.repaint()
+			}
+		})
+		handle.Children(func() {
+			ui.Box().IgnoreInput(true).Style(s.Position(s.Absolute), s.Left(split), s.Top(0), s.Width(2), s.Height(s.Fill),
+				s.Background(s.RGBA(255, 255, 255, .95)))
+			ui.Box().IgnoreInput(true).Style(s.Position(s.Absolute), s.Left(func() float32 { return split() - 13 }),
+				s.Top(func() float32 { return c.Size().Get().Height/2 - 13 }), s.Width(26), s.Height(26),
+				s.Align(s.Center), s.Justify(s.Center), s.Radius(13), s.Background(s.RGBA(22, 24, 30, .94)),
+				s.BorderWidth(1), s.BorderColor(s.RGB(255, 255, 255))).Children(func() {
+				ui.Text("↔").Style(s.FontSize(12), s.FontWeight(700), s.TextColor(s.RGB(255, 255, 255)))
+			})
+			for i, label := range []string{locales.CompareA(), locales.CompareB()} {
+				pos := s.Left(6)
+				if i == 1 {
+					pos = s.Right(6)
+				}
+				liquidGlassCapsule(ui.Row().Style(s.Position(s.Absolute), pos, s.Top(6), s.Padding(3, 7)).
+					IgnoreInput(true), 10, false).Children(func() { ui.Text(label).Style(s.FontSize(textSize(10.5))) })
+			}
+		})
 	})
+	selected := ui.NewSignal(0)
+	ui.Watch(func() bool { _ = p.viewChanged.Get(); return p.compareDiff }, func(diff, _ bool) {
+		i := 0
+		if diff {
+			i = 1
+		}
+		selected.Set(i)
+	})
+	toggle := func(diff bool) { p.compareDiff = diff; p.repaint() }
+	tahoe.FloatingCapsule(ui.Row().Role(ui.RoleToolbar).Label(locales.PinCompareToolbar()).
+		Style(s.Position(s.Absolute), s.Right(6), s.Bottom(6), s.MaxWidth(func() float32 { return max(20, w()-12) }), s.Padding(4),
+			s.Align(s.Center), s.Gap(4), s.ZIndex(8)), 16, s.Palette.Border).Children(func() {
+		ui.Show(func() bool { return w() < textSizeFor(c, 260) }, func() {
+			miniPillBtn(nil, locales.PinCompareToolbar(), false).Menu(func(menu *ui.Menu) {
+				menu.Item(locales.Wipe()).Radio(!p.compareDiff).OnClick(func() { toggle(false) })
+				menu.Item(pinDiffLabel(p)).Radio(p.compareDiff).OnClick(func() { toggle(true) })
+				menu.Item(locales.Copy()).OnClick(func() { a.copyCompareComposite(p) })
+				menu.Item(locales.Exit()).OnClick(p.exitCompareMode)
+			})
+		}, func() {
+			ui.DynamicOn(func() string { _ = p.viewChanged.Get(); return pinDiffLabel(p) }, func(label string) {
+				tahoe.SegmentedControl(selected, tahoe.SegmentedOptions{Key: "pin-compare-view",
+					Label: locales.PinCompareToolbar(), Compact: true, Labels: []string{locales.Wipe(), label}}).
+					OnChange(func() { toggle(selected.Peek() == 1) })
+			})
+			pinMiniIconBtn(iconCopy, locales.Copy(), "").OnClick(func() { a.copyCompareComposite(p) })
+			pinMiniIconBtn(iconClose, locales.Exit(), "").OnClick(p.exitCompareMode)
+		})
+	})
+}
+
+func pinDiffLabel(p *pinWin) string {
+	if p.comparePending {
+		return locales.HeatmapWorking()
+	}
+	return locales.HeatmapPercent(p.compareDiffRes.DiffPercent)
 }
 
 // copyCompareComposite 复制当前对比结果；合成与 PNG 编码在后台完成，剪贴板与历史在主线程写入。

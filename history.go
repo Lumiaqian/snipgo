@@ -1,13 +1,13 @@
 package main
 
 import (
-	"fmt"
 	"image"
 	"sync"
 	"sync/atomic"
 
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 
@@ -30,18 +30,19 @@ var (
 )
 
 type historyWindow struct {
-	win         *mygo.Window
-	entries     []store.Entry
-	thumbs      map[string]*ui.Bitmap // 仅主线程访问
-	dead        atomic.Bool           // 窗口已关闭/被替换，后台 worker 应尽快退出
-	thumbMu     sync.Mutex            // 保护以下 worker 状态
-	thumbQueue  []store.Entry
-	thumbSeen   map[string]bool // 已入队（含失败）的记录，避免重复加载
-	thumbWorker bool
-	statusBadge string
-	badge       badgeState
-	enter       *tahoe.PanelEnterState
-	onCopyPNG   func([]byte) error
+	win            *mygo.Window
+	entries        []store.Entry
+	thumbs         map[string]*ui.Bitmap // 仅主线程访问
+	dead           atomic.Bool           // 窗口已关闭/被替换，后台 worker 应尽快退出
+	thumbMu        sync.Mutex            // 保护以下 worker 状态
+	thumbQueue     []store.Entry
+	thumbSeen      map[string]bool // 已入队（含失败）的记录，避免重复加载
+	thumbWorker    bool
+	statusBadge    string
+	badge          badgeState
+	entriesChanged ui.Signal[uint64]
+	thumbsChanged  ui.Signal[uint64]
+	onCopyPNG      func([]byte) error
 }
 
 func (hw *historyWindow) setStatusBadge(msg string) {
@@ -115,9 +116,7 @@ func (a *app) reloadHistoryWindow() {
 		}
 	}
 	a.enqueueHistoryThumbs(hw, missing)
-	if hw.win != nil && !hw.win.IsDestroyed() {
-		hw.win.Invalidate()
-	}
+	hw.entriesChanged.Update(func(v uint64) uint64 { return v + 1 })
 }
 
 // enqueueHistoryThumbs 把缺失缩略图的记录加入队列，并确保只有一个后台 worker 在处理。
@@ -167,9 +166,7 @@ func (a *app) runHistoryThumbWorker(hw *historyWindow) {
 			for _, cur := range hw.entries {
 				if cur.ID == e.ID {
 					hw.thumbs[e.ID] = ui.NewBitmap(thumb)
-					if hw.win != nil && !hw.win.IsDestroyed() {
-						hw.win.Invalidate()
-					}
+					hw.thumbsChanged.Update(func(v uint64) uint64 { return v + 1 })
 					return
 				}
 			}
@@ -239,7 +236,6 @@ func (a *app) openHistoryWindow() {
 	a.closeHistoryWindow()
 	hw := &historyWindow{
 		thumbs: map[string]*ui.Bitmap{},
-		enter:  &tahoe.PanelEnterState{},
 	}
 	a.histWin = hw
 	a.reloadHistoryWindow()
@@ -259,8 +255,8 @@ func (a *app) openHistoryWindow() {
 
 		MinWidth:  540,
 		MinHeight: 320,
-		Content: ui.View(func(c *ui.Context) {
-			a.paintHistoryView(c, hw)
+		Content: ui.View(func() {
+			a.paintHistoryView(hw)
 		}),
 	})
 	hw.win.OnClosed(func() {
@@ -297,168 +293,123 @@ func (a *app) placeCenteredPanel(w, h int) image.Point {
 	)
 }
 
-func (a *app) paintHistoryView(c *ui.Context, hw *historyWindow) {
-	c.Root().Background(ui.Transparent)
-	withAppTheme(c, func() {
-		if handlePanelWindowShortcuts(c, func() { a.closeHistoryWindow() }) {
-			return
-		}
-		if len(hw.entries) > 0 && !c.FocusTakesText() {
-			digits := [...]ui.Key{ui.Key1, ui.Key2, ui.Key3, ui.Key4, ui.Key5, ui.Key6, ui.Key7, ui.Key8, ui.Key9}
-			for i, k := range digits {
-				if i < len(hw.entries) && c.Shortcut(0, k) {
-					hw.historyCopy(hw.entries[i])
-					break
-				}
-			}
-		}
-
-		p := tahoe.CurrentPalette(c)
-		card := tahoe.PanelEnter(c, tahoe.ContentPanel(c, hw.win), hw.enter)
-
-		card.Children(func() {
-			tahoe.PanelHeader(c, iconHistory, locales.HistoryCount(len(hw.entries)), func() {
-				tahoe.StatusBadge(c, hw.badge.Text(hw.statusBadge), true)
-				if len(hw.entries) > 0 {
-					if miniPillBtn(c, iconTrash, locales.ClearAll(), false) {
-						if a.history != nil {
-							a.history.Clear()
-							a.reloadHistoryWindow()
-							a.refreshMenu()
-						}
-					}
+func (a *app) paintHistoryView(hw *historyWindow) {
+	c := ui.Current()
+	_ = c.Locale()
+	withAppTheme(func() {
+		handlePanelWindowShortcuts(a.closeHistoryWindow)
+		digits := [...]ui.Key{ui.Key1, ui.Key2, ui.Key3, ui.Key4, ui.Key5, ui.Key6, ui.Key7, ui.Key8, ui.Key9}
+		for index, key := range digits {
+			ui.Shortcut(0, key, func() {
+				if index < len(hw.entries) {
+					hw.historyCopy(hw.entries[index])
 				}
 			})
+		}
 
-			if len(hw.entries) == 0 {
-				ui.Column(c).Grow(1).Padding(16, 18, 24, 18).AlignItems(ui.Center).Justify(ui.Center).Gap(8).Children(func() {
-					ui.Icon(c, iconHistory).FontSize(26).TextColor(p.TextMuted)
-					ui.Text(c, locales.HistoryEmpty()).FontSize(tahoe.TextSize(c, 13.5)).TextColor(p.TextSecondary)
-					ui.Text(c, locales.HistoryEmptyHint()).
-						FontSize(11.5).TextColor(p.TextMuted)
+		tahoe.PanelEnter(tahoe.ContentPanel(hw.win)).Children(func() {
+			count := func() int { _ = hw.entriesChanged.Get(); return len(hw.entries) }
+			ui.DynamicOn(count, func(n int) {
+				tahoe.PanelHeader(iconHistory, locales.HistoryCount(n), func() {
+					if n > 0 {
+						miniPillBtn(iconTrash, locales.ClearAll(), false).
+							Style(s.Hover(s.TextColor(s.Palette.Danger))).OnClick(func() {
+							if a.history != nil {
+								a.history.Clear()
+								a.reloadHistoryWindow()
+								a.refreshMenu()
+							}
+						})
+					}
 				})
-			} else {
-				ui.Row(c).Height(22).Padding(0, 18, 4, 18).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, locales.HistoryInstructions()).FontSize(tahoe.TextSize(c, 11)).TextColor(p.TextMuted)
+			})
+			ui.DynamicOn(func() string { return hw.badge.Text(hw.statusBadge) }, func(msg string) {
+				if msg != "" {
+					ui.Row().Style(s.Padding(0, 18, 6), s.Justify(s.End)).Children(func() {
+						tahoe.StatusBadge(msg, true)
+					})
+				}
+			})
+			ui.Show(func() bool { return count() == 0 }, func() {
+				ui.Column().Style(s.Grow(1), s.Padding(16, 18, 24), s.Align(s.Center), s.Justify(s.Center), s.Gap(8)).Children(func() {
+					ui.Icon(iconHistory).AccessHidden(true).Style(s.FontSize(26), s.TextColor(s.Palette.TextMuted))
+					ui.Text(locales.HistoryEmpty()).Style(s.FontSize(textSize(13.5)))
+					ui.Text(locales.HistoryEmptyHint()).Style(s.FontSize(textSize(11.5)), s.TextColor(s.Palette.TextMuted))
 				})
-				scrollWrap := ui.Box(c).Grow(1).FillWidth().Clip()
-				scrollWrap.Children(func() {
-					scroller := ui.Scroll(c).Fill().Padding(4, 18, 16, 18).ScrollbarInsets(4, 0, 8)
-					scroller.Children(func() {
-						colWrap := ui.Column(c).Gap(10)
-						colWrap.Children(func() {
-							for rowIdx := 0; rowIdx < len(hw.entries); rowIdx += 2 {
-								rIdx := rowIdx
-								rowEl := ui.Row(c.Key(1000 + rIdx)).Gap(10)
-								rowEl.Children(func() {
-									a.paintHistoryCard(c.Key(2000+rIdx), hw, rIdx+1, hw.entries[rIdx])
-									if rIdx+1 < len(hw.entries) {
-										a.paintHistoryCard(c.Key(2000+rIdx+1), hw, rIdx+2, hw.entries[rIdx+1])
-									} else {
-										ui.Box(c).Grow(1)
-									}
-								})
+			}, func() {
+				ui.Text(locales.HistoryInstructions()).Style(s.Padding(0, 18, 8), s.Shrink(0),
+					s.FontSize(textSize(11)), s.TextColor(s.Palette.TextMuted))
+				tahoe.ScrollBody(func() {
+					ui.Box().Style(s.Width(s.Fill), s.Columns(s.Tracks(s.Fr(1), s.Fr(1))), s.Gap(10)).Children(func() {
+						ui.DynamicOn(hw.entriesChanged.Get, func(uint64) {
+							for i, entry := range hw.entries {
+								a.paintHistoryCard(hw, i+1, entry)
 							}
 						})
 					})
 				})
-			}
+			})
 		})
 	})
 }
 
-func (a *app) paintHistoryCard(c *ui.Context, hw *historyWindow, idx int, e store.Entry) {
-	p := tahoe.CurrentPalette(c)
-	bmp := hw.thumbs[e.ID]
-	cardCol := ui.Column(c.Key("hc-"+e.ID)).
-		Grow(1).
-		Padding(8, 8).
-		Gap(7).
-		Transition(ui.ElementTransition{
-			Animation: &springSnappy,
-			Enter:     &ui.Motion{Scale: 0.94},
-			Exit:      &ui.Motion{Scale: 0.90},
-		})
-	bgTarget := p.CardBg
-	bdTarget := p.CardBorder
-	if cardCol.Hovered() {
-		bgTarget = p.CardBgHover
-		bdTarget = p.ActiveBorder
-	}
-	itemCard := cardCol.
-		Radius(tahoe.ConcentricRadius(tahoe.WindowRadius(hw.win, panelCornerRadius), 18, 6)).
-		Background(cardCol.AnimateColor("hc-bg", bgTarget, tahoe.ColorMorph())).
-		Border(1, cardCol.AnimateColor("hc-bd", bdTarget, tahoe.ColorMorph())).
-		InsetShadow(0, 1, 0, 0, p.CardTopRim)
-
-	itemCard.Children(func() {
-		// 缩略图区域：拖拽导 PNG、单击复制、双击直接转为贴图
-		thumbBox := ui.ButtonBase(c.Key("hc-thumb-"+e.ID)).
-			Label(locales.HistoryEntry(idx)).
-			Height(116).
-			Radius(10).
-			Clip().
-			Background(stageBackground(c, p.Dark)).
-			Border(1, p.CardBorder).
-			AlignItems(ui.Center).
-			Justify(ui.Center).
-			Cursor(ui.CursorPointer).
-			Tooltip(locales.HistoryThumbnailTip())
-		if e.FilePath != "" {
-			fpath := e.FilePath
-			thumbBox.DragDataFrom(func() transfer.Data {
-				d, err := transfer.FileData(fpath)
-				if err != nil {
-					return transfer.Data{}
+func (a *app) paintHistoryCard(hw *historyWindow, idx int, e store.Entry) {
+	c := ui.Current()
+	tahoe.Card(ui.Column().Key(e.ID)).Style(s.MinWidth(0), s.Padding(8), s.Gap(6),
+		s.Hover(s.BorderColor(s.Palette.Accent))).Children(func() {
+		thumb := ui.ButtonBase().Key("thumbnail").Label(locales.HistoryEntry(idx)).Tooltip(locales.HistoryThumbnailTip()).
+			Style(s.Width(s.Fill), s.Height(116), s.Radius(10), s.Overflow(s.Clip), s.Background(s.Palette.Surface),
+				s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer)).
+			OnClick(func() { hw.historyCopy(e) }).
+			OnPointer(func(ev ui.PointerEvent) {
+				if ev.Kind == ui.PointerRelease && ev.Button == 0 && ev.Clicks == 2 {
+					a.historyPin(hw, e)
 				}
-				return d
+			})
+		if e.FilePath != "" {
+			thumb.DragDataFrom(func() transfer.Data {
+				data, _ := transfer.FileData(e.FilePath)
+				return data
 			})
 		}
-		thumbBox.Children(func() {
-			if bmp != nil {
-				ui.Image(c, bmp).Height(116).Fit(ui.Contain)
-			}
+		thumb.Children(func() {
+			ui.DynamicOn(func() *ui.Bitmap {
+				_ = hw.thumbsChanged.Get()
+				return hw.thumbs[e.ID]
+			}, func(bmp *ui.Bitmap) {
+				if bmp != nil {
+					ui.Image(bmp).Fit(ui.Contain).Style(s.Width(s.Fill), s.Height(s.Fill)).AccessHidden(true).IgnoreInput(true)
+				}
+			})
 		})
-		if thumbBox.DoubleClicked() {
-			a.historyPin(hw, e)
-		} else if thumbBox.Clicked() {
-			hw.historyCopy(e)
-		}
 
-		// 尺寸与时间戳
-		metaRow := ui.Row(c).AlignItems(ui.Center).Gap(3)
-		metaRow.Children(func() {
-			ui.Text(c, fmt.Sprintf("%d×%d", e.Width, e.Height)).
-				FontSize(11).FontFeatures("tnum").NoWrap().TextColor(p.Text)
-			ui.Text(c, locales.In(c.Region().FormatLocale(c.Locale())).HistoryTime(e.CreatedAt)).
-				FontSize(10.5).FontFeatures("tnum").NoWrap().TextColor(p.TextMuted)
-			ui.Spacer(c)
-			if pinMiniIconBtn(c.Key("copy"), iconCopy, locales.CopyHistoryEntry(idx), locales.CopyToClipboard()) {
-				hw.historyCopy(e)
-			}
-			if pinMiniIconBtn(c.Key("pin"), iconPin, locales.PinHistoryEntry(idx), locales.PinAsFloating()) {
-				a.historyPin(hw, e)
-			}
-			if pinMiniIconBtn(c.Key("save"), iconSave, locales.SaveHistoryEntry(idx), locales.SaveAsPNG()) {
-				a.historySave(hw, e)
-			}
-			if pinMiniIconBtn(c.Key("template"), iconTemplate, locales.TemplateHistoryEntry(idx), locales.ApplyTemplateTip()) {
+		ui.Row().Style(s.Align(s.Center), s.Gap(8), s.Wrap(true)).Children(func() {
+			ui.Textf("%d×%d", e.Width, e.Height).Style(s.FontSize(textSize(11)), s.FontFeatures("tnum"))
+			ui.Text(func() string {
+				return locales.In(c.Region().Get().FormatLocale(c.Locale())).HistoryTime(e.CreatedAt)
+			}).
+				Style(s.FontSize(textSize(10.5)), s.FontFeatures("tnum"), s.TextColor(s.Palette.TextMuted))
+		})
+		ui.Row().Style(s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(3), s.Wrap(true)).Children(func() {
+			pinMiniIconBtn(iconCopy, locales.CopyHistoryEntry(idx), locales.CopyToClipboard()).OnClick(func() { hw.historyCopy(e) })
+			pinMiniIconBtn(iconPin, locales.PinHistoryEntry(idx), locales.PinAsFloating()).OnClick(func() { a.historyPin(hw, e) })
+			pinMiniIconBtn(iconSave, locales.SaveHistoryEntry(idx), locales.SaveAsPNG()).OnClick(func() { a.historySave(hw, e) })
+			pinMiniIconBtn(iconTemplate, locales.TemplateHistoryEntry(idx), locales.ApplyTemplateTip()).OnClick(func() {
 				a.historyDecodeAsync(hw, e, func(img *image.NRGBA, _ []byte) {
 					a.openTemplateWindow(img, image.Rectangle{})
 				})
-			}
-			if pinMiniIconBtn(c.Key("ocr"), iconOCR, locales.OcrHistoryEntry(idx), locales.ExtractText()) {
-				a.historyDecodeAsync(hw, e, func(img *image.NRGBA, _ []byte) {
-					a.RecognizeImage(img)
-				})
-			}
-			if pinMiniIconBtn(c.Key("trash"), iconTrash, locales.DeleteHistoryEntryNumber(idx), locales.DeleteHistoryEntry()) {
+			})
+			pinMiniIconBtn(iconOCR, locales.OcrHistoryEntry(idx), locales.ExtractText()).OnClick(func() {
+				a.historyDecodeAsync(hw, e, func(img *image.NRGBA, _ []byte) { a.RecognizeImage(img) })
+			})
+			pinMiniIconBtn(iconTrash, locales.DeleteHistoryEntryNumber(idx), locales.DeleteHistoryEntry()).
+				Style(s.Hover(s.TextColor(s.Palette.Danger))).OnClick(func() {
 				if a.history != nil {
 					a.history.Delete(e.ID)
 					a.reloadHistoryWindow()
 					a.refreshMenu()
 				}
-			}
+			})
 		})
 	})
 }

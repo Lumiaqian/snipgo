@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/annotate"
@@ -174,18 +175,17 @@ func TestVisualVerifyEveryFeature(t *testing.T) {
 	a.session.StartFrozen()
 	a.session.Hover(520, 98) // 光标位于蓝色按钮 (460,80)-(590,118) 内部
 	a.session.ToggleMeasure()
-	rulerPreview := ui.Render(func(c *ui.Context) {
-		a.selectionView(o)(c)
+	rulerPreview := ui.Render(func() {
+		a.selectionView(o)()
 		// 右下角同时渲染折叠胶囊贴图预览
-		ui.Box(c).Absolute().Right(20).Bottom(20).ZIndex(20).Children(func() {
-			a.paintCollapsedPill(c, &pinWin{origW: 320, origH: 200})
+		ui.Box().Style(s.Position(s.Absolute), s.Right(20), s.Bottom(20), s.ZIndex(20)).Children(func() {
+			a.paintCollapsedPill(&pinWin{origW: 320, origH: 200})
 		})
 		// 左下角渲染带悬停快捷栏的贴图预览
-		ui.Box(c).Absolute().Left(20).Bottom(20).Size(240, 120).ZIndex(20).
-			Background(ui.RGB(38, 44, 58)).Border(1, ui.RGBA(255, 255, 255, 0.2)).
+		ui.Box().Style(s.Position(s.Absolute), s.Left(20), s.Bottom(20), s.ZIndex(20), s.Background(s.RGB(38, 44, 58)), s.BorderWidth(1), s.BorderColor(s.RGBA(255, 255, 255, 0.2))).Style(s.Width(240), s.Height(120)).
 			Children(func() {
-				ui.Text(c, "悬浮贴图悬停栏预览").Absolute().Left(14).Bottom(14).FontSize(12).TextColor(ui.RGB(220, 224, 232))
-				a.paintPinHoverBar(c, &pinWin{origW: 240, origH: 120, curW: 240, curH: 120, png: []byte{1}})
+				ui.Text("悬浮贴图悬停栏预览").Style(s.Position(s.Absolute), s.Left(14), s.Bottom(14), s.FontSize(12), s.TextColor(s.RGB(220, 224, 232)))
+				a.paintPinHoverBar(&pinWin{origW: 240, origH: 120, curW: 240, curH: 120, png: []byte{1}})
 			})
 	}, dipW, dipH, 2)
 	savePNGFile(t, filepath.Join(dir, "verify_4_ruler_and_pins.png"), rulerPreview)
@@ -269,22 +269,22 @@ func TestVisualVerifyEveryFeature(t *testing.T) {
 	pEdit.annot.BeginPointer(220, 80)
 	pEdit.annot.Tool = annotate.ToolArrow
 
-	scrollAndPinImg := ui.Render(func(c *ui.Context) {
-		ui.Box(c).Fill().Padding(16, 16).
+	scrollAndPinImg := ui.Render(func() {
+		ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(16, 16)).
 			Draw(func(p *ui.Painter, r ui.Rect) { paintTahoeWallpaper(p, r, true) }).
 			Children(func() {
-				ui.Themed(c, ui.DarkTheme()).Fill().Background(ui.Transparent).Children(func() {
-					ui.Row(c).Fill().Gap(20).AlignItems(ui.Center).Children(func() {
-						ui.Box(c).Size(scrollCtrlW, scrollCtrlH).Children(func() {
-							a.paintScrollCtrlView(c, scrollSess)
+				ui.Themed(ui.NewSignal(ui.DarkTheme())).Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Transparent)).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(20), s.Align(s.Center)).Children(func() {
+						ui.Box().Style(s.Width(scrollCtrlW), s.Height(scrollCtrlH)).Children(func() {
+							a.paintScrollCtrlView(scrollSess)
 						})
-						ui.Column(c).Gap(12).Children(func() {
-							ui.Box(c).Size(420, 260).Children(func() {
-								a.pinView(c, pEdit)
+						ui.Column().Style(s.Gap(12)).Children(func() {
+							ui.Box().Style(s.Width(420), s.Height(260)).Children(func() {
+								a.pinView(pEdit)
 							})
-							ui.Box(c).Size(420, 56).Radius(12).Background(ui.RGBA(255, 255, 255, 0.08)).Children(func() {
-								ui.Text(c, "悬停栏：").Absolute().Left(14).Top(20).FontSize(11.5).TextColor(ui.RGB(210, 216, 226))
-								a.paintPinHoverBar(c, &pinWin{origW: 420, origH: 56, curW: 420, curH: 56, png: []byte{1}})
+							ui.Box().Style(s.Width(420), s.Height(56)).Style(s.Radius(12), s.Background(s.RGBA(255, 255, 255, 0.08))).Children(func() {
+								ui.Text("悬停栏：").Style(s.Position(s.Absolute), s.Left(14), s.Top(20), s.FontSize(11.5), s.TextColor(s.RGB(210, 216, 226)))
+								a.paintPinHoverBar(&pinWin{origW: 420, origH: 56, curW: 420, curH: 56, png: []byte{1}})
 							})
 						})
 					})
@@ -326,21 +326,21 @@ func TestVisualVerifyEveryFeature(t *testing.T) {
 	}
 	cd := &countdownSession{remaining: 3}
 
-	histAndSetImg := ui.Render(func(c *ui.Context) {
-		ui.Box(c).Fill().Padding(14, 14).
+	histAndSetImg := ui.Render(func() {
+		ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(14, 14)).
 			Draw(func(p *ui.Painter, r ui.Rect) { paintTahoeWallpaper(p, r, false) }).
 			Children(func() {
-				ui.Themed(c, ui.LightTheme()).Fill().Background(ui.Transparent).Children(func() {
-					ui.Column(c).Fill().Gap(12).AlignItems(ui.Center).Children(func() {
-						ui.Box(c).Size(246, 42).Children(func() {
-							a.paintCountdownView(c, cd)
+				ui.Themed(ui.NewSignal(ui.LightTheme())).Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Transparent)).Children(func() {
+					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
+						ui.Box().Style(s.Width(246), s.Height(42)).Children(func() {
+							a.paintCountdownView(cd)
 						})
-						ui.Row(c).Gap(16).Children(func() {
-							ui.Box(c).Size(historyWinW, historyWinH).Children(func() {
-								a.paintHistoryView(c, hw)
+						ui.Row().Style(s.Gap(16)).Children(func() {
+							ui.Box().Style(s.Width(historyWinW), s.Height(historyWinH)).Children(func() {
+								a.paintHistoryView(hw)
 							})
-							ui.Box(c).Size(settingsWinW, settingsWinH).Children(func() {
-								a.paintSettingsView(c, sw)
+							ui.Box().Style(s.Width(settingsWinW), s.Height(settingsWinH)).Children(func() {
+								a.paintSettingsView(sw)
 							})
 						})
 					})
@@ -466,17 +466,17 @@ func TestVisualVerifyEveryFeature(t *testing.T) {
 		mode:        ocrModeMarkdown,
 		copiedBadge: "已复制 Markdown",
 	}
-	sheet9Img := ui.Render(func(c *ui.Context) {
-		ui.Box(c).Fill().Padding(16, 16).
+	sheet9Img := ui.Render(func() {
+		ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(16, 16)).
 			Draw(func(p *ui.Painter, r ui.Rect) { paintTahoeWallpaper(p, r, true) }).
 			Children(func() {
-				ui.Themed(c, ui.DarkTheme()).Fill().Background(ui.Transparent).Children(func() {
-					ui.Column(c).Fill().Gap(16).AlignItems(ui.Center).Children(func() {
-						ui.Row(c).Gap(16).Children(func() {
-							ui.Box(c).Size(320, 200).Children(func() { a.pinView(c, pSplit) })
-							ui.Box(c).Size(320, 200).Children(func() { a.pinView(c, pDiff) })
+				ui.Themed(ui.NewSignal(ui.DarkTheme())).Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Transparent)).Children(func() {
+					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(16), s.Align(s.Center)).Children(func() {
+						ui.Row().Style(s.Gap(16)).Children(func() {
+							ui.Box().Style(s.Width(320), s.Height(200)).Children(func() { a.pinView(pSplit) })
+							ui.Box().Style(s.Width(320), s.Height(200)).Children(func() { a.pinView(pDiff) })
 						})
-						ui.Box(c).Size(520, 310).Children(func() { a.paintOCRView(c, owTbl) })
+						ui.Box().Style(s.Width(520), s.Height(310)).Children(func() { a.paintOCRView(owTbl) })
 					})
 				})
 			})
@@ -581,23 +581,23 @@ func TestVisualVerifyEveryFeature(t *testing.T) {
 		statusBadge: "✓ 已复制 · 1409×974 px",
 	}
 	tw.refreshPreview()
-	studioLight := ui.Render(func(c *ui.Context) {
-		ui.Box(c).Fill().Padding(14, 14).
+	studioLight := ui.Render(func() {
+		ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(14, 14)).
 			Draw(func(p *ui.Painter, r ui.Rect) { paintTahoeWallpaper(p, r, false) }).
 			Children(func() {
-				ui.Themed(c, ui.LightTheme()).Fill().Background(ui.Transparent).Children(func() {
-					a.paintTemplateView(c, tw)
+				ui.Themed(ui.NewSignal(ui.LightTheme())).Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Transparent)).Children(func() {
+					a.paintTemplateView(tw)
 				})
 			})
 	}, templateWinW+28, templateWinH+28, 2)
 	savePNGFile(t, filepath.Join(dir, "verify_12_template_studio_light.png"), studioLight)
 
-	studioDark := ui.Render(func(c *ui.Context) {
-		ui.Box(c).Fill().Padding(14, 14).
+	studioDark := ui.Render(func() {
+		ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(14, 14)).
 			Draw(func(p *ui.Painter, r ui.Rect) { paintTahoeWallpaper(p, r, true) }).
 			Children(func() {
-				ui.Themed(c, ui.DarkTheme()).Fill().Background(ui.Transparent).Children(func() {
-					a.paintTemplateView(c, tw)
+				ui.Themed(ui.NewSignal(ui.DarkTheme())).Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Transparent)).Children(func() {
+					a.paintTemplateView(tw)
 				})
 			})
 	}, templateWinW+28, templateWinH+28, 2)
@@ -636,28 +636,25 @@ func TestVisualVerifyEveryFeature(t *testing.T) {
 		canSelfUpdate: true,
 	}
 
-	updaterImg := ui.Render(func(c *ui.Context) {
-		ui.Row(c).Fill().Children(func() {
-			ui.Box(c).Width(528).FillHeight().Padding(14, 14).
-				AlignItems(ui.Center).Justify(ui.Center).
+	updaterImg := ui.Render(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			ui.Box().Style(s.Width(528), s.Height(s.Fill), s.Padding(14, 14), s.Align(s.Center), s.Justify(s.Center)).
 				Draw(func(p *ui.Painter, r ui.Rect) { paintTahoeWallpaper(p, r, false) }).
 				Children(func() {
-					ui.Themed(c.Key("upd-light"), ui.LightTheme()).Size(updateWinW, updateWinH).Background(ui.Transparent).Children(func() {
-						a.paintUpdateView(c, uAvail)
+					ui.Themed(ui.NewSignal(ui.LightTheme())).Key("upd-light").Style(s.Width(updateWinW), s.Height(updateWinH)).Style(s.Background(s.Transparent)).Children(func() {
+						a.paintUpdateView(uAvail)
 					})
 				})
-			ui.Box(c).Width(528).FillHeight().Padding(14, 14).
-				AlignItems(ui.Center).Justify(ui.Center).
+			ui.Box().Style(s.Width(528), s.Height(s.Fill), s.Padding(14, 14), s.Align(s.Center), s.Justify(s.Center)).
 				Draw(func(p *ui.Painter, r ui.Rect) { paintTahoeWallpaper(p, r, true) }).
 				Children(func() {
-					ui.Themed(c.Key("upd-dark"), ui.DarkTheme()).Fill().Background(ui.Transparent).
-						Gap(12).AlignItems(ui.Center).Justify(ui.Center).
+					ui.Themed(ui.NewSignal(ui.DarkTheme())).Key("upd-dark").Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Transparent), s.Gap(12), s.Align(s.Center), s.Justify(s.Center)).
 						Children(func() {
-							ui.Box(c.Key("upd-dl")).Size(updateWinW, 304).Children(func() {
-								a.paintUpdateView(c, uDown)
+							ui.Box().Key("upd-dl").Style(s.Width(updateWinW), s.Height(304)).Children(func() {
+								a.paintUpdateView(uDown)
 							})
-							ui.Box(c.Key("upd-cur")).Size(updateWinW, 304).Children(func() {
-								a.paintUpdateView(c, uUpToDate)
+							ui.Box().Key("upd-cur").Style(s.Width(updateWinW), s.Height(304)).Children(func() {
+								a.paintUpdateView(uUpToDate)
 							})
 						})
 				})
@@ -669,13 +666,13 @@ func TestVisualVerifyEveryFeature(t *testing.T) {
 	prevTheme := getActiveTheme()
 	defer setActiveTheme(prevTheme)
 
-	renderTile := func(w, h int, darkWallpaper bool, st appThemeState, fn func(*ui.Context)) *image.RGBA {
+	renderTile := func(w, h int, darkWallpaper bool, st appThemeState, fn func()) *image.RGBA {
 		setActiveTheme(st)
-		return ui.Render(func(c *ui.Context) {
-			ui.Box(c).Fill().Padding(14, 14).
+		return ui.Render(func() {
+			ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(14, 14)).
 				Draw(func(p *ui.Painter, r ui.Rect) { paintTahoeWallpaper(p, r, darkWallpaper) }).
 				Children(func() {
-					fn(c)
+					fn()
 				})
 		}, w+28, h+28, 2)
 	}
@@ -699,14 +696,14 @@ func TestVisualVerifyEveryFeature(t *testing.T) {
 		},
 		saved: "实时预览（点保存生效）",
 	}
-	tile1 := renderTile(settingsWinW, settingsWinH, false, appThemeState{Appearance: "light", GlassLevel: "clear", Accent: "purple"}, func(c *ui.Context) {
-		a.paintSettingsView(c, swPurple)
+	tile1 := renderTile(settingsWinW, settingsWinH, false, appThemeState{Appearance: "light", GlassLevel: "clear", Accent: "purple"}, func() {
+		a.paintSettingsView(swPurple)
 	})
-	tile2 := renderTile(updateWinW, settingsWinH, true, appThemeState{Appearance: "dark", GlassLevel: "regular", Accent: "pink"}, func(c *ui.Context) {
-		a.paintUpdateView(c, uAvail)
+	tile2 := renderTile(updateWinW, settingsWinH, true, appThemeState{Appearance: "dark", GlassLevel: "regular", Accent: "pink"}, func() {
+		a.paintUpdateView(uAvail)
 	})
-	tile3 := renderTile(440, settingsWinH, false, appThemeState{Appearance: "light", GlassLevel: "frosted", Accent: "green"}, func(c *ui.Context) {
-		a.paintOCRView(c, owTbl)
+	tile3 := renderTile(440, settingsWinH, false, appThemeState{Appearance: "light", GlassLevel: "frosted", Accent: "green"}, func() {
+		a.paintOCRView(owTbl)
 	})
 
 	s15W := tile1.Bounds().Dx() + tile2.Bounds().Dx() + tile3.Bounds().Dx()
@@ -755,14 +752,14 @@ func TestVisualVerifyEveryFeature(t *testing.T) {
 		copiedBadge: "已复制 · 58 字",
 	}
 
-	ocrTile1 := renderTile(ocrWinW+32, ocrWinH+32, true, appThemeState{Appearance: "dark", GlassLevel: "regular", Accent: "blue"}, func(c *ui.Context) {
-		a.paintOCRView(c, owDarkTable)
+	ocrTile1 := renderTile(ocrWinW+32, ocrWinH+32, true, appThemeState{Appearance: "dark", GlassLevel: "regular", Accent: "blue"}, func() {
+		a.paintOCRView(owDarkTable)
 	})
-	ocrTile2 := renderTile(ocrWinW+32, ocrWinH+32, true, appThemeState{Appearance: "dark", GlassLevel: "regular", Accent: "blue"}, func(c *ui.Context) {
-		a.paintOCRView(c, owDarkRaw)
+	ocrTile2 := renderTile(ocrWinW+32, ocrWinH+32, true, appThemeState{Appearance: "dark", GlassLevel: "regular", Accent: "blue"}, func() {
+		a.paintOCRView(owDarkRaw)
 	})
-	ocrTile3 := renderTile(ocrWinW+32, ocrWinH+32, false, appThemeState{Appearance: "light", GlassLevel: "regular", Accent: "blue"}, func(c *ui.Context) {
-		a.paintOCRView(c, owLightPlain)
+	ocrTile3 := renderTile(ocrWinW+32, ocrWinH+32, false, appThemeState{Appearance: "light", GlassLevel: "regular", Accent: "blue"}, func() {
+		a.paintOCRView(owLightPlain)
 	})
 
 	s16W := ocrTile1.Bounds().Dx() + ocrTile2.Bounds().Dx() + ocrTile3.Bounds().Dx()
@@ -785,8 +782,8 @@ func TestVisualVerifyEveryFeature(t *testing.T) {
 			Appearance: "light",
 			GlassLevel: lvl,
 			Accent:     "system",
-		}, func(c *ui.Context) {
-			a.paintSettingsView(c, swLight)
+		}, func() {
+			a.paintSettingsView(swLight)
 		}))
 	}
 	var row2Tiles []*image.RGBA
@@ -795,8 +792,8 @@ func TestVisualVerifyEveryFeature(t *testing.T) {
 			Appearance: appMode,
 			GlassLevel: "regular",
 			Accent:     "system",
-		}, func(c *ui.Context) {
-			a.paintUpdateView(c, uAvail)
+		}, func() {
+			a.paintUpdateView(uAvail)
 		}))
 	}
 	r1W, r1H := 0, 0
@@ -827,8 +824,8 @@ func TestVisualVerifyEveryFeature(t *testing.T) {
 func paintTahoeWallpaper(p *ui.Painter, r ui.Rect, dark bool) {
 	if dark {
 		p.FillGradient(r, ui.LinearGradient{
-			From:  ui.RGB(16, 26, 54),
-			To:    ui.RGB(48, 22, 62),
+			From:  s.RGB(16, 26, 54),
+			To:    s.RGB(48, 22, 62),
 			Angle: 135,
 			Oklab: true,
 		}, 0)
@@ -836,31 +833,31 @@ func paintTahoeWallpaper(p *ui.Painter, r ui.Rect, dark bool) {
 			Center: ui.Point{X: 0.22, Y: 0.24},
 			Radius: r.W * 0.55,
 			Stops: []ui.GradientStop{
-				{Color: ui.RGBA(24, 128, 255, 0.45), At: 0},
-				{Color: ui.RGBA(24, 128, 255, 0), At: 1},
+				{Color: s.RGBA(24, 128, 255, 0.45), At: 0},
+				{Color: s.RGBA(24, 128, 255, 0), At: 1},
 			},
 		}, 0)
 		p.FillRadialGradient(r, ui.RadialGradient{
 			Center: ui.Point{X: 0.80, Y: 0.72},
 			Radius: r.W * 0.50,
 			Stops: []ui.GradientStop{
-				{Color: ui.RGBA(198, 68, 224, 0.34), At: 0},
-				{Color: ui.RGBA(198, 68, 224, 0), At: 1},
+				{Color: s.RGBA(198, 68, 224, 0.34), At: 0},
+				{Color: s.RGBA(198, 68, 224, 0), At: 1},
 			},
 		}, 0)
 		p.FillRadialGradient(r, ui.RadialGradient{
 			Center: ui.Point{X: 0.55, Y: 0.18},
 			Radius: r.W * 0.36,
 			Stops: []ui.GradientStop{
-				{Color: ui.RGBA(28, 196, 174, 0.26), At: 0},
-				{Color: ui.RGBA(28, 196, 174, 0), At: 1},
+				{Color: s.RGBA(28, 196, 174, 0.26), At: 0},
+				{Color: s.RGBA(28, 196, 174, 0), At: 1},
 			},
 		}, 0)
 		return
 	}
 	p.FillGradient(r, ui.LinearGradient{
-		From:  ui.RGB(146, 206, 255),
-		To:    ui.RGB(240, 196, 232),
+		From:  s.RGB(146, 206, 255),
+		To:    s.RGB(240, 196, 232),
 		Angle: 135,
 		Oklab: true,
 	}, 0)
@@ -868,24 +865,24 @@ func paintTahoeWallpaper(p *ui.Painter, r ui.Rect, dark bool) {
 		Center: ui.Point{X: 0.20, Y: 0.26},
 		Radius: r.W * 0.52,
 		Stops: []ui.GradientStop{
-			{Color: ui.RGBA(74, 178, 255, 0.52), At: 0},
-			{Color: ui.RGBA(74, 178, 255, 0), At: 1},
+			{Color: s.RGBA(74, 178, 255, 0.52), At: 0},
+			{Color: s.RGBA(74, 178, 255, 0), At: 1},
 		},
 	}, 0)
 	p.FillRadialGradient(r, ui.RadialGradient{
 		Center: ui.Point{X: 0.82, Y: 0.70},
 		Radius: r.W * 0.50,
 		Stops: []ui.GradientStop{
-			{Color: ui.RGBA(255, 134, 186, 0.44), At: 0},
-			{Color: ui.RGBA(255, 134, 186, 0), At: 1},
+			{Color: s.RGBA(255, 134, 186, 0.44), At: 0},
+			{Color: s.RGBA(255, 134, 186, 0), At: 1},
 		},
 	}, 0)
 	p.FillRadialGradient(r, ui.RadialGradient{
 		Center: ui.Point{X: 0.54, Y: 0.20},
 		Radius: r.W * 0.38,
 		Stops: []ui.GradientStop{
-			{Color: ui.RGBA(92, 224, 182, 0.38), At: 0},
-			{Color: ui.RGBA(92, 224, 182, 0), At: 1},
+			{Color: s.RGBA(92, 224, 182, 0.38), At: 0},
+			{Color: s.RGBA(92, 224, 182, 0), At: 1},
 		},
 	}, 0)
 }

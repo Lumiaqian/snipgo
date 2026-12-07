@@ -19,17 +19,17 @@ func TestRecordingViewsAcrossThemesAndDirections(t *testing.T) {
 	for _, v := range []struct {
 		name   string
 		w, h   int
-		view   func(*ui.Context)
+		view   func()
 		labels []string
 	}{
-		{"countdown", 364, 42, func(c *ui.Context) {
-			paintRecordCountdown(c, &recordCountdown{fromFrozen: true, deadline: time.Now().Add(time.Second)})
+		{"countdown", 364, 42, func() {
+			paintRecordCountdown(&recordCountdown{fromFrozen: true, deadline: time.Now().Add(time.Second)})
 		}, []string{"立即开始", "取消"}},
-		{"controls", 360, 44, func(c *ui.Context) { a.paintRecording(c, r) }, []string{"暂停", "系统音", "麦克风", "停止", "取消"}},
-		{"preview", 700, 520, func(c *ui.Context) { a.paintRecordStudio(c, s) }, []string{"播放 / 暂停", "拖出 MP4", "复制文件", "保存", "裁切区间"}},
+		{"controls", 360, 44, func() { a.paintRecording(r) }, []string{"暂停", "系统音", "麦克风", "停止", "取消"}},
+		{"preview", 700, 520, func() { a.paintRecordStudio(s) }, []string{"播放 / 暂停", "拖出 MP4", "复制文件", "保存", "裁切区间"}},
 	} {
 		t.Run(v.name, func(t *testing.T) {
-			tt := ui.NewTester(v.view, v.w, v.h)
+			tt := ui.NewTester(v.view, float32(v.w), float32(v.h))
 			tt.Frame()
 			opts := uitest.AuditOptions{RequireFocusable: true, RequiredLabels: v.labels}
 			uitest.AssertAgentReady(t, tt, opts)
@@ -88,7 +88,7 @@ func TestRecordCountdownFirstActionWins(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			var results []bool
 			cd := &recordCountdown{deadline: time.Now().Add(3 * time.Second), finish: func(start bool) { results = append(results, start) }}
-			tt := ui.NewTester(func(c *ui.Context) { paintRecordCountdown(c, cd) }, 370, 44)
+			tt := ui.NewTester(func() { paintRecordCountdown(cd) }, 370, 44)
 			tt.Frame()
 			tc.action(tt, cd)
 			tt.Frame()
@@ -107,7 +107,7 @@ func TestRecordCountdownFirstActionWins(t *testing.T) {
 func TestRecordStudioSelectionsSurviveIdleFrames(t *testing.T) {
 	a := &app{}
 	s := &recordStudio{source: "original.mp4", output: "original.mp4", end: 8.37, duration: 8.37, width: 1, rate: 1}
-	tt := ui.NewTester(func(c *ui.Context) { a.paintRecordStudio(c, s) }, 680, 500)
+	tt := ui.NewTester(func() { a.paintRecordStudio(s) }, 680, 500)
 	tt.Frame()
 	tt.Frame()
 	if s.output != s.source || s.format != 0 || s.size != 0 {
@@ -150,9 +150,9 @@ func TestRecordCapsuleReportsConfirmedAudio(t *testing.T) {
 		{regionRecording{busy: true, pendingAudio: "mic"}, "切换麦克风…"},
 		{regionRecording{system: true, micDenied: true}, "系统音 · 开麦失败"},
 	} {
-		tt := ui.NewTester(func(c *ui.Context) { a.paintRecording(c, &tc.r) }, 370, 44)
+		tt := ui.NewTester(func() { a.paintRecording(&tc.r) }, 370, 44)
 		tt.Frame()
-		if info, ok := tt.Access("麦克风"); !ok || !strings.Contains(info.Description, tc.want) {
+		if info, ok := tt.AccessNamed("麦克风"); !ok || !strings.Contains(info.Description, tc.want) {
 			t.Errorf("missing confirmed audio status %q", tc.want)
 		}
 	}
@@ -161,12 +161,12 @@ func TestRecordCapsuleReportsConfirmedAudio(t *testing.T) {
 func TestRecordingCapsuleControlsStayInPlace(t *testing.T) {
 	a := &app{}
 	r := &regionRecording{started: time.Now().Add(-8 * time.Second)}
-	tt := ui.NewTester(func(c *ui.Context) { a.paintRecording(c, r) }, 360, 44)
+	tt := ui.NewTester(func() { a.paintRecording(r) }, 360, 44)
 	bounds := func() []ui.Rect {
 		tt.Frame()
 		var out []ui.Rect
 		for _, label := range []string{r.pauseLabel(), "系统音", "麦克风", r.discardLabel(), "停止"} {
-			info, ok := tt.Access(label)
+			info, ok := tt.AccessNamed(label)
 			if !ok {
 				t.Fatalf("missing %s", label)
 			}
@@ -177,6 +177,7 @@ func TestRecordingCapsuleControlsStayInPlace(t *testing.T) {
 	want := bounds()
 	r.mic = true
 	r.level = .8
+	r.controlsVersion.Update(func(v uint64) uint64 { return v + 1 })
 	if got := bounds(); !slices.Equal(got, want) {
 		t.Fatalf("level indicator moved controls: %v, initially %v", got, want)
 	}
@@ -184,6 +185,7 @@ func TestRecordingCapsuleControlsStayInPlace(t *testing.T) {
 	r.micDenied = true
 	r.confirmUntil = time.Now().Add(time.Second)
 	r.pausedAt = time.Now()
+	r.controlsVersion.Update(func(v uint64) uint64 { return v + 1 })
 	if got := bounds(); !slices.Equal(got, want) {
 		t.Fatalf("permission or discard feedback moved controls: %v, initially %v", got, want)
 	}
@@ -192,7 +194,7 @@ func TestRecordingCapsuleControlsStayInPlace(t *testing.T) {
 func TestExportKeepsEditControlsInPlaceAndReadOnly(t *testing.T) {
 	a := &app{}
 	s := &recordStudio{format: 1, width: 1, rate: 1, duration: 8.37, start: 1.2, end: 7.8}
-	tt := ui.NewTester(func(c *ui.Context) { a.paintRecordStudio(c, s) }, 700, 520)
+	tt := ui.NewTester(func() { a.paintRecordStudio(s) }, 700, 520)
 	tt.Frame()
 	bounds := func() []ui.Rect {
 		var rects []ui.Rect
@@ -207,6 +209,7 @@ func TestExportKeepsEditControlsInPlaceAndReadOnly(t *testing.T) {
 	}
 	before := bounds()
 	s.cancel = func() {}
+	s.changed()
 	tt.Frame()
 	if got := bounds(); !slices.Equal(before, got) {
 		t.Fatalf("current %v, before export %v", got, before)
@@ -216,7 +219,7 @@ func TestExportKeepsEditControlsInPlaceAndReadOnly(t *testing.T) {
 		if !ok {
 			t.Fatalf("missing %s", target)
 		}
-		tt.ClickAt(rect.X+rect.W/2, rect.Y+rect.H/2)
+		tt.ClickAt(ui.Point{X: rect.X + rect.W/2, Y: rect.Y + rect.H/2})
 		tt.Key(0, ui.KeyRight)
 		tt.Key(0, ui.KeySpace)
 		tt.Frame()

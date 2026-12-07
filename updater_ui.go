@@ -11,6 +11,7 @@ import (
 
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/config"
@@ -129,7 +130,7 @@ type updateManager struct {
 	opSeq    uint64
 	opCancel context.CancelFunc
 	bgCancel context.CancelFunc
-	enter    *tahoe.PanelEnterState
+	changed  ui.Signal[uint64]
 	onMain   func(func())
 	onOpen   func()
 }
@@ -241,14 +242,14 @@ func (u *updateManager) isBusyDownloading() bool {
 }
 
 func (u *updateManager) invalidateUI() {
-	if u.win != nil && !u.win.IsDestroyed() {
-		u.win.Invalidate()
-	}
+	u.changed.Update(func(v uint64) uint64 { return v + 1 })
 }
 
 func (a *app) invalidateSettingsWin() {
-	if a.setWin != nil && a.setWin.win != nil && !a.setWin.win.IsDestroyed() {
-		a.setWin.win.Invalidate()
+	if sw := a.setWin; sw != nil {
+		sw.draft.SkippedVersion = a.cfg.SkippedVersion
+		sw.draftChanged()
+		sw.updateStatus.Update(func(v uint64) uint64 { return v + 1 })
 	}
 }
 
@@ -478,10 +479,9 @@ func (a *app) openUpdateWindow() {
 			mygo.App.Focus()
 		}
 		u.win.Focus()
-		u.win.Invalidate()
+		u.invalidateUI()
 		return
 	}
-	u.enter = &tahoe.PanelEnterState{}
 	pos := a.placeCenteredPanel(updateWinW, updateWinH)
 	u.win = mygo.NewWindow(mygo.WindowOptions{
 		Title:                locales.UpdateWindowTitle(),
@@ -497,8 +497,8 @@ func (a *app) openUpdateWindow() {
 
 		MinWidth:  440,
 		MinHeight: 360,
-		Content: ui.View(func(c *ui.Context) {
-			a.paintUpdateView(c, u)
+		Content: ui.View(func() {
+			a.paintUpdateView(u)
 		}),
 	})
 	u.win.OnClosed(func() {
@@ -522,71 +522,50 @@ func (a *app) closeUpdateWindow() {
 	}
 }
 
-func (a *app) paintUpdateView(c *ui.Context, u *updateManager) {
-	c.Root().Background(ui.Transparent)
-	withAppTheme(c, func() {
-		if handlePanelWindowShortcuts(c, func() { a.closeUpdateWindow() }) {
-			return
-		}
-
-		p := tahoe.CurrentPalette(c)
-		card := tahoe.PanelEnter(c, tahoe.ContentPanel(c, u.win), u.enter)
-
-		card.Children(func() {
-			// 1. 顶部无框拖拽标题栏（状态徽标右对齐）
-			tahoe.PanelHeader(c, iconUpdate, locales.UpdateWindowTitle(), func() {
-				switch u.state {
-				case updReady:
-					tahoe.StatusBadge(c, locales.UpdateReady(), true)
-				case updAvailable:
-					if u.release != nil && u.release.Prerelease {
-						tahoe.StatusBadge(c, locales.BetaRelease(), false)
-					} else {
-						tahoe.StatusBadge(c, locales.NewVersionFound(), false)
-					}
-				case updUpToDate:
-					tahoe.StatusBadge(c, locales.UpToDate(), true)
-				}
+func (a *app) paintUpdateView(u *updateManager) {
+	_ = ui.Current().Locale()
+	state := func() updateState { _ = u.changed.Get(); return u.state }
+	withAppTheme(func() {
+		handlePanelWindowShortcuts(a.closeUpdateWindow)
+		tahoe.PanelEnter(tahoe.ContentPanel(u.win)).Children(func() {
+			tahoe.PanelHeader(iconUpdate, locales.UpdateWindowTitle(), nil)
+			tahoe.ScrollBody(func() {
+				ui.DynamicOn(state, func(updateState) {
+					a.paintUpdateHero(u)
+					a.paintUpdateBody(u)
+				})
 			})
-
-			// 2. 主内容区
-			body := ui.Column(c).Grow(1).Padding(4, 18, 4, 18).Gap(12)
-			body.Children(func() {
-				a.paintUpdateHero(c, p, u)
-				a.paintUpdateBody(c, p, u)
-			})
-
-			// 3. 底部浮动操作栏
-			a.paintUpdateFooter(c, p, u)
+			ui.DynamicOn(state, func(updateState) { a.paintUpdateFooter(u) })
 		})
 	})
 }
 
-func (a *app) paintUpdateHero(c *ui.Context, p tahoe.Palette, u *updateManager) {
-	headline, sub := a.updateHeroText(u)
-	row := ui.Row(c).Gap(14).AlignItems(ui.Center)
-	row.Children(func() {
-		iconBox := ui.Box(c).
-			Size(52, 52).
-			Radius(12).
-			Clip().
-			Shrink(0).
-			AlignItems(ui.Center).
-			Justify(ui.Center).
-			Shadow(0, 4, 12, 0, ui.RGBA(0, 0, 0, 0.22))
-		if u.iconBmp != nil {
-			iconBox.Children(func() {
-				ui.Image(c, u.iconBmp).Size(52, 52)
-			})
-		} else {
-			iconBox.Background(p.BadgeInfoBg).Border(1, p.BadgeInfoBd).Children(func() {
-				ui.Icon(c, iconUpdate).FontSize(24).TextColor(p.Accent)
-			})
-		}
-
-		ui.Column(c).Grow(1).Gap(3).Children(func() {
-			ui.Text(c, headline).FontSize(tahoe.TextSize(c, 15)).FontWeight(600).NoWrap().MaxLines(1).Ellipsis("…").TextColor(p.Text)
-			ui.Text(c, sub).FontSize(tahoe.TextSize(c, 12)).FontFeatures("tnum").MaxLines(2).TextColor(p.TextSecondary)
+func (a *app) paintUpdateHero(u *updateManager) {
+	headline, summary := a.updateHeroText(u)
+	ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Start)).Children(func() {
+		ui.Box().Style(s.Width(44), s.Height(44), s.Radius(10), s.Overflow(s.Clip),
+			s.Shrink(0), s.Align(s.Center), s.Justify(s.Center), s.Background(s.Palette.Accent.Alpha(.12))).Children(func() {
+			if u.iconBmp != nil {
+				ui.Image(u.iconBmp).Style(s.Width(s.Fill), s.Height(s.Fill)).AccessHidden(true)
+			} else {
+				ui.Icon(iconUpdate).Style(s.FontSize(textSize(19)), s.TextColor(s.Palette.Accent)).AccessHidden(true)
+			}
+		})
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
+			ui.Text(headline).Style(s.FontSize(textSize(15)), s.FontWeight(600))
+			ui.Text(summary).Style(s.FontSize(textSize(12)), s.FontFeatures("tnum"), s.TextColor(s.Palette.TextMuted))
+			switch u.state {
+			case updReady:
+				tahoe.StatusBadge(locales.UpdateReady(), true).Style(s.AlignSelf(s.Start))
+			case updAvailable:
+				label := locales.NewVersionFound()
+				if u.release != nil && u.release.Prerelease {
+					label = locales.BetaRelease()
+				}
+				tahoe.StatusBadge(label, false).Style(s.AlignSelf(s.Start))
+			case updUpToDate:
+				tahoe.StatusBadge(locales.UpToDate(), true).Style(s.AlignSelf(s.Start))
+			}
 		})
 	})
 }
@@ -625,172 +604,122 @@ func (a *app) updateHeroText(u *updateManager) (string, string) {
 	}
 }
 
-func (a *app) paintUpdateBody(c *ui.Context, p tahoe.Palette, u *updateManager) {
+func (a *app) paintUpdateBody(u *updateManager) {
 	switch u.state {
 	case updAvailable:
-		notesText := locales.UpdateDefaultNotes()
+		notes := locales.UpdateDefaultNotes()
 		if u.release != nil && strings.TrimSpace(u.release.Notes) != "" {
-			notesText = u.release.Notes
+			notes = u.release.Notes
 		}
-		notesCard := tahoe.Card(c, ui.Box(c).Grow(1).Clip())
-		notesCard.Children(func() {
-			sc := ui.Scroll(c).Fill().Padding(12, 14).ScrollbarInsets(8, 0, 8)
-			sc.Children(func() {
-				ui.Column(c).Gap(6).Children(func() {
-					ui.Text(c, locales.ReleaseNotes()).FontSize(tahoe.TextSize(c, 11)).FontWeight(600).TextColor(p.TextMuted)
-					for i, ln := range parseReleaseNoteLines(notesText) {
-						cKey := c.Key(9000 + i)
-						switch ln.kind {
-						case noteHeading:
-							ui.Text(cKey, ln.text).FontSize(12.5).FontWeight(600).Padding(2, 0, 0, 0).TextColor(p.Text)
-						case noteBullet:
-							ui.Row(cKey).Gap(6).AlignItems(ui.Start).Children(func() {
-								ui.Box(c).Size(5, 5).Radius(2.5).Margin(6, 0, 0, 0).Shrink(0).Background(p.Accent)
-								ui.Text(c, ln.text).FontSize(tahoe.TextSize(c, 12)).LineHeight(1.45).Grow(1).TextColor(p.Text)
-							})
-						default:
-							ui.Text(cKey, ln.text).FontSize(12).LineHeight(1.45).TextColor(p.TextSecondary)
-						}
-					}
-				})
+		tahoe.Card(ui.Column()).Style(s.Padding(10, 12), s.Gap(6)).Children(func() {
+			ui.Row().Style(s.Gap(5), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Wrap(true)).Children(func() {
+				ui.Text(locales.ReleaseNotes()).Role(ui.RoleHeading).Style(s.FontSize(textSize(13)), s.FontWeight(600))
+				miniPillBtn(iconExternal, locales.ReleasePage(), false).Tooltip(locales.ReleasePageTip()).
+					OnClick(func() { a.openReleasePage(u.release) })
 			})
+			for _, line := range parseReleaseNoteLines(notes) {
+				switch line.kind {
+				case noteHeading:
+					ui.Text(line.text).Role(ui.RoleHeading).Style(s.FontSize(textSize(12.5)), s.FontWeight(600), s.Padding(2, 0, 0))
+				case noteBullet:
+					ui.Row().Style(s.Gap(6), s.Align(s.Start)).Children(func() {
+						ui.Box().Style(s.Width(5), s.Height(5), s.Radius(3), s.Margin(6, 0, 0),
+							s.Shrink(0), s.Background(s.Palette.Accent))
+						ui.Text(line.text).Style(s.FontSize(textSize(12)), s.LineHeight(1.45), s.Grow(1), s.MinWidth(0))
+					})
+				default:
+					ui.Text(line.text).Style(s.FontSize(textSize(12)), s.LineHeight(1.45), s.TextColor(s.Palette.TextMuted))
+				}
+			}
 		})
-
 		if !u.canSelfUpdate {
-			ui.Row(c).Padding(7, 11).Gap(6).AlignItems(ui.Center).Radius(10).
-				Background(p.BadgeInfoBg).Border(1, p.BadgeInfoBd).
-				Children(func() {
-					ui.Text(c, locales.UpdateManualInstallHint()).
-						FontSize(11).TextColor(p.BadgeInfoFg)
-				})
+			ui.Text(locales.UpdateManualInstallHint()).Style(s.FontSize(textSize(11.5)), s.TextColor(s.Palette.TextMuted))
 		}
 
 	case updDownloading, updVerifying, updExtracting:
-		progCard := tahoe.Card(c, ui.Column(c).Grow(1).Padding(18, 18).Gap(12).Justify(ui.Center))
-		progCard.Children(func() {
-			var frac float32
-			stageLabel := locales.UpdateConnecting()
-			rightLabel := ""
+		progress := ui.NewMemo(func() struct {
+			value float32
+			label string
+		} {
+			_ = u.changed.Get()
 			switch u.state {
-			case updDownloading:
-				if u.total > 0 {
-					frac = max(0.03, min(1.0, float32(u.downloaded)/float32(u.total)))
-					pct := int(frac * 100)
-					stageLabel = locales.UpdateDownloadedOfTotal(formatBytes(u.downloaded), formatBytes(u.total))
-					rightLabel = fmt.Sprintf("%d%%", pct)
-				} else {
-					frac = 0.35
-					stageLabel = locales.UpdateDownloaded(formatBytes(u.downloaded))
-				}
 			case updVerifying:
-				frac = 0.92
-				stageLabel = locales.UpdateVerifyingPackage()
-				rightLabel = "92%"
+				return struct {
+					value float32
+					label string
+				}{.92, locales.UpdateVerifyingPackage()}
 			case updExtracting:
-				frac = 0.97
-				stageLabel = locales.UpdateUnpacking()
-				rightLabel = "97%"
-			}
-
-			ui.Row(c).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, stageLabel).FontSize(tahoe.TextSize(c, 12.5)).FontWeight(500).FontFeatures("tnum").TextColor(p.Text)
-				ui.Spacer(c)
-				if rightLabel != "" {
-					ui.Text(c, rightLabel).FontSize(tahoe.TextSize(c, 12.5)).FontWeight(600).FontFeatures("tnum").TextColor(p.ActiveText).
-						ContentTransition(ui.ContentTransition{Numeric: true})
+				return struct {
+					value float32
+					label string
+				}{.97, locales.UpdateUnpacking()}
+			default:
+				if u.total > 0 {
+					return struct {
+						value float32
+						label string
+					}{
+						max(.03, min(1, float32(u.downloaded)/float32(u.total))),
+						locales.UpdateDownloadedOfTotal(formatBytes(u.downloaded), formatBytes(u.total)),
+					}
 				}
-			})
-
-			progBar := ui.Box(c.Key("upd-prog-bar")).Height(9).Radius(4.5).Clip().
-				Background(p.InputBg).
-				Border(1, p.InputBorder)
-			animFrac := progBar.AnimateTo("dl-pct", frac, tahoe.SpringSmooth())
-			progBar.Draw(func(painter *ui.Painter, r ui.Rect) {
-				w := max(float32(8), r.W*min(1, max(0, animFrac)))
-				painter.FillGradient(
-					ui.Rect{X: r.X, Y: r.Y, W: w, H: r.H},
-					ui.LinearGradient{
-						From:  p.Accent,
-						To:    ui.RGB(94, 198, 255),
-						Angle: 90,
-						Oklab: true,
-					},
-					r.H/2,
-				)
-			})
-
-			ui.Text(c, locales.UpdateVerifyAndReplaceHint()).
-				FontSize(11.5).TextColor(p.TextMuted)
+				return struct {
+					value float32
+					label string
+				}{.35, locales.UpdateDownloaded(formatBytes(u.downloaded))}
+			}
+		})
+		tahoe.Card(ui.Column()).Style(s.Padding(12), s.Gap(8)).Children(func() {
+			ui.Text(func() string { return progress.Get().label }).Style(s.FontSize(textSize(12.5)), s.FontWeight(500))
+			ui.ProgressBar(func() float64 { return float64(progress.Get().value) }).Label(locales.UpdateDownloadingDetail("", "")).
+				Style(s.Width(s.Fill))
+			ui.Text(locales.UpdateVerifyAndReplaceHint()).Style(s.FontSize(textSize(11.5)), s.TextColor(s.Palette.TextMuted))
 		})
 
 	case updReady:
-		readyCard := tahoe.Card(c, ui.Column(c).Grow(1).Padding(18, 20).Gap(10).Justify(ui.Center).AlignItems(ui.Center))
-		readyCard.Children(func() {
-			ui.Row(c).Height(28).Padding(0, 12).Gap(6).AlignItems(ui.Center).Radius(14).
-				Background(p.BadgeSuccessBg).Border(1, p.BadgeSuccessBd).
-				Children(func() {
-					ui.Icon(c, iconCheck).FontSize(13.5).TextColor(p.BadgeSuccessFg)
-					ui.Text(c, locales.UpdateVerified()).FontSize(tahoe.TextSize(c, 12)).FontWeight(600).TextColor(p.BadgeSuccessFg)
-				})
-			ui.Text(c, locales.UpdateReadyHint()).
-				FontSize(12.5).LineHeight(1.5).TextColor(p.Text)
-			ui.Text(c, locales.UpdateOnNextLaunchHint()).
-				FontSize(11.5).TextColor(p.TextMuted)
+		tahoe.Card(ui.Column()).Style(s.Padding(12), s.Gap(7)).Children(func() {
+			tahoe.StatusBadge(locales.UpdateVerified(), true).Style(s.AlignSelf(s.Start))
+			ui.Text(locales.UpdateReadyHint()).Style(s.FontSize(textSize(12.5)), s.LineHeight(1.5))
+			ui.Text(locales.UpdateOnNextLaunchHint()).Style(s.FontSize(textSize(11.5)), s.TextColor(s.Palette.TextMuted))
 		})
 
 	default:
-		statusCard := tahoe.Card(c, ui.Column(c).Grow(1).Padding(18, 20).Gap(10).Justify(ui.Center).AlignItems(ui.Center))
-		statusCard.Children(func() {
-			var ic *ui.SVG
-			var col ui.Color
+		tahoe.Card(ui.Column()).Style(s.Padding(12), s.Gap(6)).Children(func() {
 			var headline, sub string
+			color := s.Palette.TextMuted
 			switch u.state {
 			case updChecking:
-				ic, col = iconUpdate, p.Accent
-				headline = locales.UpdateFetchingManifest()
-				sub = locales.UpdateFetchingManifestDetail()
+				headline, sub = locales.UpdateFetchingManifest(), locales.UpdateFetchingManifestDetail()
 			case updUpToDate:
-				ic, col = iconCheck, p.BadgeSuccessFg
-				headline = locales.UpdateLatestStable()
-				sub = locales.UpdateNoActionNeeded()
+				headline, sub = locales.UpdateLatestStable(), locales.UpdateNoActionNeeded()
 			case updError:
-				ic, col = iconClose, ui.RGB(235, 68, 60)
-				headline = locales.UpdateCheckOrDownloadFailed()
-				sub = friendlyUpdateError(u.err)
+				headline, sub = locales.UpdateCheckOrDownloadFailed(), friendlyUpdateError(u.err)
 				if sub == "" {
 					sub = locales.UpdateNetworkFailed()
 				}
+				color = s.Palette.Danger
 			}
-			if ic != nil {
-				ui.Box(c).Size(44, 44).Radius(22).Background(col.Alpha(0.14)).
-					AlignItems(ui.Center).Justify(ui.Center).
-					Children(func() {
-						ui.Icon(c, ic).FontSize(20).TextColor(col)
-					})
+			if headline != "" {
+				ui.Text(headline).Style(s.FontSize(textSize(13)), s.FontWeight(600))
 			}
-			ui.Text(c, headline).FontSize(tahoe.TextSize(c, 13)).FontWeight(600).TextColor(p.Text)
 			if sub != "" {
-				subCol := p.TextMuted
-				if u.state == updError {
-					subCol = ui.RGB(235, 68, 60)
-				}
-				ui.Text(c, sub).FontSize(tahoe.TextSize(c, 11.5)).LineHeight(1.45).TextColor(subCol)
+				ui.Text(sub).Style(s.FontSize(textSize(11.5)), s.LineHeight(1.45), s.TextColor(color))
 			}
 			if !u.lastChecked.IsZero() {
-				ui.Text(c, locales.UpdateLastChecked(u.lastChecked)).
-					FontSize(11).FontFeatures("tnum").TextColor(p.TextMuted)
+				ui.Text(locales.UpdateLastChecked(u.lastChecked)).
+					Style(s.FontSize(textSize(11)), s.FontFeatures("tnum"), s.TextColor(s.Palette.TextMuted))
 			}
 		})
 	}
 }
 
-func (a *app) paintUpdateFooter(c *ui.Context, p tahoe.Palette, u *updateManager) {
-	footer := ui.Row(c).Height(54).Padding(0, 18).Gap(8).AlignItems(ui.Center).ZIndex(2)
-	footer.Children(func() {
+func (a *app) paintUpdateFooter(u *updateManager) {
+	closeWindow := a.closeUpdateWindow
+	ui.Row().Style(s.Padding(8, 18), s.Gap(6), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Wrap(true), s.Shrink(0)).Children(func() {
 		switch u.state {
 		case updAvailable:
-			tahoe.GlassGroup(c, 13, 6, func(add func(ui.Element) ui.Element) {
-				if glassGroupBtn(c, add, nil, locales.Skip(), locales.SkipVersionTip()) {
+			ui.Row().Style(s.Gap(5), s.Align(s.Center)).Children(func() {
+				actionPillBtn(nil, locales.Skip(), locales.SkipVersionTip(), false, true).OnClick(func() {
 					if u.release != nil {
 						a.cfg.SkippedVersion = u.release.Version
 						if a.userDataDir != "" {
@@ -803,68 +732,35 @@ func (a *app) paintUpdateFooter(c *ui.Context, p tahoe.Palette, u *updateManager
 						a.refreshMenu()
 						a.invalidateSettingsWin()
 					}
-					go mygo.RunOnMain(func() { a.closeUpdateWindow() })
-				}
-				if glassGroupBtn(c, add, nil, locales.Later(), locales.DismissUpdateTip()) {
-					go mygo.RunOnMain(func() { a.closeUpdateWindow() })
-				}
+					closeWindow()
+				})
+				actionPillBtn(nil, locales.Later(), locales.DismissUpdateTip(), false, true).OnClick(closeWindow)
 			})
-			ui.Spacer(c)
-			if actionPillBtn(c, iconExternal, locales.ReleasePage(), locales.ReleasePageTip(), false, true) {
-				a.openReleasePage(u.release)
-			}
 			if u.canSelfUpdate && u.release != nil {
-				if actionPillBtn(c, iconUpdate, locales.UpdateNow(), locales.UpdateNowTip(), true, false) {
-					a.startUpdateDownload()
-				}
+				actionPillBtn(iconUpdate, locales.UpdateNow(), locales.UpdateNowTip(), true, false).OnClick(a.startUpdateDownload)
 			} else {
-				if actionPillBtn(c, iconExternal, locales.OpenDownload(), locales.OpenReleasePageTip(), true, false) {
-					a.openReleasePage(u.release)
-				}
+				actionPillBtn(iconExternal, locales.OpenDownload(), locales.OpenReleasePageTip(), true, false).
+					OnClick(func() { a.openReleasePage(u.release) })
 			}
-
 		case updDownloading, updVerifying, updExtracting:
-			ui.Text(c, locales.UpdateSignatureRequired()).FontSize(tahoe.TextSize(c, 11)).TextColor(p.TextMuted)
-			ui.Spacer(c)
+			ui.Text(locales.UpdateSignatureRequired()).Style(s.Grow(1), s.Basis(0), s.MinWidth(90),
+				s.FontSize(textSize(11)), s.TextColor(s.Palette.TextMuted))
 			if u.state == updDownloading {
-				if actionPillBtn(c, iconClose, locales.CancelDownload(), locales.CancelDownloadTip(), false, true) {
-					a.cancelUpdateOp()
-				}
+				actionPillBtn(iconClose, locales.CancelDownload(), locales.CancelDownloadTip(), false, true).OnClick(a.cancelUpdateOp)
 			}
-
 		case updReady:
-			if miniPillBtn(c, nil, locales.UpdateOnExit(), false) {
-				go mygo.RunOnMain(func() { a.closeUpdateWindow() })
-			}
-			ui.Spacer(c)
-			if actionPillBtn(c, iconCheck, locales.RestartNow(), locales.RestartNowTip(), true, false) {
-				a.relaunchWithUpdate()
-			}
-
+			actionPillBtn(nil, locales.UpdateOnExit(), "", false, true).OnClick(closeWindow)
+			actionPillBtn(iconCheck, locales.RestartNow(), locales.RestartNowTip(), true, false).OnClick(a.relaunchWithUpdate)
 		case updUpToDate:
-			if miniPillBtn(c, iconExternal, locales.GitHubReleases(), false) {
-				a.openReleasePage(nil)
-			}
-			ui.Spacer(c)
-			if actionPillBtn(c, iconCheck, locales.Ok(), locales.CloseWindow(), true, false) {
-				go mygo.RunOnMain(func() { a.closeUpdateWindow() })
-			}
-
+			actionPillBtn(iconExternal, locales.GitHubReleases(), "", false, true).OnClick(func() { a.openReleasePage(nil) })
+			actionPillBtn(iconCheck, locales.Ok(), locales.CloseWindow(), true, false).OnClick(closeWindow)
 		case updError:
-			if miniPillBtn(c, iconExternal, locales.ManualDownload(), false) {
-				a.openReleasePage(u.release)
-			}
-			ui.Spacer(c)
-			if actionPillBtn(c, iconUpdate, locales.CheckAgain(), locales.CheckAgainTip(), true, false) {
-				a.checkForUpdates(true)
-			}
-
-		default: // updChecking / updIdle
-			ui.Text(c, locales.ConnectingGitHub()).FontSize(tahoe.TextSize(c, 11)).TextColor(p.TextMuted)
-			ui.Spacer(c)
-			if miniPillBtn(c, nil, locales.Cancel(), false) {
-				a.cancelUpdateOp()
-			}
+			actionPillBtn(iconExternal, locales.ManualDownload(), "", false, true).OnClick(func() { a.openReleasePage(u.release) })
+			actionPillBtn(iconUpdate, locales.CheckAgain(), locales.CheckAgainTip(), true, false).
+				OnClick(func() { a.checkForUpdates(true) })
+		default:
+			ui.Text(locales.ConnectingGitHub()).Style(s.FontSize(textSize(11)), s.TextColor(s.Palette.TextMuted))
+			actionPillBtn(nil, locales.Cancel(), "", false, true).OnClick(a.cancelUpdateOp)
 		}
 	})
 }

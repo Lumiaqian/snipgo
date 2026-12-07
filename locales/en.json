@@ -698,5 +698,9 @@
   "wipe": "Wipe",
   "wipeCompare": "Compare",
   "wipeCompareTip": "Wipe or pixel comparison (D)",
-  "zoomPercent": "{zoom, number, percent}"
+  "zoomPercent": "{zoom, number, percent}",
+  "morePinActions": "More pin actions",
+  "moreCaptureTools": "More capture tools",
+  "captureAndRecording": "Capture & Recording",
+  "saveAndHistory": "Saving & History"
 }

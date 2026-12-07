@@ -6,8 +6,8 @@ import (
 	"math"
 
 	"github.com/Lumiaqian/mygo-ui-sdk/behaviors"
-	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 
@@ -28,115 +28,137 @@ func (a *app) recognizePin(p *pinWin) {
 	a.RecognizeImageAt(p.img, anchor)
 }
 
-func (a *app) paintPinHoverBar(c *ui.Context, p *pinWin) {
-	pal := tahoe.CurrentPalette(c)
-	tb := behaviors.Toolbar(c.Key("pin-hover-toolbar"), behaviors.ToolbarOptions{
-		Label: locales.PinToolbar(),
-	})
-	bar := liquidGlassCapsule(
-		c,
-		tb.Root.Absolute().
-			Right(8).Top(8).
-			Height(32).
-			Padding(0, 6).
-			Gap(2).
-			AlignItems(ui.Center).
-			ZIndex(5),
-		16,
-		false,
-	)
-	_ = bar.Clicked()
-	bar.Children(func() {
-		// 1. 原生文件拖出手柄：按住直接将贴图作为 .png 文件拖进微信/Slack/浏览器/Finder！
-		if len(p.png) > 0 {
-			dragBtn := ui.Row(c).
-				Label(locales.DragFile()).
-				Tooltip(locales.DragPinTip()).
-				Size(24, 24).
-				AlignItems(ui.Center).
-				Justify(ui.Center).
-				Radius(12).
-				Shrink(0).
-				Cursor(ui.CursorGrab)
-			dragBtn.DragDataFrom(func() transfer.Data {
-				// 拖出瞬间才导出，编辑中也包含未完成的标注
-				return tempPNGDragData(p.exportPNG(), "SnipGo-Pin")
-			})
-			if dragBtn.Hovered() {
-				tahoe.SecondaryChrome(c, dragBtn, true, 12)
+func (a *app) paintPinHoverBar(p *pinWin) {
+	c := ui.Current()
+	type action struct {
+		icon       *ui.SVG
+		label, tip string
+		run        func()
+	}
+	edit := action{iconEdit, locales.EditAnnotations(), locales.EditAnnotationsTip(), p.togglePinEdit}
+	template := action{iconTemplate, locales.ApplyTemplate(), locales.PinApplyTemplateTip(), func() { a.openPinTemplate(p) }}
+	copyImage := action{iconCopy, locales.CopyPin(), locales.CopyImageTip(), func() {
+		data := p.exportPNG()
+		if mygo.App.IsReady() {
+			_ = mygo.Clipboard.WriteImage(data)
+		}
+		p.setPinNotice(locales.CopiedImage())
+	}}
+	closePin := action{iconClose, locales.ClosePin(), locales.ClosePinTip(), p.close}
+	optional := []action{
+		{iconCutout, locales.SubjectCutout(), locales.PinCutoutTip(), func() {
+			if !p.cutting {
+				a.cutoutPinInPlace(p)
 			}
-			dragBtn.Children(func() {
-				ui.Icon(c, iconDragFile).FontSize(13.5).TextColor(pal.Text)
-			})
+		}},
+		{iconOCR, locales.Ocr(), locales.OcrPinTip(), func() { a.recognizePin(p) }},
+		{iconGhost, locales.ClickThrough(), locales.ClickThroughTip(), func() { a.togglePinPassthrough(p) }},
+		{iconCollapse, locales.CollapsePin(), locales.CollapsePinTip(), p.toggleCollapsed},
+	}
+	if len(p.paletteColors) > 0 {
+		optional = append(optional, action{iconPalette, locales.CopyCSS(), locales.CopyPaletteCSS(), func() { a.copyPaletteCSS(p) }})
+	}
+	type layout struct {
+		slots                    int
+		tiny, hasPNG, canCompare bool
+	}
+	const barGap, barInset, barPad, barStroke = float32(2), float32(6), float32(4), float32(1)
+	ui.DynamicOn(func() layout {
+		_ = p.viewChanged.Get()
+		size := c.Size().Get()
+		side := min(float32(34), textSizeFor(c, 26))
+		edge, pad := barInset, barPad
+		tiny := size.Height < 44 || size.Width < 58
+		if tiny {
+			side, edge, pad = 20, 1, 0
 		}
-		// 2. 贴图原地二次矢量标注 / 一键主体抠图 / 套模板 / 像素对比
-		if pinMiniIconBtn(c.Key("edit"), iconEdit, locales.EditAnnotations(), locales.EditAnnotationsTip()) {
-			p.togglePinEdit()
+		outer := 2 * (edge + pad + barStroke)
+		return layout{max(1, int((size.Width-outer+barGap)/(side+barGap))), tiny, len(p.png) > 0, len(a.pins) >= 2}
+	}, func(m layout) {
+		box := behaviors.Toolbar(behaviors.ToolbarOptions{Label: locales.PinToolbar()})
+		edge, pad := barInset, barPad
+		if m.tiny {
+			edge, pad = 1, 0
 		}
-		if pinMiniIconBtn(c.Key("template"), iconTemplate, locales.ApplyTemplate(), locales.PinApplyTemplateTip()) {
-			a.openPinTemplate(p)
+		render := func(item action) {
+			pinMiniIconBtn(item.icon, item.label, item.tip).OnClick(item.run)
 		}
-		if pinMiniIconBtn(c.Key("cutout"), iconCutout, locales.SubjectCutout(), locales.PinCutoutTip()) && !p.cutting {
-			a.cutoutPinInPlace(p)
-		}
-		if len(a.pins) >= 2 && pinMiniIconBtn(c.Key("compare"), iconCompare, locales.WipeCompare(), locales.WipeCompareTip()) {
-			a.togglePinCompare(p)
-		}
-		if pinMiniIconBtn(c.Key("ocr"), iconOCR, locales.Ocr(), locales.OcrPinTip()) {
-			a.recognizePin(p)
-		}
-		if pinMiniIconBtn(c.Key("ghost"), iconGhost, locales.ClickThrough(), locales.ClickThroughTip()) {
-			go mygo.RunOnMain(func() { a.togglePinPassthrough(p) })
-		}
-		if pinMiniIconBtn(c.Key("collapse"), iconCollapse, locales.CollapsePin(), locales.CollapsePinTip()) {
-			go mygo.RunOnMain(func() { p.toggleCollapsed() })
-		}
-		if len(p.paletteColors) > 0 && pinMiniIconBtn(c.Key("palette"), iconPalette, locales.CopyCSS(), locales.CopyPaletteCSS()) {
-			a.copyPaletteCSS(p)
-		}
-		if len(p.png) > 0 && pinMiniIconBtn(c.Key("copy"), iconCopy, locales.CopyPin(), locales.CopyImageTip()) {
-			pngCopy := p.exportPNG()
-			if mygo.App.IsReady() {
-				go mygo.RunOnMain(func() { _ = mygo.Clipboard.WriteImage(pngCopy) })
+		liquidGlassCapsule(box.Root.Key("pin-hover-toolbar").Style(s.Position(s.Absolute), s.Right(edge), s.Top(edge), s.ZIndex(5),
+			s.MaxWidth(func() float32 { return max(1, c.Size().Get().Width-2*edge) }),
+			s.Padding(pad), s.Gap(barGap), s.Align(s.Center)).OnPointer(func(ui.PointerEvent) {}), 16, false).Children(func() {
+			count := len(optional) + 3
+			if m.hasPNG {
+				count += 2
 			}
-			p.setPinNotice(locales.CopiedImage())
-		}
-		if pinMiniIconBtn(c.Key("close"), iconClose, locales.ClosePin(), locales.ClosePinTip()) {
-			go mygo.RunOnMain(func() {
-				if p.win != nil && !p.win.IsDestroyed() {
-					p.win.Close()
+			if m.canCompare {
+				count++
+			}
+			if m.slots >= count && !m.tiny {
+				if m.hasPNG {
+					a.pinFileDrag(p)
 				}
-			})
-		}
+				render(edit)
+				render(template)
+				for _, item := range optional {
+					render(item)
+				}
+				if m.canCompare {
+					render(action{iconCompare, locales.WipeCompare(), locales.WipeCompareTip(), func() { a.togglePinCompare(p) }})
+				}
+				if m.hasPNG {
+					render(copyImage)
+				}
+				render(closePin)
+				return
+			}
+			if !m.tiny {
+				if m.slots >= 5 && m.hasPNG {
+					a.pinFileDrag(p)
+				}
+				if m.slots >= 4 {
+					render(edit)
+				}
+				if m.slots >= 6 {
+					if len(p.paletteColors) > 0 {
+						render(action{iconPalette, locales.CopyCSS(), locales.CopyPaletteCSS(), func() { a.copyPaletteCSS(p) }})
+					} else {
+						render(template)
+					}
+				}
+				if m.slots >= 3 && m.hasPNG {
+					render(copyImage)
+				}
+			}
+			more := ui.ButtonBase().Label(locales.MorePinActions()).Tooltip(locales.MorePinActions())
+			side := textSize(26)
+			size := func() float32 { return min(34, side()) }
+			if m.tiny {
+				size = func() float32 { return 20 }
+			}
+			more.Style(s.Width(size), s.Height(size), s.Cursor(s.CursorPointer), s.Align(s.Center), s.Justify(s.Center), s.Radius(99),
+				s.Hover(s.Background(s.Palette.SurfaceHover))).Menu(func(menu *ui.Menu) { buildPinMenu(menu, a.pinMenuItems(p), p.win) }).
+				Children(func() { ui.Text("⋯").Style(s.FontSize(17), s.FontWeight(600)) })
+			if !m.tiny && m.slots >= 2 {
+				render(closePin)
+			}
+		})
 	})
 }
 
-func (a *app) paintCollapsedPill(c *ui.Context, p *pinWin) {
-	pal := tahoe.CurrentPalette(c)
-	pill := liquidGlassCapsule(
-		c,
-		ui.Row(c).
-			Size(collapsedPillW, collapsedPillH).
-			Padding(0, 12).
-			Gap(6).
-			AlignItems(ui.Center).
-			Justify(ui.SpaceBetween).
-			DragWindow(),
-		16,
-		true,
-	).Border(1, pal.PanelRim)
-	if pill.WindowDoubleClicked() {
-		go mygo.RunOnMain(func() { p.toggleCollapsed() })
-	}
-	pill.Children(func() {
-		ui.Text(c, locales.PinDimensions(p.origW, p.origH)).
-			Grow(1).MaxLines(1).Ellipsis("…").
-			FontSize(tahoe.TextSize(c, 11.5)).
-			FontFeatures("tnum").
-			TextColor(pal.Text)
-		if miniPillBtn(c, nil, locales.Expand(), false) {
-			go mygo.RunOnMain(func() { p.toggleCollapsed() })
-		}
+func (a *app) pinFileDrag(p *pinWin) {
+	pinMiniIconBtn(iconDragFile, locales.DragFile(), locales.DragPinTip()).
+		Style(s.Cursor(s.CursorGrab)).DragDataFrom(func() transfer.Data {
+		return tempPNGDragData(p.exportPNG(), "SnipGo-Pin")
+	})
+}
+
+func (a *app) paintCollapsedPill(p *pinWin) {
+	liquidGlassCapsule(ui.Row().DragWindow().OnWindowDoubleClick(p.toggleCollapsed).
+		Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, 10), s.Gap(6), s.Align(s.Center), s.Justify(s.SpaceBetween)),
+		16, true).Style(s.BorderWidth(1), s.BorderColor(s.Palette.Border)).Children(func() {
+		ui.Text(locales.PinDimensions(p.origW, p.origH)).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"),
+			s.FontSize(textSize(11.5)), s.FontFeatures("tnum"))
+		miniPillBtn(nil, locales.Expand(), false).OnClick(p.toggleCollapsed)
 	})
 }
 
@@ -148,11 +170,12 @@ func (p *pinWin) toggleCollapsed() {
 	p.collapsed = !p.collapsed
 	if p.collapsed {
 		p.rulerMode = false
-		p.win.SetBounds(mygo.Rectangle{X: b.X, Y: b.Y, Width: collapsedPillW, Height: collapsedPillH})
+		scale := max(1, mygo.Theme.Preferences().TextScale)
+		p.win.SetBounds(mygo.Rectangle{X: b.X, Y: b.Y, Width: int(math.Ceil(collapsedPillW * scale)), Height: int(math.Ceil(collapsedPillH * scale))})
 	} else {
 		p.win.SetBounds(mygo.Rectangle{X: b.X, Y: b.Y, Width: p.curW, Height: p.curH})
 	}
-	p.win.Invalidate()
+	p.repaint()
 	p.refreshShadowSoon()
 }
 
@@ -175,7 +198,7 @@ func (a *app) togglePinPassthrough(p *pinWin) {
 			p.win.SetOpacity(float64(p.opacity) / 100)
 		}
 	}
-	p.win.Invalidate()
+	p.repaint()
 	a.refreshMenu()
 }
 
@@ -198,7 +221,7 @@ func (a *app) restorePassthroughPins() {
 				p.opacity = p.prevOpacity
 				p.win.SetOpacity(float64(p.opacity) / 100)
 			}
-			p.win.Invalidate()
+			p.repaint()
 		}
 	}
 	a.refreshMenu()
@@ -240,7 +263,7 @@ func (p *pinWin) applyZoom(targetZoom, anchorX, anchorY float64) {
 		p.curW = newW
 		p.curH = newH
 		p.win.SetBounds(mygo.Rectangle{X: newX, Y: newY, Width: newW, Height: newH})
-		p.win.Invalidate()
+		p.repaint()
 		p.refreshShadowSoon()
 	} else {
 		p.zoom = nextZoom
@@ -253,9 +276,38 @@ func (p *pinWin) applyZoom(targetZoom, anchorX, anchorY float64) {
 }
 
 func (a *app) popupPinMenu(p *pinWin) {
-	if p == nil || p.win == nil || p.win.IsDestroyed() {
-		return
+	if p != nil && p.win != nil && !p.win.IsDestroyed() {
+		mygo.NewMenu(a.pinMenuItems(p)).Popup(p.win)
 	}
+}
+
+func buildPinMenu(menu *ui.Menu, items []*mygo.MenuItem, win *mygo.Window) {
+	for _, item := range items {
+		if item.Type == mygo.MenuItemSeparator {
+			menu.Separator()
+			continue
+		}
+		if len(item.Submenu) > 0 {
+			menu.Submenu(item.Label, func(sub *ui.Menu) { buildPinMenu(sub, item.Submenu, win) }).Disabled(item.Disabled)
+			continue
+		}
+		entry := menu.Item(item.Label).Disabled(item.Disabled)
+		if item.Type == mygo.MenuItemCheckbox {
+			entry.Checked(item.Checked)
+		}
+		if item.Badge != "" {
+			entry.Trailing(item.Badge)
+		}
+		if key, err := ui.ParseKeyShortcut(item.Accelerator); err == nil && item.Accelerator != "" {
+			entry.Shortcut(key.Mods, key.Key)
+		}
+		if item.Click != nil {
+			entry.OnClick(func() { item.Click(item, win) })
+		}
+	}
+}
+
+func (a *app) pinMenuItems(p *pinWin) []*mygo.MenuItem {
 	opacityItems := make([]*mygo.MenuItem, 0, 4)
 	for _, pct := range []int{100, 80, 55, 30} {
 		pct := pct
@@ -283,7 +335,7 @@ func (a *app) popupPinMenu(p *pinWin) {
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				p.rulerMode = !p.rulerMode
 				if p.win != nil && !p.win.IsDestroyed() {
-					p.win.Invalidate()
+					p.repaint()
 				}
 			},
 		},
@@ -444,7 +496,7 @@ func (a *app) popupPinMenu(p *pinWin) {
 			},
 		)
 	}
-	mygo.NewMenu(items).Popup(p.win)
+	return items
 }
 
 // snapPinWindow 在拖拽移动贴图时自动与相邻贴图的四边/中线进行 8px 磁吸对齐。

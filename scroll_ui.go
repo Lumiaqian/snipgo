@@ -5,11 +5,13 @@ import (
 	"context"
 	"image"
 	"image/png"
+	"math"
 	"sync"
 	"time"
 
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/scrollcap"
@@ -17,7 +19,7 @@ import (
 )
 
 const (
-	scrollCtrlW = 264
+	scrollCtrlW = 300
 	scrollCtrlH = 340
 
 	// 预览位图宽度：面板内预览区约 208pt，按 2x 屏取 480px 足够清晰，避免把整张长图转成位图。
@@ -44,7 +46,8 @@ type scrollCaptureSession struct {
 	done       bool
 
 	lastPreview time.Time // 上次生成预览的时间
-	previewDue  bool      // 有尚未体现在预览中的新帧（节流期间累积）
+	changed     ui.Signal[uint64]
+	previewDue  bool // 有尚未体现在预览中的新帧（节流期间累积）
 }
 
 func (a *app) startScrollCapture(sel image.Rectangle) {
@@ -83,11 +86,10 @@ func (a *app) startScrollCapture(sel image.Rectangle) {
 		Panel:             true,
 		AlwaysOnTop:       true,
 		IgnoreMouseEvents: true,
-		Content: ui.View(func(c *ui.Context) {
-			c.Root().Background(ui.Transparent)
-			ui.Box(c).Size(float32(fw), float32(fh)).
-				Border(2, ui.RGB(52, 199, 89)).
-				IgnoreInput(true)
+		Content: ui.View(func() {
+			withAppTheme(func() {
+				ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill), s.BorderWidth(2), s.BorderColor(s.RGB(52, 199, 89))).IgnoreInput(true)
+			})
 		}),
 	})
 	sc.frameWin.SetContentProtection(true)
@@ -96,11 +98,14 @@ func (a *app) startScrollCapture(sel image.Rectangle) {
 	sc.frameWin.SetBounds(mygo.Rectangle{X: fx, Y: fy, Width: fw, Height: fh})
 
 	// 2. 右侧（或左侧）悬浮实时长图预览与完成控制面板
-	ctrlPos := a.placeSidePanel(sel, scrollCtrlW, scrollCtrlH)
+	scale := max(1, mygo.Theme.Preferences().TextScale)
+	w := int(math.Ceil(scrollCtrlW * scale))
+	h := int(math.Ceil(scrollCtrlH * min(1.3, scale)))
+	ctrlPos := a.placeSidePanel(sel, w, h)
 	sc.ctrlWin = mygo.NewWindow(mygo.WindowOptions{
 		Title:           overlayTitle,
-		Width:           scrollCtrlW,
-		Height:          scrollCtrlH,
+		Width:           w,
+		Height:          h,
 		X:               ctrlPos.X,
 		Y:               ctrlPos.Y,
 		Frameless:       true,
@@ -112,8 +117,8 @@ func (a *app) startScrollCapture(sel image.Rectangle) {
 		DisableResize:   true,
 		DisableMinimize: true,
 		DisableMaximize: true,
-		Content: ui.View(func(c *ui.Context) {
-			a.paintScrollCtrlView(c, sc)
+		Content: ui.View(func() {
+			a.paintScrollCtrlView(sc)
 		}),
 	})
 	sc.ctrlWin.SetContentProtection(true)
@@ -219,9 +224,7 @@ func (a *app) runScrollCaptureLoop(ctx context.Context, sc *scrollCaptureSession
 				sc.preview = bmp
 				sc.mu.Unlock()
 			}
-			if sc.ctrlWin != nil && !sc.ctrlWin.IsDestroyed() {
-				sc.ctrlWin.Invalidate()
-			}
+			sc.changed.Update(func(v uint64) uint64 { return v + 1 })
 		})
 	}
 
@@ -311,136 +314,95 @@ func (a *app) stopScrollCapture() {
 	}
 }
 
-func (a *app) paintScrollCtrlView(c *ui.Context, sc *scrollCaptureSession) {
-	c.Root().Background(ui.Transparent)
-	withAppTheme(c, func() {
-		if handlePanelWindowShortcuts(c, func() { a.stopScrollCapture() }) {
-			return
-		}
-		if !c.FocusTakesText() {
-			if c.Shortcut(0, ui.KeySpace) {
-				sc.togglePause()
-				if sc.ctrlWin != nil {
-					sc.ctrlWin.Invalidate()
-					return
-				}
-			} else if c.Shortcut(ui.Cmd|ui.Shift, ui.KeyS) {
-				go mygo.RunOnMain(func() { a.finishScrollCapture("saveAs") })
-				return
-			} else if c.Shortcut(ui.Cmd, ui.KeyS) {
-				go mygo.RunOnMain(func() { a.finishScrollCapture("save") })
-				return
-			} else if c.Shortcut(ui.Cmd, ui.KeyT) || c.Shortcut(0, ui.KeyT) {
-				go mygo.RunOnMain(func() { a.finishScrollCapture("pin") })
-				return
-			} else if c.Shortcut(0, ui.KeyEnter) {
-				go mygo.RunOnMain(func() { a.finishScrollCapture("copy") })
-				return
-			}
-		}
-
+func (a *app) paintScrollCtrlView(sc *scrollCaptureSession) {
+	_ = ui.Current().Locale()
+	type scrollPreview struct {
+		bitmap                *ui.Bitmap
+		width, height, frames int
+		capped, paused        bool
+	}
+	preview := ui.NewMemo(func() scrollPreview {
+		_ = sc.changed.Get()
 		sc.mu.Lock()
-		bmp := sc.preview
-		pxW, pxH, frames, capped, paused := sc.pxW, sc.pxH, sc.frames, sc.capped, sc.paused
-		sc.mu.Unlock()
-
-		p := tahoe.CurrentPalette(c)
-		card := tahoe.GlassPanel(c, ui.Column(c))
-
-		card.Children(func() {
-			// 无框拖拽标题栏 + 右上实时状态胶囊
-			tahoe.PanelHeader(c, iconScrollCap, locales.ScrollingCapture(), func() {
-				if macTrafficCloseBtn(c, locales.CancelScrollCapture(), locales.CancelPanelTip()) {
-					go mygo.RunOnMain(a.stopScrollCapture)
-				}
-				badgeBg, badgeBd, badgeFg := p.BadgeSuccessBg, p.BadgeSuccessBd, p.BadgeSuccessFg
-				dotCol := ui.RGB(52, 199, 89)
-				badgeLabel := locales.Stitching()
-				if paused {
-					badgeBg, badgeBd, badgeFg = p.BadgeInfoBg, p.BadgeInfoBd, p.BadgeInfoFg
-					dotCol = ui.RGB(255, 159, 10)
-					badgeLabel = locales.Paused()
-				}
-				ui.Row(c).Height(20).Padding(0, 8).Gap(5).AlignItems(ui.Center).Radius(10).
-					Background(badgeBg).Border(1, badgeBd).
-					Children(func() {
-						ui.Box(c).Size(6, 6).Radius(3).Background(dotCol)
-						ui.Text(c, badgeLabel).FontSize(10.5).FontWeight(500).NoWrap().TextColor(badgeFg)
-					})
+		defer sc.mu.Unlock()
+		return scrollPreview{sc.preview, sc.pxW, sc.pxH, sc.frames, sc.capped, sc.paused}
+	})
+	pause := func() {
+		sc.togglePause()
+		sc.changed.Update(func(v uint64) uint64 { return v + 1 })
+	}
+	save := func() { a.finishScrollCapture("save") }
+	pin := func() { a.finishScrollCapture("pin") }
+	copyImage := func() { a.finishScrollCapture("copy") }
+	withAppTheme(func() {
+		handlePanelWindowShortcuts(a.stopScrollCapture)
+		ui.Shortcut(0, ui.KeySpace, pause)
+		ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyS, func() { a.finishScrollCapture("saveAs") })
+		ui.Shortcut(ui.Cmd, ui.KeyS, save)
+		ui.Shortcut(ui.Cmd, ui.KeyT, pin)
+		ui.Shortcut(0, ui.KeyT, pin)
+		ui.Shortcut(0, ui.KeyEnter, copyImage)
+		tahoe.GlassPanel(ui.Column()).Children(func() {
+			tahoe.PanelHeader(iconScrollCap, locales.ScrollingCapture(), func() {
+				pinMiniIconBtn(iconClose, locales.CancelScrollCapture(), locales.CancelPanelTip()).OnClick(a.stopScrollCapture)
 			})
-
-			// 固定宽度的实时视口：纵向长图自动居中满宽并锁定底部最新拼接帧
-			previewArea := ui.Column(c).
-				Grow(1).
-				Padding(0, 14, 0, 14).
-				Gap(8).
-				AlignItems(ui.Center)
-			previewArea.Children(func() {
-				viewCard := ui.Box(c).
-					Grow(1).
-					FillWidth().
-					Radius(14).
-					Clip().
-					Background(stageBackground(c, p.Dark)).
-					Border(1, ui.RGBA(52, 199, 89, 0.45)).
-					AlignItems(ui.Center).
-					Justify(ui.Center)
-				viewCard.Children(func() {
-					if bmp != nil && pxW > 0 && pxH > 0 {
-						if pxH > pxW {
-							ui.Image(c, bmp).Fill().Fit(ui.Cover).ObjectPosition(0.5, 1.0)
-						} else {
-							ui.Image(c, bmp).Fill().Fit(ui.Contain)
-						}
-					} else {
-						ui.Text(c, locales.PreparingCapture()).FontSize(12).TextColor(p.TextMuted)
-					}
-				})
-
-				if capped {
-					ui.Text(c, locales.ScrollLengthLimit(scrollcap.DefaultMaxHeight)).FontSize(11).TextColor(p.TextSecondary)
-				}
-				if frames > 1 {
-					ui.Text(c, locales.ScrollStitched(pxW, pxH, frames)).FontSize(11).FontFeatures("tnum").TextColor(p.TextSecondary).
-						ContentTransition(ui.ContentTransition{Numeric: true})
-				} else {
-					statTxt := locales.ScrollInsideSelection()
-					if pxH > 0 {
-						statTxt = locales.ScrollStartHint(pxW, pxH)
-					}
-					ui.Text(c, statTxt).FontSize(11).FontFeatures("tnum").TextColor(p.TextSecondary)
-				}
-			})
-
-			// 底部操作栏
-			footer := ui.Row(c).
-				Height(48).
-				Padding(0, 14).
-				Gap(6).
-				AlignItems(ui.Center)
-			footer.Children(func() {
-				tahoe.GlassGroup(c, 13, 6, func(add func(ui.Element) ui.Element) {
-					pauseIc, pauseLabel, pauseTip := iconPause, locales.PauseStitching(), locales.PauseStitchingTip()
+			ui.Column().Style(s.Grow(1), s.Basis(0), s.MinHeight(0), s.Padding(0, 14), s.Gap(5)).Children(func() {
+				ui.DynamicOn(func() bool { return preview.Get().paused }, func(paused bool) {
+					label := locales.Stitching()
 					if paused {
-						pauseIc, pauseLabel, pauseTip = iconPlay, locales.ResumeStitching(), locales.ResumeStitchingTip()
+						label = locales.Paused()
 					}
-					if tahoe.IconToolButton(c, pauseIc, pauseLabel, pauseTip, paused, false) {
-						sc.togglePause()
-						if sc.ctrlWin != nil {
-							sc.ctrlWin.Invalidate()
-						}
-					}
-					if tahoe.IconToolButton(c, iconPin, locales.PinScrollCapture(), locales.PinScrollCaptureTip(), false, false) {
-						go mygo.RunOnMain(func() { a.finishScrollCapture("pin") })
-					}
-					if tahoe.IconToolButton(c, iconSave, locales.SaveScrollCapture(), locales.SaveScrollCaptureTip(), false, false) {
-						go mygo.RunOnMain(func() { a.finishScrollCapture("save") })
-					}
+					tahoe.StatusBadge(label, !paused).Style(s.AlignSelf(s.End))
 				})
-				ui.Spacer(c)
-				if actionPillBtn(c, iconCheck, locales.FinishCopy(), locales.FinishCopyTip(), true, false) {
-					go mygo.RunOnMain(func() { a.finishScrollCapture("copy") })
-				}
+				ui.Box().Style(s.Width(s.Fill), s.Grow(1), s.Basis(0), s.MinHeight(0), s.Radius(13), s.Overflow(s.Clip),
+					s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.RGBA(52, 199, 89, .45)),
+					s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+					type imageView struct {
+						bmp  *ui.Bitmap
+						tall bool
+					}
+					ui.DynamicOn(func() imageView {
+						state := preview.Get()
+						return imageView{state.bitmap, state.height > state.width}
+					}, func(img imageView) {
+						if img.bmp == nil {
+							ui.Text(locales.PreparingCapture()).Style(s.FontSize(textSize(12)), s.TextColor(s.Palette.TextMuted))
+						} else if img.tall {
+							ui.Image(img.bmp).Fit(ui.Cover).ObjectPosition(.5, 1).Style(s.Width(s.Fill), s.Height(s.Fill))
+						} else {
+							ui.Image(img.bmp).Fit(ui.Contain).Style(s.Width(s.Fill), s.Height(s.Fill))
+						}
+					})
+				})
+				ui.Show(func() bool { return preview.Get().capped }, func() {
+					ui.Text(locales.ScrollLengthLimit(scrollcap.DefaultMaxHeight)).Style(s.FontSize(textSize(11)), s.TextColor(s.Palette.TextMuted))
+				})
+				ui.Text(func() string {
+					state := preview.Get()
+					if state.frames > 1 {
+						return locales.ScrollStitched(state.width, state.height, state.frames)
+					}
+					if state.height > 0 {
+						return locales.ScrollStartHint(state.width, state.height)
+					}
+					return locales.ScrollInsideSelection()
+				}).Style(s.FontSize(textSize(11)), s.FontFeatures("tnum"), s.TextColor(s.Palette.TextMuted)).
+					ContentTransition(ui.ContentTransition{Numeric: true})
+			})
+			ui.Row().Style(s.Padding(8, 14), s.Gap(5), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Shrink(0)).Children(func() {
+				ui.Row().Style(s.Gap(4), s.Align(s.Center)).Children(func() {
+					ui.DynamicOn(func() bool { return preview.Get().paused }, func(paused bool) {
+						glyph, label, tip := iconPause, locales.PauseStitching(), locales.PauseStitchingTip()
+						if paused {
+							glyph, label, tip = iconPlay, locales.ResumeStitching(), locales.ResumeStitchingTip()
+						}
+						tahoe.IconToolButton(glyph, label, tip, paused, false).OnClick(pause)
+					})
+					pinMiniIconBtn(iconPin, locales.PinScrollCapture(), locales.PinScrollCaptureTip()).OnClick(pin)
+					pinMiniIconBtn(iconSave, locales.SaveScrollCapture(), locales.SaveScrollCaptureTip()).OnClick(save)
+				})
+				tahoe.PillButtonLabeled(iconCheck, locales.Copy(), locales.FinishCopy(), locales.FinishCopyTip(), 28,
+					10, 14, 12, true, false).OnClick(copyImage)
 			})
 		})
 	})

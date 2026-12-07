@@ -38,6 +38,7 @@ var (
 	iconCopy = svgIcon(`<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/>`)
 
 	iconChevronDown = svgIcon(`<path d="m6 9 6 6 6-6"/>`)
+	iconMore        = svgIcon(`<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>`)
 
 	iconCheck = svgIcon(`<path d="M5 12.5l4.5 4.5L19 7.5"/>`)
 

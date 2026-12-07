@@ -2,10 +2,10 @@ package main
 
 import (
 	"image"
-	"image/color"
 	"math"
 
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/annotate"
@@ -22,6 +22,7 @@ type overlay struct {
 	bounds  image.Rectangle
 	index   int
 	closing bool
+	changed ui.Signal[uint64]
 }
 
 func (o *overlay) setPixels(pixels *image.NRGBA) {
@@ -140,63 +141,78 @@ func (a *app) HideSelection() {
 	}
 }
 
-func (a *app) selectionView(o *overlay) func(*ui.Context) {
-	return func(c *ui.Context) {
-		// MyGo 默认用主题背景色（深色模式下为纯黑 #18181b）填充 Root；透明蒙层必须显式清空。
-		c.Root().Background(ui.Transparent)
-		if o.closing {
-			return
-		}
-
-		withAppTheme(c, func() {
-			if a.handleSelectionKeys(c) {
-				return
+func (a *app) selectionView(o *overlay) func() {
+	return func() {
+		withAppTheme(func() {
+			a.bindSelectionKeys(o)
+			hovered := ui.NewSignal(false)
+			hoverPoint := ui.NewSignal(ui.Point{})
+			bitmap := func() *ui.Bitmap { _ = o.changed.Get(); return o.bitmap }
+			refresh := func(ev ui.PointerEvent) {
+				if a.onCanvasInput(o, ev) {
+					o.repaint()
+				}
 			}
-			w := float32(o.bounds.Dx())
-			h := float32(o.bounds.Dy())
-			var toolbarAct func()
-			ui.Box(c).Size(w, h).Children(func() {
-				if o.bitmap != nil {
-					ui.Image(c, o.bitmap).Size(w, h).Absolute().Left(0).Top(0).IgnoreInput(true)
-				}
-				hit := ui.Box(c).Size(w, h).Absolute().Left(0).Top(0).ZIndex(2)
-				if o.bitmap == nil {
-					// macOS SkyLight 合成器会把 alpha < 0.05 (13/255) 的透明窗口像素当成鼠标穿透区；
-					// 0.055 (14/255) 刚好高于穿透阈值以捕获鼠标移动与点击，同时视觉上几乎完全透明。
-					hit.Background(ui.RGBA(128, 128, 128, 0.055))
-				}
-				lx, ly, over := hit.PointerPosition()
-				gx := float64(o.bounds.Min.X) + float64(lx)
-				gy := float64(o.bounds.Min.Y) + float64(ly)
-				canvasHovered := hit.Hovered() && over
-				hit.Cursor(cursorForHandle(a.session.HitTest(gx, gy)))
-				hit.HandleInput(func(ev ui.InputEvent) bool {
-					return a.onCanvasInput(o, ev)
+			ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+				ui.DynamicOn(bitmap, func(bitmap *ui.Bitmap) {
+					if bitmap != nil {
+						ui.Image(bitmap).Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Width(s.Fill), s.Height(s.Fill)).IgnoreInput(true)
+					}
 				})
-				a.paintMask(c, o, canvasHovered)
-				a.paintTextEditor(c, o)
-				if a.session.Phase() == session.PhaseSelecting && a.session.HasStartupFrame() &&
-					!a.session.Dragging() && a.ownsCursorDisplay(o) {
-					ui.Row(c.Key("startup-preview-before-selection")).Absolute().Top(14).Right(14).ZIndex(10).Children(func() {
-						toolbarAct = a.paintStartupSource(c)
-					})
-				} else {
-					toolbarAct = a.paintToolbar(c, o)
-				}
+				ui.Box().Style(s.Position(s.Absolute), s.Left(0), s.Top(0), s.Width(s.Fill), s.Height(s.Fill), s.ZIndex(2),
+					s.Background(func() s.Color {
+						if bitmap() == nil {
+							// Keep SkyLight hit testing while showing the live desktop.
+							return s.RGBA(128, 128, 128, .055)
+						}
+						return s.Transparent
+					}), s.Cursor(func() s.CursorShape {
+						point := hoverPoint.Get()
+						_ = o.changed.Get()
+						return cursorForHandle(a.session.HitTest(float64(point.X)+float64(o.bounds.Min.X), float64(point.Y)+float64(o.bounds.Min.Y)))
+					})).OnPointer(refresh).OnPointerMove(func(x, y float32) {
+					hoverPoint.Set(ui.Point{X: x, Y: y})
+					refresh(ui.PointerEvent{Kind: ui.PointerMove, X: x, Y: y})
+				}).OnHover(hovered.Set)
+
+				ui.Dynamic(func() {
+					_ = o.changed.Get()
+					_ = activeTheme.Get()
+					a.paintMask(o, hovered.Get())
+				})
+				ui.Show(func() bool { _ = o.changed.Get(); return a.textEditing && a.textOverlay == o }, func() { a.paintTextEditor(o) })
+				ui.Show(func() bool { _ = o.changed.Get(); return a.session.HasStartupFrame() }, func() {
+					hidden := func() bool {
+						_ = o.changed.Get()
+						if a.session.Dragging() || a.session.AnnotatingDrag() {
+							return true
+						}
+						if rect, locked, ok := a.session.ActiveRect(); ok && locked {
+							return !a.ownsPoint(o, image.Pt(rect.Max.X-1, rect.Max.Y-1))
+						}
+						return !a.ownsCursorDisplay(o)
+					}
+					ui.Row().Key("startup-preview").IgnoreInput(hidden).AccessHidden(hidden).
+						Style(s.Position(s.Absolute), s.Top(14), s.Right(14), s.ZIndex(12), s.Opacity(func() float32 {
+							if hidden() {
+								return 0
+							}
+							return 1
+						})).Children(func() { a.paintStartupSource(o) })
+				})
+				a.paintToolbar(o)
+				a.paintPickedPaletteBar(o, image.Rect(0, 0, o.bounds.Dx(), o.bounds.Dy()))
 			})
-			if toolbarAct != nil {
-				a.deferUI(toolbarAct)
-			}
 		})
 	}
 }
 
-func (a *app) onCanvasInput(o *overlay, ev ui.InputEvent) bool {
+func (a *app) onCanvasInput(o *overlay, ev ui.PointerEvent) bool {
 	gx := float64(o.bounds.Min.X) + float64(ev.X)
 	gy := float64(o.bounds.Min.Y) + float64(ev.Y)
 
 	switch ev.Kind {
-	case ui.InputPointerMove:
+	case ui.PointerMove:
 		if a.session.Dragging() || a.session.AnnotatingDrag() {
 			if a.session.DragOwner() == o.index {
 				a.session.MoveDrag(o.index, gx, gy)
@@ -217,13 +233,13 @@ func (a *app) onCanvasInput(o *overlay, ev ui.InputEvent) bool {
 			a.invalidateOthers(o)
 			return true
 		}
-		if !a.session.IsLive() || (a.session.Phase() == session.PhaseAdjusting && a.session.Annotations().Tool == annotate.ToolLoupe) {
+		if a.session.ColorPickerMode() || !a.session.IsLive() || (a.session.Phase() == session.PhaseAdjusting && a.session.Annotations().Tool == annotate.ToolLoupe) {
 			// 冻结模式下放大镜/标尺及标注放大镜悬停预览跟随每帧光标移动。
 			return true
 		}
 		return false
 
-	case ui.InputPointerDown:
+	case ui.PointerPress:
 		if ev.Button == 1 || (ev.Button == 0 && ev.Mods == ui.Ctrl) {
 			if a.textEditing {
 				a.commitOrCloseTextEdit()
@@ -281,11 +297,11 @@ func (a *app) onCanvasInput(o *overlay, ev ui.InputEvent) bool {
 		a.invalidateOthers(o)
 		return true
 
-	case ui.InputPointerUp:
+	case ui.PointerRelease, ui.PointerCancel:
 		if ev.Button != 0 || (!a.session.Dragging() && !a.session.AnnotatingDrag()) || a.session.DragOwner() != o.index {
 			return false
 		}
-		if ev.Canceled {
+		if ev.Kind == ui.PointerCancel {
 			// 指针被系统取消只中止当前拖拽，保留已有选区与标注。
 			a.session.CancelDrag()
 			a.invalidateAll()
@@ -335,20 +351,20 @@ func (a *app) commitOrCloseTextEdit() {
 	a.editOverlay(nil)
 }
 
+func (o *overlay) repaint() {
+	o.changed.Update(func(v uint64) uint64 { return v + 1 })
+}
+
 func (a *app) invalidateOthers(self *overlay) {
 	for _, o := range a.overlays {
-		if o != self && o.win != nil {
-			o.win.Invalidate()
+		if o != self {
+			o.repaint()
 		}
 	}
 }
 
 func (a *app) invalidateAll() {
 	for _, o := range a.overlays {
-		if o.win != nil {
-			o.win.Invalidate()
-		}
+		o.repaint()
 	}
 }
-
-var _ = color.NRGBA{}

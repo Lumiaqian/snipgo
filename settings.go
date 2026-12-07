@@ -2,15 +2,16 @@ package main
 
 import (
 	"log"
-	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/Lumiaqian/mygo-ui-sdk/behaviors"
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/config"
@@ -18,8 +19,10 @@ import (
 )
 
 const (
-	settingsWinW = 500
-	settingsWinH = 660
+	settingsWinW = 560
+	settingsWinH = 570
+	settingsMinW = 390
+	settingsMinH = 460
 )
 
 type settingsWindow struct {
@@ -29,10 +32,13 @@ type settingsWindow struct {
 	saved         string
 	badge         badgeState
 	saveFailed    bool // 最近一次写入 settings.json 失败
-	enter         *tahoe.PanelEnterState
 	recordingID   string
-	recordingMods ui.Modifiers
 	recordingErr  textMessage
+	settings      *ui.Signal[config.Settings]
+	updateStatus  ui.Signal[uint64]
+	recorder      ui.Signal[string]
+	heldMods      ui.Signal[ui.Modifiers]
+	recorderError ui.Signal[string]
 }
 
 type shortcutItemDef struct {
@@ -61,7 +67,6 @@ func (a *app) openSettingsWindow() {
 	}
 	sw := &settingsWindow{
 		draft: a.cfg,
-		enter: &tahoe.PanelEnterState{},
 	}
 	a.setWin = sw
 	pos := a.placeCenteredPanel(settingsWinW, settingsWinH)
@@ -74,18 +79,17 @@ func (a *app) openSettingsWindow() {
 		TitleBarStyle:        mygo.TitleBarHiddenInset,
 		TrafficLightPosition: &mygo.Point{X: 16, Y: 16},
 
-		Panel:         false,
-		AlwaysOnTop:   true,
-		DisableResize: true,
+		AlwaysOnTop: true,
+		MinWidth:    settingsMinW,
+		MinHeight:   settingsMinH,
 
-		Content: ui.View(func(c *ui.Context) {
-			a.paintSettingsView(c, sw)
+		Content: ui.View(func() {
+			a.paintSettingsView(sw)
 		}),
 	})
 	sw.win.OnClosed(func() {
 		wasRecording := sw.recordingID != ""
 		sw.recordingID = ""
-		sw.recordingMods = 0
 		if a.setWin == sw {
 			a.setWin = nil
 			a.applyThemeLive(a.cfg)
@@ -107,7 +111,6 @@ func (a *app) closeSettingsWindow() {
 		a.setWin = nil
 		wasRecording := old.recordingID != ""
 		old.recordingID = ""
-		old.recordingMods = 0
 		if old.win != nil && !old.win.IsDestroyed() {
 			old.win.Close()
 		}
@@ -120,26 +123,24 @@ func (a *app) closeSettingsWindow() {
 
 func (a *app) startShortcutRecording(sw *settingsWindow, id string) {
 	sw.recordingID = id
-	sw.recordingMods = 0
-	sw.recordingErr = nil
+	sw.recorder.Set(id)
+	sw.heldMods.Set(0)
+	sw.setShortcutError(nil)
 	if mygo.App.IsReady() {
 		mygo.GlobalShortcut.UnregisterAll()
 		mygo.App.Focus()
 	}
 	if sw.win != nil && !sw.win.IsDestroyed() {
 		sw.win.Focus()
-		sw.win.Invalidate()
 	}
 }
 
 func (a *app) stopShortcutRecording(sw *settingsWindow, restoreHotkeys bool) {
 	sw.recordingID = ""
-	sw.recordingMods = 0
+	sw.recorder.Set("")
+	sw.heldMods.Set(0)
 	if restoreHotkeys {
 		a.registerAllShortcuts()
-	}
-	if sw.win != nil && !sw.win.IsDestroyed() {
-		sw.win.Invalidate()
 	}
 }
 
@@ -152,6 +153,10 @@ func (a *app) applyAndSaveSettings(next config.Settings) {
 	prevAuto := a.cfg.AutoCheckUpdates
 	prevPre := a.cfg.IncludePrereleases
 	a.cfg = next
+	if sw := a.setWin; sw != nil {
+		sw.draft = next
+		sw.draftChanged()
+	}
 	if ipcChanged {
 		a.syncAgentServer()
 	}
@@ -194,447 +199,368 @@ func (sw *settingsWindow) setSavedBadge(msg string) {
 	sw.badge.Set(msg, sw.win, fallback)
 }
 
-func (a *app) paintSettingsView(c *ui.Context, sw *settingsWindow) {
-	c.Root().Background(ui.Transparent)
-	withAppTheme(c, func() {
-		if sw.recordingID == "" && handlePanelWindowShortcuts(c, func() { a.closeSettingsWindow() }) {
-			return
-		}
+func (sw *settingsWindow) draftChanged() {
+	if sw.settings != nil {
+		sw.settings.Set(sw.draft)
+	}
+}
 
-		p := tahoe.CurrentPalette(c)
-		card := tahoe.PanelEnter(c, tahoe.ContentPanel(c, sw.win), sw.enter)
-		defCfg := config.Default(a.picturesDir)
+func (a *app) commitSettings(sw *settingsWindow, badge string) {
+	a.applyAndSaveSettings(sw.draft)
+	sw.draftChanged()
+	sw.setSavedBadge(badge)
+}
 
-		card.Children(func() {
-			tahoe.PanelHeader(c, iconSettings, locales.SettingsWindowTitle(), func() {
-				txt := sw.badge.Text(sw.saved)
-				tahoe.StatusBadge(c, txt, txt != locales.ShortcutConflict() && txt != locales.SettingsSaveFailed())
+func (a *app) paintSettingsView(sw *settingsWindow) {
+	// SDK labels are resolved when the component is mounted.
+	_ = ui.Current().Locale()
+	if sw.settings == nil {
+		sw.settings = ui.NewSignal(sw.draft)
+	}
+	tab := ui.NewSignal(sw.tab)
+	withAppTheme(func() {
+		ui.Show(func() bool { return sw.recorder.Get() == "" }, func() {
+			handlePanelWindowShortcuts(a.closeSettingsWindow)
+		})
+		tahoe.PanelEnter(tahoe.ContentPanel(sw.win)).Children(func() {
+			tahoe.PanelHeader(iconSettings, locales.SettingsWindowTitle(), func() {
+				ui.DynamicOn(func() string { return sw.badge.Text(sw.saved) }, func(txt string) {
+					tahoe.StatusBadge(txt, txt != locales.ShortcutConflict() && txt != locales.SettingsSaveFailed())
+				})
 			})
-
-			ui.Row(c).Padding(0, 18, 12, 18).AlignItems(ui.Center).Children(func() {
-				tabs := []string{locales.AppearanceAndTheme(), locales.GlobalShortcuts(), locales.GeneralAndUpdates(), locales.CommandLineAndAgent()}
-				width, _ := c.Size()
-				// Segmented gives every tab the width of the longest label.
-				if settingsTabsWidth(c, tabs) > width-36 {
-					tabs = []string{locales.Appearance(), locales.Shortcuts(), locales.General(), locales.CommandLine()}
-				}
-				if picked := tahoe.Segmented(c, "set-tab", sw.tab, tabs); picked >= 0 && picked != sw.tab {
-					sw.tab = picked
+			ui.Column().Style(s.Padding(0, 18, 12), s.Shrink(0)).Children(func() {
+				tahoe.SegmentedControl(tab, tahoe.SegmentedOptions{
+					Key: "settings-tabs", Label: locales.SettingsWindowTitle(),
+					Labels: []string{locales.Appearance(), locales.Shortcuts(), locales.General()}, FillWidth: true,
+				}).OnChange(func() {
+					sw.tab = tab.Peek()
 					if sw.recordingID != "" {
 						a.stopShortcutRecording(sw, true)
 					}
-				}
+				})
 			})
-
-			tabBody := ui.Box(c).Grow(1).FillWidth().Padding(0, 18, 0, 18).Clip()
-			tabBody.Children(func() {
-				switch sw.tab {
-				case 0:
-					a.paintSettingsAppearanceTab(c, p, sw)
-				case 1:
-					a.paintSettingsShortcutTab(c, p, sw, defCfg)
-				case 3:
-					ui.Column(c).FillWidth().Gap(10).Children(func() { a.paintCommandLineCard(c, p, sw) })
-				default:
-					a.paintSettingsGeneralTab(c, p, sw)
-				}
+			ui.DynamicOn(tab.Get, func(index int) {
+				tahoe.ScrollBody(func() {
+					switch index {
+					case 0:
+						a.paintSettingsAppearanceTab(sw)
+					case 1:
+						a.paintSettingsShortcutTab(sw)
+					case 2:
+						a.paintSettingsGeneralTab(sw)
+					}
+				})
 			})
-
-			footer := ui.Row(c).
-				Height(54).
-				Padding(0, 18).
-				Gap(8).
-				AlignItems(ui.Center).
-				ZIndex(2)
-			footer.Children(func() {
-				if actionPillBtn(c, iconUndo, locales.RestoreDefaults(), locales.RestoreDefaultsTip(), false, true) {
-					sw.recordingID = ""
-					sw.recordingMods = 0
-					sw.recordingErr = nil
+			ui.Row().Style(s.Padding(10, 18), s.Gap(8), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Shrink(0)).Children(func() {
+				actionPillBtn(iconUndo, locales.RestoreDefaults(), locales.RestoreDefaultsTip(), false, true).OnClick(func() {
+					a.stopShortcutRecording(sw, false)
+					sw.setShortcutError(nil)
 					sw.draft = config.Default(a.picturesDir)
+					a.commitSettings(sw, locales.RestoredDefaults())
+				})
+				actionPillBtn(iconCheck, locales.Done(), locales.SaveCloseSettingsTip(), true, false).OnClick(func() {
 					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge(locales.RestoredDefaults())
-				}
-				ui.Spacer(c)
-				if actionPillBtn(c, iconCheck, locales.Done(), locales.SaveCloseSettingsTip(), true, false) {
-					a.applyAndSaveSettings(sw.draft)
-					if sw.win != nil {
-						go mygo.RunOnMain(func() { a.closeSettingsWindow() })
-					}
-				}
+					a.closeSettingsWindow()
+				})
 			})
 		})
 	})
 }
 
-func settingsTabsWidth(c *ui.Context, labels []string) float32 {
-	var widest float32
-	for _, label := range labels {
-		width, _ := c.MeasureText(0, ui.Span{Text: label, Size: tahoe.TextSize(c, 11.5) * 1.08, Weight: 600})
-		widest = max(widest, width)
+func segmentedSettingsRow(key, label string, selected *ui.Signal[int], labels []string, changed func()) {
+	c := ui.Current()
+	font := textSize(12.5)
+	insets := func() s.Edges {
+		const pad = 9
+		size := font()
+		line := c.ShapeText(label, s.Of(s.FontSize(size), s.FontWeight(500)), 0)
+		extra := min(pad, max(0, (line.Height-size)/2))
+		return s.Pad(pad-extra, 0, pad+extra)
 	}
-	return float32(len(labels))*float32(math.Ceil(float64(widest+2*tahoe.TextSize(c, 11)))) + 6
+	ui.Column().Style(s.Padding(insets), s.Gap(8)).Children(func() {
+		ui.Text(label).Style(s.FontSize(font), s.FontWeight(500))
+		tahoe.SegmentedControl(selected, tahoe.SegmentedOptions{
+			Key: key, Label: label, Labels: labels, FillWidth: true,
+		}).OnChange(changed)
+	})
 }
 
-func (a *app) paintSettingsAppearanceTab(c *ui.Context, p tahoe.Palette, sw *settingsWindow) {
-	ui.Column(c).FillWidth().Gap(12).Children(func() {
-		settingsCard(c.Key("language-card")).Children(func() {
-			chosen := ""
-			if mygo.App.IsReady() {
-				chosen = mygo.App.ChosenLocale()
-			}
-			paintLanguageSetting(c, chosen, func(tag string) {
-				if mygo.App.IsReady() {
-					a.deferUI(func() {
-						mygo.App.SetLocale(tag)
-						// The override can change even when the resolved language stays the same.
-						if sw.win != nil && !sw.win.IsDestroyed() {
-							sw.win.Invalidate()
-						}
-					})
-				}
-			})
-		})
+func settingSelection[T comparable](current func() T, values []T, fallback int) *ui.Signal[int] {
+	index := func() int {
+		if i := slices.Index(values, current()); i >= 0 {
+			return i
+		}
+		return fallback
+	}
+	selected := ui.NewSignal(ui.Untrack(index))
+	ui.Watch(index, func(value, _ int) { selected.Set(value) })
+	return selected
+}
 
-		secTheme := settingsCard(c)
-		secTheme.Children(func() {
-			appModes := []string{"system", "light", "dark"}
-			appSel := 0
-			for i, m := range appModes {
-				if sw.draft.ThemeAppearance == m {
-					appSel = i
-					break
-				}
-			}
-			ui.Row(c).Wrap().AlignItems(ui.Center).Gap(8).Children(func() {
-				ui.Text(c, locales.AppearanceMode()).MinWidth(68).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
-				if picked := tahoe.Segmented(c, "set-app", appSel, []string{locales.FollowSystem(), locales.LightAppearance(), locales.DarkAppearance()}); picked >= 0 && appModes[picked] != sw.draft.ThemeAppearance {
-					sw.draft.ThemeAppearance = appModes[picked]
-					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge(locales.AppliedLive())
-				}
-			})
+func (a *app) paintSettingsAppearanceTab(sw *settingsWindow) {
+	appearanceModes := []string{"system", "light", "dark"}
+	glassModes := []string{"clear", "regular", "frosted"}
+	appearance := settingSelection(func() string { return sw.settings.Get().ThemeAppearance }, appearanceModes, 0)
+	glass := settingSelection(func() string { return sw.settings.Get().GlassLevel }, glassModes, 1)
 
-			glassModes := []string{"clear", "regular", "frosted"}
-			glassSel := 1
-			for i, g := range glassModes {
-				if sw.draft.GlassLevel == g {
-					glassSel = i
-					break
-				}
-			}
-			ui.Row(c).Wrap().AlignItems(ui.Center).Gap(8).Children(func() {
-				ui.Text(c, locales.LiquidGlass()).MinWidth(68).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
-				if picked := tahoe.Segmented(c, "set-glass", glassSel, []string{locales.GlassClear(), locales.Standard(), locales.GlassFrosted()}); picked >= 0 && glassModes[picked] != sw.draft.GlassLevel {
-					sw.draft.GlassLevel = glassModes[picked]
-					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge(locales.AppliedLive())
-				}
-			})
-
-			accentRow := ui.Row(c).AlignItems(ui.Center).Gap(7)
-			accentRow.Children(func() {
-				ui.Text(c, locales.AccentColor()).MinWidth(68).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
-				accentGroup := behaviors.RadioGroup(c.Key("set-accent-group"), behaviors.RadioGroupOptions{
-					Label: locales.AccentColor(),
+	tahoe.SettingsSection("",
+		func() {
+			segmentedSettingsRow("appearance-mode", locales.AppearanceMode(), appearance,
+				[]string{locales.FollowSystem(), locales.LightAppearance(), locales.DarkAppearance()}, func() {
+					sw.draft.ThemeAppearance = appearanceModes[appearance.Peek()]
+					a.commitSettings(sw, locales.AppliedLive())
 				})
-				accentGroup.Root.AlignItems(ui.Center).Gap(7).Children(func() {
-					autoActive := sw.draft.AccentColor == "" || sw.draft.AccentColor == "system"
-					if miniPillBtn(c.Key("acc-system"), nil, locales.Automatic(), autoActive) && !autoActive {
-						sw.draft.AccentColor = "system"
-						a.applyAndSaveSettings(sw.draft)
-						sw.setSavedBadge(locales.AppliedLive())
+		}, func() {
+			segmentedSettingsRow("glass-level", locales.LiquidGlass(), glass,
+				[]string{locales.GlassClear(), locales.Standard(), locales.GlassFrosted()}, func() {
+					sw.draft.GlassLevel = glassModes[glass.Peek()]
+					a.commitSettings(sw, locales.AppliedLive())
+				})
+		}, func() { a.accentSetting(sw) })
+	tahoe.SettingsSection(locales.AppearancePreview(), paintAppearancePreview)
+}
+
+func (a *app) accentSetting(sw *settingsWindow) {
+	c := ui.Current()
+	tahoe.FormRow(tahoe.FormRowOptions{Label: locales.AccentColor(), Control: func() {
+		group := behaviors.RadioGroup(behaviors.RadioGroupOptions{Label: locales.AccentColor()})
+		group.Root.Style(s.Gap(4), s.Align(s.Center), s.Justify(s.End), s.Wrap(true), s.MinWidth(0)).Children(func() {
+			for _, opt := range accentOptions {
+				name := accentName(opt)
+				if opt.ID == "system" {
+					name = locales.Automatic()
+				}
+				active := func() bool {
+					id := sw.settings.Get().AccentColor
+					return opt.ID == id || id == "" && opt.ID == "system"
+				}
+				item := group.Item(name, active, behaviors.RadioItemOptions{Tooltip: name}).Key(opt.ID).
+					Style(s.Height(25), s.Align(s.Center), s.Justify(s.Center), s.Radius(99), s.Cursor(s.CursorPointer),
+						s.Hover(s.Background(s.Palette.SurfaceHover)),
+						s.Checked(s.BorderWidth(1.5), s.BorderColor(s.Palette.Accent))).
+					OnClick(func() {
+						sw.draft.AccentColor = opt.ID
+						a.commitSettings(sw, locales.AppliedLive())
+					})
+				item.Children(func() {
+					if opt.ID == "system" {
+						item.Style(s.Padding(0, 7))
+						ui.Text(name).Style(s.FontSize(textSize(11.5)), s.NoWrap(true))
+						return
 					}
-					for _, opt := range accentOptions {
-						if opt.ID == "system" {
-							continue
+					item.Style(s.Width(25))
+					ui.Box().AccessHidden(true).Style(s.Width(17), s.Height(17), s.Radius(9),
+						s.BorderWidth(1), s.BorderColor(s.RGBA(255, 255, 255, .42)),
+						s.Background(func() s.Color {
+							return accentColorFor(opt.ID, c.Theme().Dark)
+						}))
+				})
+			}
+		})
+	}})
+}
+
+func paintAppearancePreview() {
+	ui.Column().Style(s.Padding(8, 0), s.Gap(8)).Children(func() {
+		ui.Text(locales.AppearancePreviewDetail()).Style(s.FontSize(textSize(11.5)), s.TextColor(s.Palette.TextMuted))
+		ui.Box().Style(s.Width(s.Fill), s.MinHeight(textSize(79)), s.Radius(14), s.Overflow(s.Clip),
+			s.Padding(9), s.Align(s.Center), s.Justify(s.Center)).
+			Style(ui.GradientFill(ui.LinearGradient{From: s.RGB(41, 63, 119), To: s.RGB(167, 107, 122), Angle: 25})).
+			Children(func() {
+				tahoe.GlassPanel(ui.Row()).Style(s.Width(s.Auto), s.Height(s.Auto), s.AlignSelf(s.Center),
+					s.Padding(6), s.Gap(6), s.Wrap(true), s.Justify(s.Center)).
+					IgnoreInput(true).AccessHidden(true).Children(func() {
+					for _, chip := range []struct {
+						icon *ui.SVG
+						name string
+					}{{iconOCR, locales.Ocr()}, {iconPin, locales.Pin()}, {iconCheck, locales.Copy()}} {
+						pill := ui.Row().Style(s.Padding(5, 8), s.Gap(4), s.Align(s.Center))
+						if chip.icon == iconCheck {
+							tahoe.PrimaryChrome(pill, 99).Style(s.TextColor(s.RGB(255, 255, 255)))
+						} else {
+							tahoe.SecondaryChrome(pill, 99)
 						}
-						opt := opt
-						active := sw.draft.AccentColor == opt.ID
-						dotCol := opt.Light
-						if p.Dark {
-							dotCol = opt.Dark
-						}
-						swBtn := accentGroup.Item(c.Key(opt.ID), accentName(opt), active, behaviors.RadioItemOptions{
-							Tooltip: accentName(opt),
-						}).
-							Size(26, 26).
-							Radius(12).
-							Shrink(0).
-							Padding(2.5, 2.5).
-							Cursor(ui.CursorPointer)
-						targetScale := float32(1.0)
-						if swBtn.Pressed() {
-							targetScale = 0.94
-						} else if active || swBtn.Hovered() {
-							targetScale = 1.08
-						}
-						sc := swBtn.AnimateTo("acc-pop", targetScale, tahoe.SpringPop())
-						if sc != 1.0 && !c.Preferences().ReduceMotion {
-							swBtn.Scale(sc, sc)
-						}
-						ringCol := ui.Transparent
-						if active {
-							ringCol = dotCol
-						} else if swBtn.Hovered() {
-							ringCol = p.TextSecondary
-						}
-						animRing := swBtn.AnimateColor("acc-ring", ringCol, tahoe.ColorMorph())
-						swBtn.Border(1.5, animRing).Children(func() {
-							ui.Box(c).Fill().Radius(9).Background(dotCol).Border(1, ui.RGBA(255, 255, 255, 0.38))
+						pill.Children(func() {
+							ui.Icon(chip.icon).Style(s.FontSize(textSize(12)))
+							ui.Text(chip.name).Style(s.FontSize(textSize(11.5)), s.FontWeight(500))
 						})
-						if swBtn.Clicked() && !active {
-							sw.draft.AccentColor = opt.ID
-							a.applyAndSaveSettings(sw.draft)
-							sw.setSavedBadge(locales.AppliedLive())
-						}
 					}
 				})
 			})
-		})
-
-		sectionTitle(c, locales.AppearancePreview())
-		previewCard := settingsCard(c)
-		previewCard.Children(func() {
-			ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
-				ui.Box(c).Size(8, 8).Radius(4).Background(p.Accent)
-				ui.Text(c, locales.AppearancePreviewDetail()).
-					FontSize(12).Grow(1).TextColor(p.TextSecondary)
-				tahoe.StatusBadge(c, locales.AppearancePreviewReady(), true)
-			})
-			ui.Row(c).Gap(8).AlignItems(ui.Center).IgnoreInput(true).Children(func() {
-				paintPreviewPillChip(c, iconOCR, locales.Ocr(), false)
-				paintPreviewPillChip(c, iconPin, locales.Pin(), false)
-				ui.Spacer(c)
-				paintPreviewPillChip(c, iconCheck, locales.CopySelection(), true)
-			})
-		})
 	})
 }
 
-func (a *app) paintSettingsShortcutTab(c *ui.Context, p tahoe.Palette, sw *settingsWindow, defCfg config.Settings) {
-	ui.Column(c).FillWidth().Gap(10).Children(func() {
-		sec2 := settingsCard(c)
-		sec2.Children(func() {
-			for _, def := range shortcutDefs {
-				a.shortcutRecorderRow(c, p, sw, def, defCfg)
-			}
-			if sw.recordingErr != nil {
-				ui.Row(c.Key("sc-err-bar")).
-					Padding(6, 10).Radius(10).Gap(6).AlignItems(ui.Center).
-					Background(ui.RGBA(235, 68, 60, 0.14)).
-					Border(1, ui.RGBA(235, 68, 60, 0.42)).
-					Children(func() {
-						ui.Text(c, sw.recordingErr.Text()).FontSize(tahoe.TextSize(c, 11)).TextColor(ui.RGB(235, 68, 60))
-					})
-			}
-		})
-		ui.Row(c).Padding(0, 4).Children(func() {
-			ui.Text(c, locales.ShortcutInstructions()).
-				FontSize(11).TextColor(p.TextMuted)
-		})
-	})
-}
-
-func (a *app) paintSettingsGeneralTab(c *ui.Context, p tahoe.Palette, sw *settingsWindow) {
-	sc := ui.Scroll(c).Fill().ScrollbarInsets(4, 0, 4)
-	sc.Children(func() {
-		ui.Column(c).FillWidth().Gap(12).Children(func() {
-			sectionTitle(c, locales.QuickSaveAndWorkflow())
-			sec1 := settingsCard(c)
-			sec1.Children(func() {
-				if tahoe.Switch(c, "keep-startup-frame", &sw.draft.KeepStartupFrame, locales.KeepStartupFrame()) {
-					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge(locales.SettingsSaved())
-				}
-				ui.Text(c, locales.KeepStartupFrameHint()).
-					FontSize(tahoe.TextSize(c, 11)).TextColor(p.TextSecondary)
-				if tahoe.Switch(c, "quicksave", &sw.draft.QuickSave, locales.QuickSaveSwitch()) {
-					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge(locales.SettingsSaved())
-				}
-				if tahoe.Switch(c, "copyonsave", &sw.draft.CopyOnSave, locales.CopyOnSaveSwitch()) {
-					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge(locales.SettingsSaved())
-				}
-				if tahoe.Switch(c, "openatlogin", &sw.draft.OpenAtLogin, locales.OpenAtLogin()) {
-					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge(locales.SettingsSaved())
-				}
-				saveHistory := !sw.draft.DisableHistory
-				if tahoe.Switch(c, "savehistory", &saveHistory, locales.SaveHistorySwitch()) {
-					sw.draft.DisableHistory = !saveHistory
-					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge(locales.SettingsSaved())
-				}
-
-				dirRow := ui.Row(c).AlignItems(ui.Center).Gap(6)
-				dirRow.Children(func() {
-					ui.Icon(c, iconFolder).FontSize(14).TextColor(p.TextSecondary)
-					ui.Text(c, sw.draft.QuickSaveDir).FontSize(tahoe.TextSize(c, 11.5)).MaxLines(1).Ellipsis("…").Grow(1).
-						TextColor(p.TextSecondary)
-					if miniPillBtn(c, nil, locales.ChangeDirectory(), false) {
-						curDir := sw.draft.QuickSaveDir
-						go func() {
-							dirs, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
-								Title:             locales.ChooseQuickSaveDirectory(),
-								DefaultPath:       curDir,
-								Directory:         true,
-								CreateDirectories: true,
-							})
-							if err == nil && len(dirs) > 0 && dirs[0] != "" {
-								mygo.RunOnMain(func() {
-									sw.draft.QuickSaveDir = dirs[0]
-									a.applyAndSaveSettings(sw.draft)
-									sw.setSavedBadge(locales.DirectoryUpdated())
-									if sw.win != nil && !sw.win.IsDestroyed() {
-										sw.win.Invalidate()
-									}
-								})
-							}
-						}()
-					}
-				})
-
-				if tahoe.Switch(c, "record-countdown", &sw.draft.RecordCountdown, locales.RecordCountdownSwitch()) {
-					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge(locales.SettingsSaved())
-				}
-				delayVals := []int{3, 5, 10}
-				delaySel := 0
-				for i, sec := range delayVals {
-					if sw.draft.DelaySeconds == sec {
-						delaySel = i
-						break
-					}
-				}
-				ui.Row(c).Wrap().AlignItems(ui.Center).Gap(8).Children(func() {
-					ui.Text(c, locales.DelayCountdown()).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
-					ui.Spacer(c)
-					if picked := tahoe.Segmented(c, "set-delay", delaySel, []string{locales.Seconds(3), locales.Seconds(5), locales.Seconds(10)}); picked >= 0 && delayVals[picked] != sw.draft.DelaySeconds {
-						sw.draft.DelaySeconds = delayVals[picked]
-						a.applyAndSaveSettings(sw.draft)
-						sw.setSavedBadge(locales.SettingsSaved())
-					}
-				})
-
-				fmtVals := []string{"hex", "rgb", "oklch", "tailwind"}
-				fmtSel := 0
-				for i, key := range fmtVals {
-					if sw.draft.ColorFormat == key {
-						fmtSel = i
-						break
-					}
-				}
-				ui.Row(c).Wrap().AlignItems(ui.Center).Gap(8).Children(func() {
-					ui.Text(c, locales.DefaultColorFormat()).Shrink(0).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
-					ui.Spacer(c)
-					if picked := tahoe.Segmented(c, "set-colorfmt", fmtSel, []string{"HEX", "RGB", "OKLCH", "Tailwind"}); picked >= 0 && fmtVals[picked] != sw.draft.ColorFormat {
-						sw.draft.ColorFormat = fmtVals[picked]
-						a.applyAndSaveSettings(sw.draft)
-						sw.setSavedBadge(locales.SettingsSaved())
-					}
-				})
-			})
-
-			sectionTitle(c, locales.SoftwareUpdates())
-			sec3 := settingsCard(c)
-			sec3.Children(func() {
-				verRow := ui.Row(c).Wrap().AlignItems(ui.Center).Gap(8)
-				verRow.Children(func() {
-					ui.Text(c, locales.CurrentVersion(formatVersion(currentAppVersion()))).
-						FontSize(12).FontWeight(500).FontFeatures("tnum").NoWrap().TextColor(p.Text)
-					if a.upd != nil && a.upd.stagedVersion != "" {
-						tahoe.StatusBadge(c, locales.UpdateRestartAvailable(formatVersion(a.upd.stagedVersion)), true)
-					} else if rel := a.availableUpdate(); rel != nil {
-						tahoe.StatusBadge(c, locales.UpdateNewVersion(formatVersion(rel.Version)), false)
-					} else if a.upd != nil && a.upd.state == updUpToDate {
-						tahoe.StatusBadge(c, locales.UpToDate(), true)
-					} else if sw.draft.AutoCheckUpdates {
-						tahoe.StatusBadge(c, locales.AutoCheck(), false)
-					}
-					ui.Spacer(c)
-					if miniPillBtn(c, iconUpdate, locales.CheckForUpdates(), false) {
-						a.checkForUpdates(true)
-					}
-				})
-				if tahoe.Switch(c, "autoupd", &sw.draft.AutoCheckUpdates, locales.AutoCheckUpdatesSwitch()) {
-					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge(locales.SettingsSaved())
-				}
-				if tahoe.Switch(c, "preupd", &sw.draft.IncludePrereleases, locales.PrereleaseUpdatesSwitch()) {
-					a.applyAndSaveSettings(sw.draft)
-					sw.setSavedBadge(locales.SettingsSaved())
-				}
-				if sw.draft.SkippedVersion != "" {
-					skipRow := ui.Row(c).Wrap().AlignItems(ui.Center).Gap(8)
-					skipRow.Children(func() {
-						ui.Text(c, locales.SkippedVersion(formatVersion(sw.draft.SkippedVersion))).
-							FontSize(11.5).FontFeatures("tnum").TextColor(p.TextSecondary)
-						ui.Spacer(c)
-						if miniPillBtn(c, nil, locales.ClearSkipped(), false) {
-							sw.draft.SkippedVersion = ""
-							a.applyAndSaveSettings(sw.draft)
-							sw.setSavedBadge(locales.ClearedSkipped())
-						}
-					})
-				}
-			})
-		})
-	})
-}
-
-func sectionTitle(c *ui.Context, title string) {
-	ui.Text(c, title).FontSize(tahoe.TextSize(c, 11.5)).FontWeight(600).TextColor(tahoe.CurrentPalette(c).TextSecondary)
-}
-
-func settingsCard(c *ui.Context) ui.Element {
-	return tahoe.Card(c, ui.Column(c).Padding(12, 14).Gap(9))
-}
-
-func paintPreviewPillChip(c *ui.Context, ic *ui.SVG, label string, primary bool) {
-	p := tahoe.CurrentPalette(c)
-	el := ui.Row(c).Height(26).Padding(0, 9).Gap(4).AlignItems(ui.Center).Radius(13).Shrink(0)
-	if primary {
-		tahoe.PrimaryChrome(c, el, 13)
-	} else {
-		tahoe.SecondaryChrome(c, el, false, 13)
+func (a *app) paintSettingsShortcutTab(sw *settingsWindow) {
+	defCfg := config.Default(a.picturesDir)
+	rows := make([]func(), 0, len(shortcutDefs))
+	for _, def := range shortcutDefs {
+		rows = append(rows, func() { a.shortcutRecorderRow(sw, def, defCfg) })
 	}
-	el.Children(func() {
-		col := p.Text
-		if primary {
-			col = p.AccentText
+	tahoe.SettingsSection("", rows...)
+	ui.Show(func() bool { return sw.recorderError.Get() != "" }, func() {
+		ui.Text(&sw.recorderError).Role(ui.RoleAlert).Style(s.Padding(6, 8), s.FontSize(textSize(11.5)),
+			s.Radius(8), s.Background(s.RGBA(235, 68, 60, .14)), s.TextColor(s.Palette.Danger))
+	})
+	ui.Text(locales.ShortcutInstructions()).Style(s.FontSize(textSize(11)), s.TextColor(s.Palette.TextMuted))
+}
+
+func (a *app) settingsSwitch(sw *settingsWindow, key, label, description string, read func(config.Settings) bool, apply func(bool)) {
+	current := func() bool { return read(sw.settings.Get()) }
+	on := ui.NewSignal(ui.Untrack(current))
+	ui.Watch(current, func(next, _ bool) { on.Set(next) })
+	tahoe.Switch(key, on, label).Style(s.Padding(7, 0), s.Width(s.Fill)).OnChange(func() {
+		apply(on.Peek())
+		a.commitSettings(sw, locales.SettingsSaved())
+	})
+	if description != "" {
+		ui.Text(description).Style(s.Padding(0, 0, 7), s.FontSize(textSize(11.5)), s.TextColor(s.Palette.TextMuted))
+	}
+}
+
+func (a *app) paintSettingsGeneralTab(sw *settingsWindow) {
+	toggle := func(key, label, description string, field func(*config.Settings) *bool) func() {
+		return func() {
+			a.settingsSwitch(sw, key, label, description, func(cfg config.Settings) bool { return *field(&cfg) },
+				func(value bool) { *field(&sw.draft) = value })
 		}
-		if ic != nil {
-			ui.Icon(c, ic).FontSize(14).TextColor(col)
-		}
-		ui.Text(c, label).FontSize(tahoe.TextSize(c, 12)).FontWeight(500).NoWrap().TextColor(col)
+	}
+	tahoe.SettingsSection("",
+		func() {
+			tahoe.FormRow(tahoe.FormRowOptions{Label: locales.Language(), Control: func() {
+				chosen := ""
+				if mygo.App.IsReady() {
+					chosen = mygo.App.ChosenLocale()
+				}
+				paintLanguageSetting(chosen, func(tag string) {
+					if mygo.App.IsReady() {
+						a.deferUI(func() { mygo.App.SetLocale(tag) })
+					}
+				})
+			}})
+		},
+		toggle("open-at-login", locales.OpenAtLogin(), "", func(cfg *config.Settings) *bool { return &cfg.OpenAtLogin }),
+	)
+	tahoe.SettingsSection(locales.SaveAndHistory(),
+		toggle("quick-save", locales.QuickSaveSwitch(), "", func(cfg *config.Settings) *bool { return &cfg.QuickSave }),
+		func() { a.quickSaveDirectory(sw) },
+		toggle("copy-on-save", locales.CopyOnSaveSwitch(), "", func(cfg *config.Settings) *bool { return &cfg.CopyOnSave }),
+		func() {
+			a.settingsSwitch(sw, "save-history", locales.SaveHistorySwitch(), "", func(cfg config.Settings) bool {
+				return !cfg.DisableHistory
+			}, func(on bool) { sw.draft.DisableHistory = !on })
+		},
+	)
+	tahoe.SettingsSection(locales.CaptureAndRecording(),
+		toggle("keep-startup-frame", locales.KeepStartupFrame(), locales.KeepStartupFrameHint(), func(cfg *config.Settings) *bool { return &cfg.KeepStartupFrame }),
+		toggle("record-countdown", locales.RecordCountdownSwitch(), "", func(cfg *config.Settings) *bool { return &cfg.RecordCountdown }),
+		func() {
+			values := []int{3, 5, 10}
+			choice := settingSelection(func() int { return sw.settings.Get().DelaySeconds }, values, 0)
+			segmentedSettingsRow("delay-countdown", locales.DelayCountdown(), choice,
+				[]string{locales.Seconds(3), locales.Seconds(5), locales.Seconds(10)}, func() {
+					sw.draft.DelaySeconds = values[choice.Peek()]
+					a.commitSettings(sw, locales.SettingsSaved())
+				})
+		},
+		func() {
+			values := []string{"hex", "rgb", "oklch", "tailwind"}
+			choice := settingSelection(func() string { return sw.settings.Get().ColorFormat }, values, 0)
+			segmentedSettingsRow("color-format", locales.DefaultColorFormat(), choice,
+				[]string{"HEX", "RGB", "OKLCH", "Tailwind"}, func() {
+					sw.draft.ColorFormat = values[choice.Peek()]
+					a.commitSettings(sw, locales.SettingsSaved())
+				})
+		},
+	)
+	tahoe.SettingsSection(locales.CommandLineAndAgent(),
+		toggle("agent-ipc", locales.AgentConsentSwitch(), locales.AgentConsentDetail(), func(cfg *config.Settings) *bool { return &cfg.AllowAgentIPC }),
+		func() { a.commandLineSetting(sw) },
+	)
+	tahoe.SettingsSection(locales.SoftwareUpdates(),
+		func() { a.updateVersionSetting(sw) },
+		toggle("auto-update", locales.AutoCheckUpdatesSwitch(), "", func(cfg *config.Settings) *bool { return &cfg.AutoCheckUpdates }),
+		toggle("prereleases", locales.PrereleaseUpdatesSwitch(), "", func(cfg *config.Settings) *bool { return &cfg.IncludePrereleases }),
+		func() {
+			ui.DynamicOn(func() string { return sw.settings.Get().SkippedVersion }, func(skipped string) {
+				if skipped != "" {
+					tahoe.FormRow(tahoe.FormRowOptions{Label: locales.SkippedVersion(formatVersion(skipped)), Control: func() {
+						miniPillBtn(nil, locales.ClearSkipped(), false).OnClick(func() {
+							sw.draft.SkippedVersion = ""
+							a.commitSettings(sw, locales.ClearedSkipped())
+						})
+					}})
+				}
+			})
+		},
+	)
+}
+
+func (a *app) quickSaveDirectory(sw *settingsWindow) {
+	ui.Row().Style(s.Align(s.Center), s.Gap(6), s.Padding(5, 0)).Children(func() {
+		ui.Icon(iconFolder).AccessHidden(true).Style(s.FontSize(textSize(14)), s.TextColor(s.Palette.TextMuted))
+		ui.Text(func() string { return sw.settings.Get().QuickSaveDir }).Style(s.FontSize(textSize(11.5)),
+			s.SingleLine(true), s.Ellipsis("…"), s.MinWidth(0), s.Grow(1), s.TextColor(s.Palette.TextMuted))
+		miniPillBtn(nil, locales.ChangeDirectory(), false).OnClick(func() {
+			curDir := sw.draft.QuickSaveDir
+			go func() {
+				dirs, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
+					Title: locales.ChooseQuickSaveDirectory(), DefaultPath: curDir, Directory: true, CreateDirectories: true,
+				})
+				if err == nil && len(dirs) > 0 && dirs[0] != "" {
+					mygo.RunOnMain(func() {
+						if a.setWin == sw {
+							sw.draft.QuickSaveDir = dirs[0]
+							a.commitSettings(sw, locales.DirectoryUpdated())
+						}
+					})
+				}
+			}()
+		})
 	})
 }
 
-func (a *app) paintCommandLineCard(c *ui.Context, p tahoe.Palette, sw *settingsWindow) {
-	sectionTitle(c, locales.CommandLineAndAgent())
-	settingsCard(c).Children(func() {
-		if tahoe.Switch(c, "agent-ipc", &sw.draft.AllowAgentIPC, locales.AgentConsentSwitch()) {
-			a.applyAndSaveSettings(sw.draft)
+func (a *app) updateVersionSetting(sw *settingsWindow) {
+	tahoe.FormRow(tahoe.FormRowOptions{
+		Label: locales.CurrentVersion(formatVersion(currentAppVersion())),
+		Control: func() {
+			miniPillBtn(iconUpdate, locales.CheckForUpdates(), false).OnClick(func() { a.checkForUpdates(true) })
+		},
+	})
+	ui.Dynamic(func() {
+		sw.updateStatus.Get()
+		cfg := sw.settings.Get()
+		if a.upd != nil && a.upd.stagedVersion != "" {
+			tahoe.StatusBadge(locales.UpdateRestartAvailable(formatVersion(a.upd.stagedVersion)), true)
+		} else if rel := a.availableUpdate(); rel != nil {
+			tahoe.StatusBadge(locales.UpdateNewVersion(formatVersion(rel.Version)), false)
+		} else if a.upd != nil && a.upd.state == updUpToDate {
+			tahoe.StatusBadge(locales.UpToDate(), true)
+		} else if cfg.AutoCheckUpdates {
+			tahoe.StatusBadge(locales.AutoCheck(), false)
 		}
-		ui.Text(c, locales.AgentConsentDetail()).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
-		home, homeErr := os.UserHomeDir()
-		exe, exeErr := os.Executable()
-		link := filepath.Join(home, ".local", "bin", "snipgo")
-		status := locales.CliNotInstalled()
+	})
+}
+
+func (a *app) commandLineSetting(sw *settingsWindow) {
+	home, homeErr := os.UserHomeDir()
+	exe, exeErr := os.Executable()
+	link := filepath.Join(home, ".local", "bin", "snipgo")
+	status := func() string {
 		target, err := os.Readlink(link)
-		installed := err == nil && target == exe
-		if installed {
-			status = locales.CliInstalled()
-			if found, _ := exec.LookPath("snipgo"); found != link {
-				status = locales.CliInstalledNeedsPath()
-			}
+		if err != nil || target != exe {
+			return locales.CliNotInstalled()
 		}
-		ui.Text(c, status).FontSize(tahoe.TextSize(c, 12)).TextColor(p.TextSecondary)
-		if miniPillBtn(c, nil, locales.InstallCLI(), false) {
+		if found, _ := exec.LookPath("snipgo"); found != link {
+			return locales.CliInstalledNeedsPath()
+		}
+		return locales.CliInstalled()
+	}
+	installed := ui.NewSignal(status())
+	tahoe.FormRow(tahoe.FormRowOptions{Label: locales.CommandLine(), Description: "~/.local/bin/snipgo", Control: func() {
+		miniPillBtn(nil, locales.InstallCLI(), false).OnClick(func() {
+			target, err := os.Readlink(link)
 			switch {
-			case installed:
+			case err == nil && target == exe:
 				sw.setSavedBadge(locales.CliAlreadyInstalled())
 			case homeErr != nil || exeErr != nil:
 				sw.setSavedBadge(locales.CliPathNotFound())
@@ -646,9 +572,13 @@ func (a *app) paintCommandLineCard(c *ui.Context, p tahoe.Palette, sw *settingsW
 				if err != nil {
 					sw.setSavedBadge(locales.CliInstallFailed(err.Error()))
 				} else {
+					installed.Set(status())
 					sw.setSavedBadge(locales.CliInstallDone())
 				}
 			}
-		}
+		})
+	}})
+	ui.DynamicOn(installed.Get, func(value string) {
+		tahoe.StatusBadge(value, value != locales.CliNotInstalled())
 	})
 }
