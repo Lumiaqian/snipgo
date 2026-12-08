@@ -21,9 +21,8 @@ func DiagnosticWindows(t *capturediag.Trace, step string, rect image.Rectangle) 
 		return
 	}
 	defer cfRelease(list)
-	const maxWindows = 24
-	windows := make([]capturediag.Window, 0, maxWindows)
-	for i := 0; i < cfArrayGetCount(list) && len(windows) < maxWindows; i++ {
+	var windows []capturediag.Window
+	for i, count := 0, cfArrayGetCount(list); i < count; i++ {
 		row := cfArrayGetValueAtIndex(list, i)
 		id, ok := dictInt32(row, keyWindowNumber)
 		if !ok || id == 0 {

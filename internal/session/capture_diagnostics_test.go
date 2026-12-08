@@ -4,13 +4,15 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"image"
 	"image/color"
+	"image/png"
 	"os"
 	"path/filepath"
-	"strings"
+	"slices"
 	"testing"
 	"time"
 
@@ -60,11 +62,14 @@ func TestCaptureDiagnosticsCopy(t *testing.T) {
 				CaptureDiagnostics: &recorder,
 				DiagnosticWindows: func(trace *capturediag.Trace, step string, rect image.Rectangle) {
 					samples++
-					id := uint32(80081)
-					if pixel == back {
-						id = 80082
+					windows := []capturediag.Window{
+						{ID: 80081, Layer: 3, Visible: true, Own: true},
+						{ID: 80082, Layer: 2, Visible: true},
 					}
-					trace.Windows(step, rect, []capturediag.Window{{ID: id, Layer: 3, Visible: true}})
+					if pixel == back {
+						windows = windows[1:]
+					}
+					trace.Windows(step, rect, windows)
 				},
 				Live: func() (Snapshot, error) {
 					return Snapshot{Frames: []crop.Screen{{Bounds: image.Rect(0, 0, 90, 70), Scale: 1}}}, nil
@@ -87,8 +92,22 @@ func TestCaptureDiagnosticsCopy(t *testing.T) {
 			s.EndDrag()
 			s.Copy()
 			waitDone(t, done)
-			if tc.failWrite && (!bytes.Equal(clip.data, old) || ui.status == "") {
-				t.Fatal("failed write lost clipboard sentinel or feedback")
+			if tc.failWrite {
+				if !bytes.Equal(clip.data, old) || ui.status == "" {
+					t.Fatal("failed write lost clipboard sentinel or feedback")
+				}
+			} else {
+				img, err := png.Decode(bytes.NewReader(clip.data))
+				if err != nil {
+					t.Fatal(err)
+				}
+				want := front
+				if tc.behind {
+					want = back
+				}
+				if got := color.NRGBAModel.Convert(img.At(0, 0)); got != want {
+					t.Fatalf("copied pixel = %v, want %v", got, want)
+				}
 			}
 			if !tc.enabled {
 				if _, err := os.Stat(path); !os.IsNotExist(err) || samples != 0 {
@@ -105,19 +124,39 @@ func TestCaptureDiagnosticsCopy(t *testing.T) {
 				}
 				time.Sleep(time.Millisecond)
 			}
-			result := "ok"
-			if tc.failWrite {
-				result = "error"
-			}
-			for _, expected := range []string{`"source":"live"`, "windows_before_hide", "windows_after_hide", "encode_end", `"step":"clipboard_write_end","result":"` + result + `"`} {
-				if !strings.Contains(string(b), expected) {
-					t.Fatalf("missing %q in diagnostic log: %s", expected, b)
+			events := map[string]capturediag.Event{}
+			for _, line := range bytes.Split(bytes.TrimSpace(b), []byte{'\n'}) {
+				var event capturediag.Event
+				if err := json.Unmarshal(line, &event); err != nil {
+					t.Fatal(err)
 				}
+				events[event.Step] = event
 			}
-			if strings.Contains(string(b), "80081") || strings.Contains(string(b), "private platform error text") {
-				t.Fatal("diagnostics retained native identity or platform error text")
+			frontWindow := capturediag.Window{ID: 1, Layer: 3, Visible: true, Own: true}
+			backWindow := capturediag.Window{ID: 2, Layer: 2, Visible: true}
+			wantBefore := []capturediag.Window{frontWindow, backWindow}
+			wantAfter := wantBefore
+			if tc.behind {
+				frontWindow.Visible = false
+				wantAfter = []capturediag.Window{backWindow, frontWindow}
 			}
-			if !tc.failWrite && !strings.Contains(string(b), fmt.Sprintf("%x", sha256.Sum256(clip.data))) {
+			if got := events["windows_before_hide"].Windows; !slices.Equal(got, wantBefore) {
+				t.Fatalf("windows before hide = %+v, want %+v", got, wantBefore)
+			}
+			if got := events["windows_after_hide"].Windows; !slices.Equal(got, wantAfter) {
+				t.Fatalf("windows after hide = %+v, want %+v", got, wantAfter)
+			}
+			written := "ok"
+			if tc.failWrite {
+				written = "error"
+			}
+			if events["confirm"].Source != "live" || events["encode_end"].Result != "ok" || events["clipboard_write_end"].Result != written {
+				t.Fatalf("unexpected capture or output diagnostics: %s", b)
+			}
+			if bytes.Contains(b, []byte("private platform error text")) {
+				t.Fatal("diagnostics retained platform error text")
+			}
+			if !tc.failWrite && events["encode_end"].SHA256 != fmt.Sprintf("%x", sha256.Sum256(clip.data)) {
 				t.Fatal("diagnostic output digest does not match the clipboard PNG")
 			}
 		})

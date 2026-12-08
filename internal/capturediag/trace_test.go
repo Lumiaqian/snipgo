@@ -61,6 +61,48 @@ func TestOptInAndAnonymousWindows(t *testing.T) {
 	}
 }
 
+func TestTruncatedWindowOrder(t *testing.T) {
+	path := filepath.Join(t.TempDir(), Filename)
+	var recorder Recorder
+	recorder.SetEnabled(path, true)
+	t.Cleanup(func() { recorder.SetEnabled(path, false) })
+	trace := recorder.Begin()
+	rect := image.Rect(0, 0, 24, 24)
+	windows := make([]Window, 25)
+	for i := range windows {
+		windows[i] = Window{ID: uint32(80000 + i), Layer: 3, Visible: true}
+	}
+	trace.Windows("before", rect, windows)
+	windows[23], windows[24] = windows[24], windows[23]
+	trace.Windows("reordered", rect, windows)
+	windows = append(windows[1:], Window{ID: 90000, Layer: 3, Visible: true})
+	trace.Windows("closed", rect, windows)
+
+	lines := strings.Split(strings.TrimSpace(string(awaitRows(t, path, `"step":"closed"`))), "\n")
+	if len(lines) != 3 {
+		t.Fatalf("got %d window samples, want 3", len(lines))
+	}
+	var before, reordered, closed Event
+	for i, event := range []*Event{&before, &reordered, &closed} {
+		if err := json.Unmarshal([]byte(lines[i]), event); err != nil {
+			t.Fatal(err)
+		}
+		if !event.WindowsTruncated {
+			t.Fatalf("%s: expected the window list to be marked truncated", event.Step)
+		}
+	}
+	if len(before.Windows) != 24 || before.Windows[23].ID != 24 {
+		t.Fatalf("unexpected window order before the swap: %+v", before.Windows)
+	}
+	if len(reordered.Windows) != 24 || reordered.Windows[23].ID != 25 {
+		t.Fatalf("reordering invented a window disappearance: %+v", reordered.Windows)
+	}
+	wantClosed := Window{ID: 1, Layer: 3, Visible: false}
+	if len(closed.Windows) != 25 || closed.Windows[24] != wantClosed {
+		t.Fatalf("actual disappearance was not reported: %+v", closed.Windows)
+	}
+}
+
 func TestRotateBoundedLog(t *testing.T) {
 	path := filepath.Join(t.TempDir(), Filename)
 	if err := os.WriteFile(path, make([]byte, maxBytes), 0600); err != nil {

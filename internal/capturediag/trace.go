@@ -16,6 +16,7 @@ import (
 
 const maxBytes = 1 << 20
 const queueCapacity = 128
+const maxWindowRows = 24
 const Filename = "capture-diagnostics.jsonl"
 
 type Recorder struct {
@@ -60,20 +61,21 @@ type Trace struct {
 	start    time.Time
 	mu       sync.Mutex
 	windows  map[uint32]uint32
-	visible  []Window
+	previous []Window
 }
 
 type Event struct {
-	Step     string           `json:"step"`
-	Source   string           `json:"source,omitempty"`
-	Result   string           `json:"result,omitempty"`
-	Action   string           `json:"action,omitempty"`
-	Rect     *image.Rectangle `json:"rect,omitempty"`
-	Overlay  uint32           `json:"overlay,omitempty"`
-	WindowID uint32           `json:"window,omitempty"`
-	Windows  []Window         `json:"windows,omitempty"`
-	Size     *image.Point     `json:"size,omitempty"`
-	SHA256   string           `json:"png_sha256,omitempty"`
+	Step             string           `json:"step"`
+	Source           string           `json:"source,omitempty"`
+	Result           string           `json:"result,omitempty"`
+	Action           string           `json:"action,omitempty"`
+	Rect             *image.Rectangle `json:"rect,omitempty"`
+	Overlay          uint32           `json:"overlay,omitempty"`
+	WindowID         uint32           `json:"window,omitempty"`
+	Windows          []Window         `json:"windows,omitempty"`
+	WindowsTruncated bool             `json:"windows_truncated,omitempty"`
+	Size             *image.Point     `json:"size,omitempty"`
+	SHA256           string           `json:"png_sha256,omitempty"`
 }
 
 type Window struct {
@@ -176,8 +178,10 @@ func (t *Trace) WindowID(id uint32) uint32 {
 	return t.alias(id)
 }
 
-// Windows replaces native IDs with aliases scoped to this capture. Windows
-// seen in the preceding sample that disappear are marked not visible.
+// Windows takes every on-screen window overlapping rect in front-to-back order.
+// Only the first maxWindowRows are logged as visible, with aliases scoped to this capture.
+// A previously logged window is marked not visible when the full sample no
+// longer lists it in the selected area.
 func (t *Trace) Windows(step string, rect image.Rectangle, windows []Window) {
 	if !t.Active() {
 		return
@@ -185,20 +189,24 @@ func (t *Trace) Windows(step string, rect image.Rectangle, windows []Window) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	seen := make(map[uint32]bool, len(windows))
-	rows := make([]Window, 0, len(windows)+len(t.visible))
 	for _, w := range windows {
-		w.ID = t.alias(w.ID)
 		seen[w.ID] = true
+	}
+	front := windows[:min(len(windows), maxWindowRows)]
+	rows := make([]Window, 0, len(front)+len(t.previous))
+	for _, w := range front {
+		w.ID = t.alias(w.ID)
 		rows = append(rows, w)
 	}
-	for _, w := range t.visible {
+	for _, w := range t.previous {
 		if !seen[w.ID] {
+			w.ID = t.alias(w.ID)
 			w.Visible = false
 			rows = append(rows, w)
 		}
 	}
-	t.visible = append(t.visible[:0], rows[:len(windows)]...)
-	t.Record(Event{Step: step, Rect: &rect, Windows: rows})
+	t.previous = append(t.previous[:0], front...)
+	t.Record(Event{Step: step, Rect: &rect, Windows: rows, WindowsTruncated: len(front) < len(windows)})
 }
 
 type traceKey struct{}
