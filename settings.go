@@ -1,10 +1,8 @@
 package main
 
 import (
+	"context"
 	"log"
-	"os"
-	"os/exec"
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -39,6 +37,9 @@ type settingsWindow struct {
 	recorder      ui.Signal[string]
 	heldMods      ui.Signal[ui.Modifiers]
 	recorderError ui.Signal[string]
+	cli           cliInstallation
+	cliStatus     ui.Signal[cliStatus]
+	cancelCLIPath context.CancelFunc
 }
 
 type shortcutItemDef struct {
@@ -67,6 +68,10 @@ func (a *app) openSettingsWindow() {
 	}
 	sw := &settingsWindow{
 		draft: a.cfg,
+		cli:   currentCLIInstallation(),
+	}
+	if sw.cli.installed() {
+		sw.cliStatus.Set(cliCheckingPATH)
 	}
 	a.setWin = sw
 	pos := a.placeCenteredPanel(settingsWinW, settingsWinH)
@@ -88,6 +93,9 @@ func (a *app) openSettingsWindow() {
 		}),
 	})
 	sw.win.OnClosed(func() {
+		if sw.cancelCLIPath != nil {
+			sw.cancelCLIPath()
+		}
 		wasRecording := sw.recordingID != ""
 		sw.recordingID = ""
 		if a.setWin == sw {
@@ -234,6 +242,9 @@ func (a *app) paintSettingsView(sw *settingsWindow) {
 					Labels: []string{locales.Appearance(), locales.Shortcuts(), locales.General()}, FillWidth: true,
 				}).OnChange(func() {
 					sw.tab = tab.Peek()
+					if sw.tab == 2 {
+						sw.checkCLIPath()
+					}
 					if sw.recordingID != "" {
 						a.stopShortcutRecording(sw, true)
 					}
@@ -474,7 +485,12 @@ func (a *app) paintSettingsGeneralTab(sw *settingsWindow) {
 	)
 	tahoe.SettingsSection(locales.CommandLineAndAgent(),
 		toggle("agent-ipc", locales.AgentConsentSwitch(), locales.AgentConsentDetail(), func(cfg *config.Settings) *bool { return &cfg.AllowAgentIPC }),
-		func() { a.commandLineSetting(sw) },
+		func() {
+			paintCommandLineSetting(sw.cliStatus.Get, func() {
+				sw.installCLI()
+				sw.checkCLIPath()
+			})
+		},
 	)
 	tahoe.SettingsSection(locales.SoftwareUpdates(),
 		func() { a.updateVersionSetting(sw) },
@@ -541,44 +557,62 @@ func (a *app) updateVersionSetting(sw *settingsWindow) {
 	})
 }
 
-func (a *app) commandLineSetting(sw *settingsWindow) {
-	home, homeErr := os.UserHomeDir()
-	exe, exeErr := os.Executable()
-	link := filepath.Join(home, ".local", "bin", "snipgo")
-	status := func() string {
-		target, err := os.Readlink(link)
-		if err != nil || target != exe {
-			return locales.CliNotInstalled()
-		}
-		if found, _ := exec.LookPath("snipgo"); found != link {
-			return locales.CliInstalledNeedsPath()
-		}
-		return locales.CliInstalled()
-	}
-	installed := ui.NewSignal(status())
+func paintCommandLineSetting(status func() cliStatus, install func()) {
 	tahoe.FormRow(tahoe.FormRowOptions{Label: locales.CommandLine(), Description: "~/.local/bin/snipgo", Control: func() {
-		miniPillBtn(nil, locales.InstallCLI(), false).OnClick(func() {
-			target, err := os.Readlink(link)
-			switch {
-			case err == nil && target == exe:
-				sw.setSavedBadge(locales.CliAlreadyInstalled())
-			case homeErr != nil || exeErr != nil:
-				sw.setSavedBadge(locales.CliPathNotFound())
-			default:
-				err := os.MkdirAll(filepath.Dir(link), 0755)
-				if err == nil {
-					err = os.Symlink(exe, link)
-				}
-				if err != nil {
-					sw.setSavedBadge(locales.CliInstallFailed(err.Error()))
-				} else {
-					installed.Set(status())
-					sw.setSavedBadge(locales.CliInstallDone())
-				}
+		ui.DynamicOn(func() bool { return status() != cliNotInstalled }, func(installed bool) {
+			if installed {
+				miniPillBtn(nil, locales.CliInstalled(), false).Key("cli-install").Disabled(true)
+				return
 			}
+			miniPillBtn(nil, locales.InstallCLI(), false).Key("cli-install").OnClick(install)
 		})
 	}})
-	ui.DynamicOn(installed.Get, func(value string) {
-		tahoe.StatusBadge(value, value != locales.CliNotInstalled())
-	})
+	ui.Text(func() string {
+		switch status() {
+		case cliNotInstalled:
+			return locales.CliNotInstalled()
+		case cliCheckingPATH:
+			return locales.CliPathChecking()
+		case cliOnPATH:
+			return locales.CliPathAvailable()
+		case cliMissingFromPATH:
+			return locales.CliPathMissing()
+		default:
+			return locales.CliPathCheckFailed()
+		}
+	}).Role(ui.RoleStatus).Style(s.Padding(0, 0, 7), s.FontSize(textSize(11.5)), s.TextColor(s.Palette.TextMuted))
+}
+
+func (sw *settingsWindow) installCLI() {
+	if sw.cliStatus.Peek() != cliNotInstalled {
+		return
+	}
+	if !sw.cli.valid() {
+		sw.setSavedBadge(locales.CliPathNotFound())
+		return
+	}
+	if err := sw.cli.install(); err != nil && !sw.cli.installed() {
+		sw.setSavedBadge(locales.CliInstallFailed(err.Error()))
+		return
+	}
+	sw.cliStatus.Set(cliCheckingPATH)
+	sw.setSavedBadge(locales.CliInstallDone())
+}
+
+func (sw *settingsWindow) checkCLIPath() {
+	if sw.cliStatus.Peek() != cliCheckingPATH || sw.cancelCLIPath != nil {
+		return
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	sw.cancelCLIPath = cancel
+	go func() {
+		status := sw.cli.loginPathStatus(ctx)
+		mygo.RunOnMain(func() {
+			if ctx.Err() == nil {
+				sw.cancelCLIPath = nil
+				sw.cliStatus.Set(status)
+			}
+			cancel()
+		})
+	}()
 }
