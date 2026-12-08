@@ -702,5 +702,8 @@
   "morePinActions": "More pin actions",
   "moreCaptureTools": "More capture tools",
   "captureAndRecording": "Capture & Recording",
-  "saveAndHistory": "Saving & History"
+  "saveAndHistory": "Saving & History",
+  "captureDiagnostics": "Capture diagnostics",
+  "captureDiagnosticsHint": "Record screenshot timing in capture-diagnostics.jsonl on this Mac. No image, clipboard content, or window title is saved. Nothing is uploaded.",
+  "openCaptureDiagnosticsFolder": "Open diagnostics folder"
 }

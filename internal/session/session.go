@@ -16,6 +16,7 @@ import (
 
 	"snipgo/internal/annotate"
 	"snipgo/internal/beautify"
+	"snipgo/internal/capturediag"
 	"snipgo/internal/crop"
 	"snipgo/internal/measure"
 	"snipgo/internal/uitext"
@@ -128,6 +129,9 @@ type Session struct {
 	KeepStartupFrame func() bool
 	// OnStartupFrameUnavailable reports a non-fatal failure to retain the pre-overlay frame.
 	OnStartupFrameUnavailable func()
+	CaptureDiagnostics        *capturediag.Recorder
+	DiagnosticWindows         func(*capturediag.Trace, string, image.Rectangle)
+	captureTrace              *capturediag.Trace
 	// CaptureRect 在实时透明蒙层确认后只采集选区矩形对应的屏幕像素。
 	CaptureRect func(ctx context.Context, sel image.Rectangle) (*image.NRGBA, error)
 	// PreviewFrame 返回蒙层打码/擦除/放大镜预览所用的像素快照（仅当其矩形恰为 sel 时返回）。
@@ -276,6 +280,17 @@ func (s *Session) RestoreAborted() bool {
 	return true
 }
 
+func (s *Session) beginCaptureTrace(source string) {
+	s.captureTrace = nil
+	if s.CaptureDiagnostics != nil {
+		s.captureTrace = s.CaptureDiagnostics.Begin()
+	}
+	s.captureTrace.Record(capturediag.Event{Step: "start_selection", Source: source})
+}
+
+// CaptureTrace returns the diagnostic trace for the current overlay, if enabled.
+func (s *Session) CaptureTrace() *capturediag.Trace { return s.captureTrace }
+
 // Annotations 返回当前选区的矢量标注画布（惰性初始化）。
 func (s *Session) Annotations() *annotate.Canvas {
 	if s.annot == nil {
@@ -314,6 +329,7 @@ func (s *Session) SetStartupPreview(show bool) []crop.Screen {
 			s.frames[i].Pixels = s.startupFrames[i].Pixels
 		}
 	}
+	s.captureTrace.Record(capturediag.Event{Step: "source_changed", Source: s.frameSource(false)})
 	return s.frames
 }
 
@@ -454,12 +470,14 @@ func (s *Session) StartLiveOCRFromMenu() {
 
 func (s *Session) startLive(preferFront, autoOCR bool) {
 	if s.phase == PhaseCapturing {
+		s.captureTrace.Record(capturediag.Event{Step: "start_ignored", Result: "capture_pending"})
 		return
 	}
 	if s.phase == PhaseSelecting || s.phase == PhaseAdjusting {
 		s.clearSelection()
 	}
 	s.gen++
+	s.beginCaptureTrace("live_entry")
 	if s.Allowed != nil {
 		if err := s.Allowed(); err != nil {
 			s.fail(err)
@@ -565,6 +583,7 @@ func (s *Session) startFrozen(preferFront, colorPicker bool) {
 		s.clearSelection()
 	}
 	s.gen++
+	s.beginCaptureTrace("frozen_entry")
 	if s.Allowed != nil {
 		if err := s.Allowed(); err != nil {
 			s.fail(err)
@@ -590,10 +609,13 @@ func (s *Session) kickFrozen(gen int) {
 		s.Launch(gen)
 		return
 	}
+	trace := s.captureTrace
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
-		snap, err := s.Capture(ctx)
+		trace.Record(capturediag.Event{Step: "startup_capture_begin"})
+		snap, err := s.Capture(capturediag.WithContext(ctx, trace))
+		trace.Record(capturediag.Event{Step: "startup_capture_end", Result: capturediag.Result(err)})
 		if errors.Is(err, context.DeadlineExceeded) {
 			err = uitext.WithText(errors.New("截图超时，请重试"), locales.CaptureTimeout)
 		}
@@ -747,6 +769,7 @@ func (s *Session) Cancel() {
 	if s.phase == PhaseIdle {
 		return
 	}
+	s.captureTrace.Record(capturediag.Event{Step: "cancel"})
 	s.gen++
 	s.clearSelection()
 }
@@ -1104,6 +1127,7 @@ func (s *Session) EndDrag() {
 			s.lockedWinRect = image.Rectangle{}
 			s.windowOnly = false
 			s.phase = PhaseAdjusting
+			s.captureTrace.Record(capturediag.Event{Step: "selection_locked", Source: "drag", Rect: &r})
 			if s.autoOCR {
 				s.OCR()
 			}

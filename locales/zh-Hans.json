@@ -1674,5 +1674,8 @@
   "morePinActions": "更多贴图操作",
   "moreCaptureTools": "更多截图工具",
   "captureAndRecording": "截图与录屏",
-  "saveAndHistory": "保存与历史"
+  "saveAndHistory": "保存与历史",
+  "captureDiagnostics": "截图诊断",
+  "captureDiagnosticsHint": "在本机的 capture-diagnostics.jsonl 中记录截图时序，省略截图像素、剪贴板内容及窗口标题。日志只保存在本机。",
+  "openCaptureDiagnosticsFolder": "打开诊断日志文件夹"
 }

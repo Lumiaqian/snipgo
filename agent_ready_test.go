@@ -269,7 +269,7 @@ func TestAgentReadySettingsAllTabs(t *testing.T) {
 	uitest.AssertAgentReady(t, tt, tab2Opts)
 	uitest.AssertThemeParity(t, tt, tab2Opts)
 	scroll := ui.Point{X: settingsWinW / 2, Y: settingsWinH / 2}
-	for _, label := range []string{locales.KeepStartupFrame(), locales.Seconds(3), locales.Seconds(5), locales.Seconds(10),
+	for _, label := range []string{locales.KeepStartupFrame(), locales.CaptureDiagnostics(), locales.OpenCaptureDiagnosticsFolder(), locales.Seconds(3), locales.Seconds(5), locales.Seconds(10),
 		"HEX", "RGB", "OKLCH", "Tailwind", locales.AgentConsentSwitch(), locales.InstallCLI(), locales.CheckForUpdates(), locales.ClearSkipped()} {
 		revealUIControl(t, tt, scroll, label)
 	}
