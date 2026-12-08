@@ -8496,3 +8496,39 @@ func SaveAndHistory() string {
 func (msgs Messages) SaveAndHistory() string {
 	return Catalog.Format(msgs.locale, "saveAndHistory", nil)
 }
+
+// CaptureDiagnostics says "截图诊断"
+// in the language the app shows.
+func CaptureDiagnostics() string {
+	return i18n.Say(func(l string) string { return In(l).CaptureDiagnostics() })
+}
+
+// CaptureDiagnostics says "截图诊断"
+// in the language of msgs.
+func (msgs Messages) CaptureDiagnostics() string {
+	return Catalog.Format(msgs.locale, "captureDiagnostics", nil)
+}
+
+// CaptureDiagnosticsHint says "在本机的 capture-diagnostics.jsonl …"
+// in the language the app shows.
+func CaptureDiagnosticsHint() string {
+	return i18n.Say(func(l string) string { return In(l).CaptureDiagnosticsHint() })
+}
+
+// CaptureDiagnosticsHint says "在本机的 capture-diagnostics.jsonl …"
+// in the language of msgs.
+func (msgs Messages) CaptureDiagnosticsHint() string {
+	return Catalog.Format(msgs.locale, "captureDiagnosticsHint", nil)
+}
+
+// OpenCaptureDiagnosticsFolder says "打开诊断日志文件夹"
+// in the language the app shows.
+func OpenCaptureDiagnosticsFolder() string {
+	return i18n.Say(func(l string) string { return In(l).OpenCaptureDiagnosticsFolder() })
+}
+
+// OpenCaptureDiagnosticsFolder says "打开诊断日志文件夹"
+// in the language of msgs.
+func (msgs Messages) OpenCaptureDiagnosticsFolder() string {
+	return Catalog.Format(msgs.locale, "openCaptureDiagnosticsFolder", nil)
+}

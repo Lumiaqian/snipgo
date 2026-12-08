@@ -169,3 +169,7 @@ func applyWindowAppearance(w *mygo.Window, appearance string) {
 		win.Send(selSetAppearance, uintptr(nsApp))
 	}
 }
+
+func nativeCaptureWindowID(w *mygo.Window) uint32 {
+	return uint32(objc.Send[int](objc.ID(w.NativeHandle()), objc.RegisterName("windowNumber")))
+}

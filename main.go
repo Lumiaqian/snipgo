@@ -25,6 +25,7 @@ import (
 	"snipgo/internal/agentipc"
 	"snipgo/internal/beautify"
 	"snipgo/internal/capture"
+	"snipgo/internal/capturediag"
 	"snipgo/internal/cli"
 	"snipgo/internal/config"
 	"snipgo/internal/crop"
@@ -47,6 +48,7 @@ type app struct {
 	agentServer         *agentipc.Server
 	tray                *mygo.Tray
 	session             *session.Session
+	captureDiagnostics  capturediag.Recorder
 	cfg                 config.Settings
 	userDataDir         string
 	picturesDir         string
@@ -194,8 +196,11 @@ func (a *app) ready() {
 	}
 
 	a.syncAgentServer()
+	a.syncCaptureDiagnostics()
 	a.session = &session.Session{
 		Allowed:                   a.allowCapture,
+		CaptureDiagnostics:        &a.captureDiagnostics,
+		DiagnosticWindows:         capture.DiagnosticWindows,
 		Live:                      a.liveSnapshot,
 		KeepStartupFrame:          func() bool { return a.cfg.KeepStartupFrame },
 		OnStartupFrameUnavailable: func() { a.showActionToast(locales.StartupFrameUnavailable()) },
@@ -282,6 +287,17 @@ func (a *app) registerAllShortcuts() {
 	})
 	_ = mygo.GlobalShortcut.Register(restoreShortcut, a.RestoreLastPin)
 	_ = mygo.GlobalShortcut.Register(unghostShortcut, a.restorePassthroughPins)
+}
+
+func (a *app) captureDiagnosticsPath() string {
+	if a.userDataDir == "" {
+		return ""
+	}
+	return filepath.Join(a.userDataDir, capturediag.Filename)
+}
+
+func (a *app) syncCaptureDiagnostics() {
+	a.captureDiagnostics.SetEnabled(a.captureDiagnosticsPath(), a.cfg.CaptureDiagnostics)
 }
 
 func (a *app) syncSessionColorFormat() {

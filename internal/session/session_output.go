@@ -11,6 +11,7 @@ import (
 
 	"snipgo/internal/annotate"
 	"snipgo/internal/beautify"
+	"snipgo/internal/capturediag"
 	"snipgo/internal/crop"
 	"snipgo/internal/uitext"
 	"snipgo/locales"
@@ -37,9 +38,45 @@ func (s *Session) Cutout() { s.confirm(ActionCutout) }
 // Template 采集当前选区（保留已绘矢量标注）并进入所见即所得「套模板工作台」。
 func (s *Session) Template() { s.confirm(ActionTemplate) }
 
+func (s *Session) frameSource(windowOnly bool) string {
+	if windowOnly {
+		return "window"
+	}
+	if s.live {
+		return "live"
+	}
+	if s.HasStartupFrame() {
+		return "startup"
+	}
+	return "frozen"
+}
+
+func actionName(act ConfirmAction) string {
+	switch act {
+	case ActionCopy:
+		return "copy"
+	case ActionSave:
+		return "save"
+	case ActionSaveAs:
+		return "save_as"
+	case ActionPin:
+		return "pin"
+	default:
+		return "other"
+	}
+}
+
+func (s *Session) sampleWindows(trace *capturediag.Trace, step string, rect image.Rectangle) {
+	if trace.Active() && s.DiagnosticWindows != nil {
+		s.DiagnosticWindows(trace, step, rect)
+	}
+}
+
 func (s *Session) confirm(act ConfirmAction) {
+	trace := s.captureTrace
 	r, winID, ok := s.targetSelection()
 	if !ok {
+		trace.Record(capturediag.Event{Step: "confirm_ignored", Action: actionName(act), Result: "no_target"})
 		return
 	}
 	if act == ActionOCR {
@@ -54,6 +91,13 @@ func (s *Session) confirm(act ConfirmAction) {
 	}
 	preset := s.beautifyPreset
 	scale := s.scaleForRect(r)
+	trace.Record(capturediag.Event{Step: "confirm", Action: actionName(act), Source: s.frameSource(useWinOnly), Rect: &r, WindowID: trace.WindowID(winID)})
+
+	closeSelection := func() {
+		s.sampleWindows(trace, "windows_before_hide", r)
+		s.clearSelection()
+		s.sampleWindows(trace, "windows_after_hide", r)
+	}
 
 	if !s.live && !useWinOnly {
 		img, err := crop.Crop(s.frames, r)
@@ -65,12 +109,12 @@ func (s *Session) confirm(act ConfirmAction) {
 			if len(items) > 0 {
 				annotate.Render(img, r, items)
 			}
-			s.clearSelection()
-			s.applyOutput(act, r, img, nil)
+			closeSelection()
+			s.applyOutput(trace, act, r, img, nil)
 			return
 		}
 		// 裁剪依赖冻结帧，必须同步完成；渲染标注/美化与 PNG 编码耗时可达数百毫秒，放到后台。
-		s.clearSelection()
+		closeSelection()
 		s.gen++
 		gen := s.gen
 		s.pending = nil
@@ -86,8 +130,10 @@ func (s *Session) confirm(act ConfirmAction) {
 		}
 		bg(func() {
 			out, outR := postProcessImage(img, r, scale, items, useBeautify, preset, useChrome)
+			trace.Record(capturediag.Event{Step: "encode_begin"})
 			b, err := s.encodePNG(out)
-			deliver := func() { s.DeliverEncoded(gen, act, outR, out, b, err) }
+			trace.Encoded(b, err)
+			deliver := func() { s.deliverEncoded(trace, gen, act, outR, out, b, err) }
 			if s.OnMain == nil {
 				deliver()
 				return
@@ -126,7 +172,7 @@ func (s *Session) confirm(act ConfirmAction) {
 			}
 		}
 	}
-	s.clearSelection()
+	closeSelection()
 	s.gen++
 	gen := s.gen
 	stash.gen = gen
@@ -135,15 +181,18 @@ func (s *Session) confirm(act ConfirmAction) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
+		ctx = capturediag.WithContext(ctx, trace)
 		var img *image.NRGBA
 		var err error
 		if useWinOnly {
 			img, err = s.CaptureWindow(ctx, winID, scale)
 			if err != nil && !errors.Is(err, context.DeadlineExceeded) && s.CaptureRect != nil {
 				// 窗口刚刚关闭或重绘时自动回退矩形采集。
+				trace.Record(capturediag.Event{Step: "frame_used", Source: "window_fallback_live"})
 				img, err = s.CaptureRect(ctx, r)
 			}
 		} else if preview != nil {
+			trace.Record(capturediag.Event{Step: "frame_used", Source: "annotation_preview"})
 			img = preview
 		} else {
 			img, err = s.CaptureRect(ctx, r)
@@ -158,9 +207,11 @@ func (s *Session) confirm(act ConfirmAction) {
 		// PNG 编码放在后台，避免在主线程上阻塞数百毫秒。
 		var encoded []byte
 		if err == nil && img != nil && !img.Bounds().Empty() && needsPNG(act) {
+			trace.Record(capturediag.Event{Step: "encode_begin"})
 			encoded, err = s.encodePNG(img)
+			trace.Encoded(encoded, err)
 		}
-		s.OnMain(func() { s.DeliverEncoded(gen, act, outR, img, encoded, err) })
+		s.OnMain(func() { s.deliverEncoded(trace, gen, act, outR, img, encoded, err) })
 	}()
 }
 
@@ -252,13 +303,19 @@ func (s *Session) DeliverRect(gen int, act ConfirmAction, r image.Rectangle, img
 
 // DeliverEncoded 在主线程交付已编码的截图结果：复制/贴图/保存/识字。
 func (s *Session) DeliverEncoded(gen int, act ConfirmAction, r image.Rectangle, img *image.NRGBA, pngBytes []byte, err error) {
+	s.deliverEncoded(s.captureTrace, gen, act, r, img, pngBytes, err)
+}
+
+func (s *Session) deliverEncoded(trace *capturediag.Trace, gen int, act ConfirmAction, r image.Rectangle, img *image.NRGBA, pngBytes []byte, err error) {
 	if gen != s.gen || s.phase != PhaseCapturing {
+		trace.Record(capturediag.Event{Step: "result_discarded", Action: actionName(act)})
 		return
 	}
 	s.phase = PhaseIdle
 	pending := s.pending
 	s.pending = nil
 	if err != nil || img == nil || img.Bounds().Empty() {
+		trace.Record(capturediag.Event{Step: "result_failed", Action: actionName(act)})
 		// 采集失败：保留选区与标注供用户恢复，再向 UI 报错。
 		if pending != nil && pending.gen == gen {
 			s.aborted = pending
@@ -293,7 +350,7 @@ func (s *Session) DeliverEncoded(gen int, act ConfirmAction, r image.Rectangle, 
 		}
 		return
 	}
-	s.applyOutput(act, r, img, pngBytes)
+	s.applyOutput(trace, act, r, img, pngBytes)
 }
 
 // CropFrozenSelection 在冻结模式下裁剪当前选区原图（不关闭选区，供选区内一键自动脱敏使用）。
@@ -308,13 +365,16 @@ func (s *Session) CropFrozenSelection() (*image.NRGBA, image.Rectangle, bool) {
 	return img, s.sel, true
 }
 
-func (s *Session) applyOutput(act ConfirmAction, r image.Rectangle, img *image.NRGBA, pngBytes []byte) {
+func (s *Session) applyOutput(trace *capturediag.Trace, act ConfirmAction, r image.Rectangle, img *image.NRGBA, pngBytes []byte) {
 	if len(pngBytes) > 0 && img != nil && s.OnOutput != nil && act != ActionOCR {
 		s.OnOutput(pngBytes, img.Bounds().Dx(), img.Bounds().Dy(), s.scaleForRect(r))
 	}
 	switch act {
 	case ActionCopy:
-		if err := s.Clip.WritePNG(pngBytes); err != nil {
+		trace.Record(capturediag.Event{Step: "clipboard_write_begin"})
+		err := s.Clip.WritePNG(pngBytes)
+		trace.Record(capturediag.Event{Step: "clipboard_write_end", Result: capturediag.Result(err)})
+		if err != nil {
 			s.fail(uitext.WithText(errors.New("复制到剪贴板失败"), locales.CaptureClipboardFailed))
 			return
 		}

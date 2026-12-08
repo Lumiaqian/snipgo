@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"snipgo/internal/annotate"
+	"snipgo/internal/capturediag"
 	"snipgo/internal/crop"
 	"snipgo/internal/session"
 )
@@ -132,11 +133,22 @@ func (a *app) HideSelection() {
 	a.resetPreviewSnapshot()
 	old := a.overlays
 	a.overlays = nil
+	var trace *capturediag.Trace
+	if a.session != nil {
+		trace = a.session.CaptureTrace()
+	}
 	for _, o := range old {
 		o.closing = true
 		if o.win != nil {
+			var id uint32
+			if trace.Active() {
+				id = trace.WindowID(nativeCaptureWindowID(o.win))
+			}
+			trace.Record(capturediag.Event{Step: "overlay_hide", Overlay: id})
 			o.win.Hide()
+			trace.Record(capturediag.Event{Step: "overlay_close", Overlay: id})
 			o.win.Close()
+			trace.Record(capturediag.Event{Step: "overlay_closed", Overlay: id})
 		}
 	}
 }

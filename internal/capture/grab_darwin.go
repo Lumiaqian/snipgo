@@ -17,6 +17,7 @@ import (
 	"github.com/ebitengine/purego/cstrings"
 	"github.com/ebitengine/purego/objc"
 
+	"snipgo/internal/capturediag"
 	"snipgo/internal/crop"
 	"snipgo/internal/uitext"
 	"snipgo/locales"
@@ -215,6 +216,11 @@ func Grab(ctx context.Context, displays []Display, excludeTitle string) ([]crop.
 // GrabRect 只采集选区 sel 命中的显示器局部区域（使用 SCStreamConfiguration.sourceRect），
 // 并拼接成最终裁剪图像，避免整屏采集带来的启动延迟和内存开销。
 func GrabRect(ctx context.Context, displays []Display, sel image.Rectangle, excludeTitle string) (*image.NRGBA, error) {
+	trace := capturediag.FromContext(ctx)
+	if trace.Active() {
+		DiagnosticWindows(trace, "windows_before_capture", sel)
+		defer DiagnosticWindows(trace, "windows_after_capture", sel)
+	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -383,11 +389,19 @@ func GrabWindow(ctx context.Context, winID uint32, scale float64) (*image.NRGBA,
 	}
 	ch := make(chan objcResult, 1)
 	done := make(chan struct{})
+	trace := capturediag.FromContext(ctx)
 	block := objc.NewBlock(func(_ objc.Block, cg unsafe.Pointer, nsErr objc.ID) {
 		defer close(done)
 		defer releaseCfg()
+		result := "ok"
+		if cg == nil || nsErr != 0 {
+			result = "error"
+		}
+		trace.Record(capturediag.Event{Step: "sck_callback", Result: result})
 		ch <- shotResult(cg, nsErr)
 	})
+	dimensions := image.Pt(wantW, wantH)
+	trace.Record(capturediag.Event{Step: "sck_request", Size: &dimensions})
 	objc.ID(objc.GetClass("SCScreenshotManager")).Send(selCapture, filter, config, block)
 	r, err := waitObjC(ctx, ch, done, block)
 	if err != nil {
@@ -477,11 +491,19 @@ func captureDisplay(ctx context.Context, display, excluded objc.ID, srcRect *cgR
 
 	ch := make(chan objcResult, 1)
 	done := make(chan struct{})
+	trace := capturediag.FromContext(ctx)
 	block := objc.NewBlock(func(_ objc.Block, cg unsafe.Pointer, nsErr objc.ID) {
 		defer close(done)
 		defer releaseCfg()
+		result := "ok"
+		if cg == nil || nsErr != 0 {
+			result = "error"
+		}
+		trace.Record(capturediag.Event{Step: "sck_callback", Result: result})
 		ch <- shotResult(cg, nsErr)
 	})
+	dimensions := image.Pt(width, height)
+	trace.Record(capturediag.Event{Step: "sck_request", Size: &dimensions})
 	objc.ID(objc.GetClass("SCScreenshotManager")).Send(selCapture, filter, config, block)
 	r, err := waitObjC(ctx, ch, done, block)
 	if err != nil {

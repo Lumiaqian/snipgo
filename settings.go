@@ -161,6 +161,7 @@ func (a *app) applyAndSaveSettings(next config.Settings) {
 	prevAuto := a.cfg.AutoCheckUpdates
 	prevPre := a.cfg.IncludePrereleases
 	a.cfg = next
+	a.syncCaptureDiagnostics()
 	if sw := a.setWin; sw != nil {
 		sw.draft = next
 		sw.draftChanged()
@@ -481,6 +482,14 @@ func (a *app) paintSettingsGeneralTab(sw *settingsWindow) {
 					sw.draft.ColorFormat = values[choice.Peek()]
 					a.commitSettings(sw, locales.SettingsSaved())
 				})
+		},
+		toggle("capture-diagnostics", locales.CaptureDiagnostics(), locales.CaptureDiagnosticsHint(), func(cfg *config.Settings) *bool { return &cfg.CaptureDiagnostics }),
+		func() {
+			miniPillBtn(nil, locales.OpenCaptureDiagnosticsFolder(), false).OnClick(func() {
+				if a.userDataDir != "" {
+					_ = mygo.Shell.OpenPath(a.userDataDir)
+				}
+			})
 		},
 	)
 	tahoe.SettingsSection(locales.CommandLineAndAgent(),

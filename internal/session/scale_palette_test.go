@@ -66,11 +66,11 @@ func TestApplyOutputReportsDisplayScale(t *testing.T) {
 	var got float64
 	s.OnOutput = func(_ []byte, _, _ int, scale float64) { got = scale }
 	img := image.NewNRGBA(image.Rect(0, 0, 10, 10))
-	s.applyOutput(ActionSave, image.Rect(10, 10, 20, 20), img, []byte("p"))
+	s.applyOutput(nil, ActionSave, image.Rect(10, 10, 20, 20), img, []byte("p"))
 	if got != 1 {
 		t.Fatalf("1x 显示器 scale = %v, want 1", got)
 	}
-	s.applyOutput(ActionSave, image.Rect(110, 10, 120, 20), img, []byte("p"))
+	s.applyOutput(nil, ActionSave, image.Rect(110, 10, 120, 20), img, []byte("p"))
 	if got != 3 {
 		t.Fatalf("3x 显示器 scale = %v, want 3", got)
 	}
