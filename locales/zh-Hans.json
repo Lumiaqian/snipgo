@@ -193,7 +193,6 @@
   "clearSkipped": "清除跳过",
   "clearText": "清空文字",
   "clearedSkipped": "✓ 已清除跳过版本",
-  "cliAlreadyInstalled": "命令行工具已安装",
   "cliInstallDone": "已安装命令行工具",
   "cliInstallFailed": "安装失败：{detail}",
   "@cliInstallFailed": {
@@ -203,9 +202,12 @@
       }
     }
   },
-  "cliInstalled": "已安装 · ~/.local/bin/snipgo",
-  "cliInstalledNeedsPath": "已安装 · ~/.local/bin/snipgo · 请将 ~/.local/bin 加入 PATH",
+  "cliInstalled": "已安装",
   "cliNotInstalled": "未安装",
+  "cliPathAvailable": "登录 shell 可通过 PATH 找到 snipgo。",
+  "cliPathChecking": "正在检查登录 shell 的 PATH…",
+  "cliPathCheckFailed": "无法检查登录 shell 的 PATH。",
+  "cliPathMissing": "登录 shell 的 PATH 未指向此 SnipGo。请将 ~/.local/bin 加入 PATH，并排在其他同名命令所在目录之前。",
   "cliPathNotFound": "无法定位用户目录或 SnipGo",
   "cliRecordHelp": "默认静音。--window 配合 --system-audio 仅录制目标应用的音频，可能包含该应用其他窗口或标签页的声音。无法确认隔离时，在采集前报错。--rect 配合 --system-audio 录制系统音频。Agent 不可开启麦克风。GIF 无音轨，请使用 MP4 验证声音。",
   "cliTemplateHelp": "--theme 使用 template --list --json 返回的从 0 开始的主题序号。review 保留旧版顺序：0 问题、1 待评审、2 已修复、3 说明。省略 --theme 时使用 0。",
