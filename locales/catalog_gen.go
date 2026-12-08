@@ -1177,18 +1177,6 @@ func (msgs Messages) ClearedSkipped() string {
 	return Catalog.Format(msgs.locale, "clearedSkipped", nil)
 }
 
-// CliAlreadyInstalled says "命令行工具已安装"
-// in the language the app shows.
-func CliAlreadyInstalled() string {
-	return i18n.Say(func(l string) string { return In(l).CliAlreadyInstalled() })
-}
-
-// CliAlreadyInstalled says "命令行工具已安装"
-// in the language of msgs.
-func (msgs Messages) CliAlreadyInstalled() string {
-	return Catalog.Format(msgs.locale, "cliAlreadyInstalled", nil)
-}
-
 // CliInstallDone says "已安装命令行工具"
 // in the language the app shows.
 func CliInstallDone() string {
@@ -1213,28 +1201,16 @@ func (msgs Messages) CliInstallFailed(detail string) string {
 	return Catalog.Format(msgs.locale, "cliInstallFailed", map[string]any{"detail": detail})
 }
 
-// CliInstalled says "已安装 · ~/.local/bin/snipgo"
+// CliInstalled says "已安装"
 // in the language the app shows.
 func CliInstalled() string {
 	return i18n.Say(func(l string) string { return In(l).CliInstalled() })
 }
 
-// CliInstalled says "已安装 · ~/.local/bin/snipgo"
+// CliInstalled says "已安装"
 // in the language of msgs.
 func (msgs Messages) CliInstalled() string {
 	return Catalog.Format(msgs.locale, "cliInstalled", nil)
-}
-
-// CliInstalledNeedsPath says "已安装 · ~/.local/bin/snipgo · 请将 ~/.local/bin 加入 PATH"
-// in the language the app shows.
-func CliInstalledNeedsPath() string {
-	return i18n.Say(func(l string) string { return In(l).CliInstalledNeedsPath() })
-}
-
-// CliInstalledNeedsPath says "已安装 · ~/.local/bin/snipgo · 请将 ~/.local/bin 加入 PATH"
-// in the language of msgs.
-func (msgs Messages) CliInstalledNeedsPath() string {
-	return Catalog.Format(msgs.locale, "cliInstalledNeedsPath", nil)
 }
 
 // CliNotInstalled says "未安装"
@@ -1247,6 +1223,54 @@ func CliNotInstalled() string {
 // in the language of msgs.
 func (msgs Messages) CliNotInstalled() string {
 	return Catalog.Format(msgs.locale, "cliNotInstalled", nil)
+}
+
+// CliPathAvailable says "登录 shell 可通过 PATH 找到 snipgo。"
+// in the language the app shows.
+func CliPathAvailable() string {
+	return i18n.Say(func(l string) string { return In(l).CliPathAvailable() })
+}
+
+// CliPathAvailable says "登录 shell 可通过 PATH 找到 snipgo。"
+// in the language of msgs.
+func (msgs Messages) CliPathAvailable() string {
+	return Catalog.Format(msgs.locale, "cliPathAvailable", nil)
+}
+
+// CliPathChecking says "正在检查登录 shell 的 PATH…"
+// in the language the app shows.
+func CliPathChecking() string {
+	return i18n.Say(func(l string) string { return In(l).CliPathChecking() })
+}
+
+// CliPathChecking says "正在检查登录 shell 的 PATH…"
+// in the language of msgs.
+func (msgs Messages) CliPathChecking() string {
+	return Catalog.Format(msgs.locale, "cliPathChecking", nil)
+}
+
+// CliPathCheckFailed says "无法检查登录 shell 的 PATH。"
+// in the language the app shows.
+func CliPathCheckFailed() string {
+	return i18n.Say(func(l string) string { return In(l).CliPathCheckFailed() })
+}
+
+// CliPathCheckFailed says "无法检查登录 shell 的 PATH。"
+// in the language of msgs.
+func (msgs Messages) CliPathCheckFailed() string {
+	return Catalog.Format(msgs.locale, "cliPathCheckFailed", nil)
+}
+
+// CliPathMissing says "登录 shell 的 PATH 未指向此 SnipGo。请将 ~/.local/bin 加入 PATH…"
+// in the language the app shows.
+func CliPathMissing() string {
+	return i18n.Say(func(l string) string { return In(l).CliPathMissing() })
+}
+
+// CliPathMissing says "登录 shell 的 PATH 未指向此 SnipGo。请将 ~/.local/bin 加入 PATH…"
+// in the language of msgs.
+func (msgs Messages) CliPathMissing() string {
+	return Catalog.Format(msgs.locale, "cliPathMissing", nil)
 }
 
 // CliPathNotFound says "无法定位用户目录或 SnipGo"
