@@ -420,46 +420,9 @@ func (a *app) paintOCRView(ow *ocrWindow) {
 				})
 			})
 
-			body := ui.Column().Style(s.Grow(1), s.Basis(0), s.MinHeight(0), s.Width(s.Fill))
-			body.Children(func() {
-				tahoe.ScrollBody(func() {
-					content := tahoe.Card(ui.Column().Style(s.Width(s.Fill), s.Height(func() float32 {
-						reserve := float32(16)
-						if loaded() && len(ow.links) > 0 {
-							reserve += 78
-						}
-						return max(152, body.Size().Get().Height-reserve)
-					}), s.Overflow(s.Clip)))
-					content.Children(func() {
-						ui.DynamicOn(func() struct {
-							ready     bool
-							mode, raw int
-						} {
-							return struct {
-								ready     bool
-								mode, raw int
-							}{loaded(), ow.selectedMode.Get(), ow.raw.Get()}
-						}, func(state struct {
-							ready     bool
-							mode, raw int
-						}) {
-							switch {
-							case !state.ready:
-								paintOCREmptyState(iconOCR, s.Palette.Accent, locales.OcrWorking(), locales.OcrLocalHint(), false)
-							case ow.err != nil:
-								paintOCREmptyState(iconClose, s.Palette.Danger, locales.OcrFailed(), uitext.Error(ow.err), true)
-							case ow.text == "":
-								paintOCREmptyState(iconOCR, s.Palette.TextMuted, locales.OcrEmpty(), locales.OcrEmptyHint(), false)
-							case ow.hasTable && state.mode != int(ocrModePlain) && state.raw == 0 && len(ow.table.Rows) > 0:
-								paintOCRTableView(ow)
-							default:
-								paintOCRTextView(ow)
-							}
-						})
-					})
-					ui.Show(func() bool { return loaded() && len(ow.links) > 0 }, func() { paintOCRLinks(ow) })
-				})
-			})
+			// The format switch changes the viewport when recognition finishes.
+			// Mount a fresh body so its first frame never uses the loading height.
+			ui.DynamicOn(loaded, func(ready bool) { paintOCRBody(ow, ready) })
 
 			ui.Row().Style(s.Padding(8, 18), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8), s.Shrink(0)).Children(func() {
 				compact := func() bool { return c.Size().Get().Width < textSize(360)() }
@@ -490,6 +453,47 @@ func (a *app) paintOCRView(ow *ocrWindow) {
 					})
 				})
 			})
+		})
+	})
+}
+
+func paintOCRBody(ow *ocrWindow, ready bool) {
+	hasLinks := ready && len(ow.links) > 0
+	body := ui.Column().Style(s.Grow(1), s.Basis(0), s.MinHeight(0), s.Width(s.Fill))
+	body.Children(func() {
+		tahoe.ScrollBody(func() {
+			content := tahoe.Card(ui.Column().Style(s.Width(s.Fill), s.Height(func() float32 {
+				reserve := float32(16)
+				if hasLinks {
+					// Two links at most, then the expand button. The outer
+					// scroll view handles extra rows after expansion.
+					rows := float32(min(len(ow.links), 3))
+					reserve += 12 + 16 + rows*textSize(26)() + (rows-1)*5
+				}
+				return max(152, body.Size().Get().Height-reserve)
+			}), s.Overflow(s.Clip)))
+			content.Children(func() {
+				type viewMode struct{ mode, raw int }
+				ui.DynamicOn(func() viewMode {
+					return viewMode{ow.selectedMode.Get(), ow.raw.Get()}
+				}, func(state viewMode) {
+					switch {
+					case !ready:
+						paintOCREmptyState(iconOCR, s.Palette.Accent, locales.OcrWorking(), locales.OcrLocalHint(), false)
+					case ow.err != nil:
+						paintOCREmptyState(iconClose, s.Palette.Danger, locales.OcrFailed(), uitext.Error(ow.err), true)
+					case ow.text == "":
+						paintOCREmptyState(iconOCR, s.Palette.TextMuted, locales.OcrEmpty(), locales.OcrEmptyHint(), false)
+					case ow.hasTable && state.mode != int(ocrModePlain) && state.raw == 0 && len(ow.table.Rows) > 0:
+						paintOCRTableView(ow)
+					default:
+						paintOCRTextView(ow)
+					}
+				})
+			})
+			if hasLinks {
+				paintOCRLinks(ow)
+			}
 		})
 	})
 }
