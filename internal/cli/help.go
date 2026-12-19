@@ -18,6 +18,8 @@ func localizeHelp(help fields) {
 	}
 	m := locales.In(tag)
 	switch help["command"] {
+	case "clipboard", "timeline":
+		help["access"] = m.ClipAgentDetail()
 	case "template":
 		help["theme"] = m.CliTemplateHelp()
 	case "record":

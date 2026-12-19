@@ -15,6 +15,10 @@ import (
 
 // Settings 是用户可配置的全部偏好项。
 type Settings struct {
+	RecordClipboard     bool   `json:"record_clipboard,omitempty"`
+	ClipboardDays       int    `json:"clipboard_days,omitempty"`
+	ClipboardExclusions string `json:"clipboard_exclusions,omitempty"`
+	AllowAgentClipboard bool   `json:"allow_agent_clipboard,omitempty"`
 	AllowAgentIPC       bool   `json:"allow_agent_ipc,omitempty"`
 	RecordCountdown     bool   `json:"record_countdown"`
 	RecordFormat        int    `json:"record_format,omitempty"`
@@ -64,6 +68,7 @@ func Default(defaultPicturesDir string) Settings {
 		saveDir = filepath.Join(saveDir, "SnipGo")
 	}
 	return Settings{
+		ClipboardDays:   7,
 		RecordCountdown: true, RecordWidth: 1, RecordRate: 1,
 		SnipShortcut:        "Cmd+Shift+2",
 		OCRShortcut:         "Alt+Cmd+O",
@@ -91,6 +96,9 @@ func Default(defaultPicturesDir string) Settings {
 // Normalize 修正空字段或越界参数。
 func (s *Settings) Normalize(defaultPicturesDir string) {
 	def := Default(defaultPicturesDir)
+	if s.ClipboardDays != 1 && s.ClipboardDays != 7 && s.ClipboardDays != 30 {
+		s.ClipboardDays = def.ClipboardDays
+	}
 	if strings.TrimSpace(s.SnipShortcut) == "" {
 		s.SnipShortcut = def.SnipShortcut
 	}

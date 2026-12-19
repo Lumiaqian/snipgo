@@ -45,6 +45,7 @@ const (
 
 // app 是菜单栏里的 SnipGo。关窗不退出，只从菜单退出。
 type app struct {
+	clips               clipboardHistory
 	agentServer         *agentipc.Server
 	tray                *mygo.Tray
 	session             *session.Session
@@ -138,6 +139,7 @@ func main() {
 			return
 		}
 		a.quitting = true
+		a.clips.stop()
 		a.stopAgentServer()
 		if a.session != nil {
 			a.session.Cancel()
@@ -195,6 +197,7 @@ func (a *app) ready() {
 		}
 	}
 
+	a.syncClipboard()
 	a.syncAgentServer()
 	a.syncCaptureDiagnostics()
 	a.session = &session.Session{

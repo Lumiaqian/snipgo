@@ -14,7 +14,9 @@ import (
 	"snipgo/internal/agentipc"
 	"snipgo/internal/beautify"
 	"snipgo/internal/capture"
+	"snipgo/internal/cliplog"
 	"strings"
+	"time"
 )
 
 func (a *app) stopAgentServer() {
@@ -41,6 +43,7 @@ func (a *app) syncAgentServer() {
 }
 
 type agentParams struct {
+	Query                                    cliplog.Query
 	Limit                                    int
 	Latest                                   bool
 	App, Text, Color, Image, Rect, Extension string
@@ -80,6 +83,16 @@ func (a *app) agentUIRequest(method string, p agentParams) agentipc.Response {
 	switch method {
 	case "status":
 		return agentipc.Response{OK: true, Data: map[string]any{"screen_capture_authorized": capture.HasPermission()}}
+	case "clipboard", "timeline":
+		if !a.cfg.AllowAgentIPC || !a.cfg.AllowAgentClipboard {
+			return agentipc.Response{ErrorCode: "PERMISSION_DENIED", Message: "clipboard history access is disabled"}
+		}
+		cutoff, ok := p.Query.Validate(time.Now(), method == "timeline")
+		if !ok {
+			return agentipc.Response{ErrorCode: "INVALID_ARGS", Message: "invalid clipboard query"}
+		}
+		entries := p.Query.Filter(a.timeline(method == "timeline"), cutoff)
+		return agentipc.Response{OK: true, Data: map[string]any{"entries": entries}}
 	case "history":
 		if p.Latest {
 			p.Limit = 1
