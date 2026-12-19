@@ -30,6 +30,8 @@ var (
 )
 
 type historyWindow struct {
+	timeline       ui.Signal[bool]
+	targetPID      int32
 	win            *mygo.Window
 	entries        []store.Entry
 	thumbs         map[string]*ui.Bitmap // 仅主线程访问
@@ -235,8 +237,10 @@ func (a *app) historySave(hw *historyWindow, e store.Entry) {
 func (a *app) openHistoryWindow() {
 	a.closeHistoryWindow()
 	hw := &historyWindow{
-		thumbs: map[string]*ui.Bitmap{},
+		targetPID: frontPID(),
+		thumbs:    map[string]*ui.Bitmap{},
 	}
+	hw.timeline.Set(a.cfg.RecordClipboard)
 	a.histWin = hw
 	a.reloadHistoryWindow()
 
@@ -298,54 +302,59 @@ func (a *app) paintHistoryView(hw *historyWindow) {
 	_ = c.Locale()
 	withAppTheme(func() {
 		handlePanelWindowShortcuts(a.closeHistoryWindow)
-		digits := [...]ui.Key{ui.Key1, ui.Key2, ui.Key3, ui.Key4, ui.Key5, ui.Key6, ui.Key7, ui.Key8, ui.Key9}
-		for index, key := range digits {
-			ui.Shortcut(0, key, func() {
-				if index < len(hw.entries) {
-					hw.historyCopy(hw.entries[index])
-				}
-			})
-		}
+		ui.Show(hw.timeline.Get, func() { a.paintTimeline(hw) }, func() { a.paintScreenshotHistory(hw) })
+	})
+}
 
-		tahoe.PanelEnter(tahoe.ContentPanel(hw.win)).Children(func() {
-			count := func() int { _ = hw.entriesChanged.Get(); return len(hw.entries) }
-			ui.DynamicOn(count, func(n int) {
-				tahoe.PanelHeader(iconHistory, locales.HistoryCount(n), func() {
-					if n > 0 {
-						miniPillBtn(iconTrash, locales.ClearAll(), false).
-							Style(s.Hover(s.TextColor(s.Palette.Danger))).OnClick(func() {
-							if a.history != nil {
-								a.history.Clear()
-								a.reloadHistoryWindow()
-								a.refreshMenu()
-							}
-						})
-					}
-				})
-			})
-			ui.DynamicOn(func() string { return hw.badge.Text(hw.statusBadge) }, func(msg string) {
-				if msg != "" {
-					ui.Row().Style(s.Padding(0, 18, 6), s.Justify(s.End)).Children(func() {
-						tahoe.StatusBadge(msg, true)
+func (a *app) paintScreenshotHistory(hw *historyWindow) {
+	digits := [...]ui.Key{ui.Key1, ui.Key2, ui.Key3, ui.Key4, ui.Key5, ui.Key6, ui.Key7, ui.Key8, ui.Key9}
+	for index, key := range digits {
+		ui.Shortcut(0, key, func() {
+			if index < len(hw.entries) {
+				hw.historyCopy(hw.entries[index])
+			}
+		})
+	}
+
+	tahoe.PanelEnter(tahoe.ContentPanel(hw.win)).Children(func() {
+		count := func() int { _ = hw.entriesChanged.Get(); return len(hw.entries) }
+		ui.DynamicOn(count, func(n int) {
+			tahoe.PanelHeader(iconHistory, locales.HistoryCount(n), func() {
+				if n > 0 {
+					miniPillBtn(iconTrash, locales.ClearAll(), false).
+						Style(s.Hover(s.TextColor(s.Palette.Danger))).OnClick(func() {
+						if a.history != nil {
+							a.history.Clear()
+							a.reloadHistoryWindow()
+							a.refreshMenu()
+						}
 					})
 				}
+				miniPillBtn(nil, locales.ClipTitle(), false).OnClick(func() { hw.timeline.Set(true) })
 			})
-			ui.Show(func() bool { return count() == 0 }, func() {
-				ui.Column().Style(s.Grow(1), s.Padding(16, 18, 24), s.Align(s.Center), s.Justify(s.Center), s.Gap(8)).Children(func() {
-					ui.Icon(iconHistory).AccessHidden(true).Style(s.FontSize(26), s.TextColor(s.Palette.TextMuted))
-					ui.Text(locales.HistoryEmpty()).Style(s.FontSize(textSize(13.5)))
-					ui.Text(locales.HistoryEmptyHint()).Style(s.FontSize(textSize(11.5)), s.TextColor(s.Palette.TextMuted))
+		})
+		ui.DynamicOn(func() string { return hw.badge.Text(hw.statusBadge) }, func(msg string) {
+			if msg != "" {
+				ui.Row().Style(s.Padding(0, 18, 6), s.Justify(s.End)).Children(func() {
+					tahoe.StatusBadge(msg, true)
 				})
-			}, func() {
-				ui.Text(locales.HistoryInstructions()).Style(s.Padding(0, 18, 8), s.Shrink(0),
-					s.FontSize(textSize(11)), s.TextColor(s.Palette.TextMuted))
-				tahoe.ScrollBody(func() {
-					ui.Box().Style(s.Width(s.Fill), s.Columns(s.Tracks(s.Fr(1), s.Fr(1))), s.Gap(10)).Children(func() {
-						ui.DynamicOn(hw.entriesChanged.Get, func(uint64) {
-							for i, entry := range hw.entries {
-								a.paintHistoryCard(hw, i+1, entry)
-							}
-						})
+			}
+		})
+		ui.Show(func() bool { return count() == 0 }, func() {
+			ui.Column().Style(s.Grow(1), s.Padding(16, 18, 24), s.Align(s.Center), s.Justify(s.Center), s.Gap(8)).Children(func() {
+				ui.Icon(iconHistory).AccessHidden(true).Style(s.FontSize(26), s.TextColor(s.Palette.TextMuted))
+				ui.Text(locales.HistoryEmpty()).Style(s.FontSize(textSize(13.5)))
+				ui.Text(locales.HistoryEmptyHint()).Style(s.FontSize(textSize(11.5)), s.TextColor(s.Palette.TextMuted))
+			})
+		}, func() {
+			ui.Text(locales.HistoryInstructions()).Style(s.Padding(0, 18, 8), s.Shrink(0),
+				s.FontSize(textSize(11)), s.TextColor(s.Palette.TextMuted))
+			tahoe.ScrollBody(func() {
+				ui.Box().Style(s.Width(s.Fill), s.Columns(s.Tracks(s.Fr(1), s.Fr(1))), s.Gap(10)).Children(func() {
+					ui.DynamicOn(hw.entriesChanged.Get, func(uint64) {
+						for i, entry := range hw.entries {
+							a.paintHistoryCard(hw, i+1, entry)
+						}
 					})
 				})
 			})

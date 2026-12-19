@@ -157,6 +157,7 @@ func (a *app) applyAndSaveSettings(next config.Settings) {
 	if next.OpenAtLogin != a.cfg.OpenAtLogin && mygo.App.IsReady() {
 		_ = mygo.App.SetOpenAtLogin(next.OpenAtLogin)
 	}
+	clipsChanged := next.RecordClipboard != a.cfg.RecordClipboard || next.ClipboardDays != a.cfg.ClipboardDays || next.ClipboardExclusions != a.cfg.ClipboardExclusions
 	ipcChanged := next.AllowAgentIPC != a.cfg.AllowAgentIPC
 	prevAuto := a.cfg.AutoCheckUpdates
 	prevPre := a.cfg.IncludePrereleases
@@ -165,6 +166,9 @@ func (a *app) applyAndSaveSettings(next config.Settings) {
 	if sw := a.setWin; sw != nil {
 		sw.draft = next
 		sw.draftChanged()
+	}
+	if clipsChanged {
+		a.syncClipboard()
 	}
 	if ipcChanged {
 		a.syncAgentServer()
@@ -460,6 +464,27 @@ func (a *app) paintSettingsGeneralTab(sw *settingsWindow) {
 			a.settingsSwitch(sw, "save-history", locales.SaveHistorySwitch(), "", func(cfg config.Settings) bool {
 				return !cfg.DisableHistory
 			}, func(on bool) { sw.draft.DisableHistory = !on })
+		},
+	)
+	tahoe.SettingsSection(locales.ClipTitle(),
+		toggle("clipboard-record", locales.ClipEnable(), locales.ClipDetails(), func(cfg *config.Settings) *bool { return &cfg.RecordClipboard }),
+		func() {
+			days := []int{1, 7, 30}
+			selection := settingSelection(func() int { return sw.settings.Get().ClipboardDays }, days, 1)
+			segmentedSettingsRow("clipboard-days", locales.ClipKeep(), selection, []string{locales.ClipDays("1"), locales.ClipDays("7"), locales.ClipDays("30")}, func() {
+				sw.draft.ClipboardDays = days[selection.Peek()]
+				a.commitSettings(sw, locales.SettingsSaved())
+			})
+		},
+		func() {
+			excluded := ui.NewSignal(sw.draft.ClipboardExclusions)
+			ui.Watch(func() string { return sw.settings.Get().ClipboardExclusions }, func(v, _ string) { excluded.Set(v) })
+			save := func() { sw.draft.ClipboardExclusions = excluded.Peek(); a.commitSettings(sw, locales.SettingsSaved()) }
+			ui.Text(locales.ClipExclude()).Style(s.FontSize(textSize(12)))
+			ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Padding(6, 0)).Children(func() {
+				tahoe.TextInput(excluded).Placeholder("Safari, com.apple.Terminal").OnSubmit(save).Label(locales.ClipExclude()).Style(s.Grow(1), s.MinWidth(0))
+				miniPillBtn(nil, locales.Save(), false).OnClick(save)
+			})
 		},
 	)
 	tahoe.SettingsSection(locales.CaptureAndRecording(),
