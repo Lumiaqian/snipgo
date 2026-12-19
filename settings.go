@@ -519,6 +519,7 @@ func (a *app) paintSettingsGeneralTab(sw *settingsWindow) {
 	)
 	tahoe.SettingsSection(locales.CommandLineAndAgent(),
 		toggle("agent-ipc", locales.AgentConsentSwitch(), locales.AgentConsentDetail(), func(cfg *config.Settings) *bool { return &cfg.AllowAgentIPC }),
+		toggle("clipboard-agent", locales.ClipAgent(), locales.ClipAgentDetail(), func(cfg *config.Settings) *bool { return &cfg.AllowAgentClipboard }),
 		func() {
 			paintCommandLineSetting(sw.cliStatus.Get, func() {
 				sw.installCLI()

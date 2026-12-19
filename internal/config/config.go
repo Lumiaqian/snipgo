@@ -18,6 +18,7 @@ type Settings struct {
 	RecordClipboard     bool   `json:"record_clipboard,omitempty"`
 	ClipboardDays       int    `json:"clipboard_days,omitempty"`
 	ClipboardExclusions string `json:"clipboard_exclusions,omitempty"`
+	AllowAgentClipboard bool   `json:"allow_agent_clipboard,omitempty"`
 	AllowAgentIPC       bool   `json:"allow_agent_ipc,omitempty"`
 	RecordCountdown     bool   `json:"record_countdown"`
 	RecordFormat        int    `json:"record_format,omitempty"`

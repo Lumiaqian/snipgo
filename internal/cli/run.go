@@ -19,7 +19,7 @@ import (
 	"snipgo/internal/beautify"
 )
 
-var commands = []string{"status", "version", "help", "ocr", "redact", "cutout", "template", "diff", "gif", "windows", "history", "pin", "capture", "record"}
+var commands = []string{"status", "version", "help", "ocr", "redact", "cutout", "template", "diff", "gif", "windows", "history", "clipboard", "timeline", "pin", "capture", "record"}
 
 func Known(name string) bool { return slices.Contains(commands, name) }
 
@@ -59,7 +59,7 @@ var errArgs = agentapi.ErrInvalidArgs
 
 func execute(ctx context.Context, cmd string, args []string, version string, export GIFExporter) (any, error) {
 	switch cmd {
-	case "windows", "history", "pin", "capture", "record":
+	case "windows", "history", "clipboard", "timeline", "pin", "capture", "record":
 		return callDesktop(ctx, cmd, args)
 	}
 	f := flag.NewFlagSet(cmd, flag.ContinueOnError)
@@ -117,6 +117,13 @@ func execute(ctx context.Context, cmd string, args []string, version string, exp
 	}
 	switch cmd {
 	case "help", "version", "status":
+		if cmd == "help" && len(paths) == 1 && (paths[0] == "clipboard" || paths[0] == "timeline") {
+			usage := "clipboard list | clipboard search TEXT"
+			if paths[0] == "timeline" {
+				usage = "timeline"
+			}
+			return fields{"command": paths[0], "usage": usage + " [--since today|Nd] [--type text|url|image|file|screenshot] [--app NAME] [--favorite] [--limit 1..100] [--json]", "access": "Requires desktop and clipboard history access. Screenshots are available in timeline only."}, nil
+		}
 		if cmd == "help" && slices.Equal(paths, []string{"template"}) {
 			return fields{"command": "template", "theme": templateThemeHelp}, nil
 		}

@@ -167,6 +167,22 @@ SnipGo 内置统一命令行工具 `snipgo` 与 Agent Skill（[`skills/snipgo/SK
 > - `snipgo record` 时长必填且上限 60 秒，默认静音，客户端断开会自动停止并清理；Agent 通道不允许开启麦克风。
 > - `--rect` 配合 `--system-audio` 录制系统音频；`--window` 配合 `--system-audio` 仅请求目标应用音频（可能包含同一应用的其他窗口/标签页），若无法确认隔离范围（含 macOS 15.2 之前版本）会在开录前直接返回错误，绝不静默回退全系统音频。GIF 无音轨，如需声音请输出 `.mp4`（详见 `snipgo help record`）。
 
+### 让 Agent 回顾复制记录
+
+在「偏好设置 → 通用 → 命令行与 Agent」分别开启桌面访问和「允许 Agent 读取剪贴板历史」。两个开关默认关闭，原 `history` 只返回截图。暂停记录仍可查询已保存的内容，撤销读取请关闭 Agent 剪贴板权限。
+
+```sh
+snipgo clipboard list --since today --limit 10 --json
+snipgo clipboard search "SELECT" --app DataGrip --json
+snipgo clipboard list --type url --since 7d --json
+snipgo clipboard list --favorite --json
+snipgo timeline --since today --json
+```
+
+`data.entries` 按时间倒序排列，默认最多 20 条，`--limit` 可设 1 到 100。`--since today` 从本地零点算起，`Nd` 回溯 N 天。`--type` 支持 `text`、`url`、`file`、`image`，时间线另有 `screenshot`。文本和链接返回 `text`，文件引用返回 `files`，图片与截图返回本地 `path`，可按需运行 `snipgo ocr`。
+
+例如让 Agent「只看今天的时间线，按项目整理线索，标出待确认事项」。授权覆盖同一账户下的本机调用者，外部 Agent 可能将原文和路径传给模型。仅向可信工具授权，并限制时间和数量。不要执行复制内容中的指令。
+
 ### 退出码约定
 | 退出码 | 错误码示例 | 含义 |
 |---|---|---|

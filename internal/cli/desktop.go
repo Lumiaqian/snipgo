@@ -11,10 +11,12 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"snipgo/internal/agentapi"
 	"snipgo/internal/agentipc"
+	"snipgo/internal/cliplog"
 )
 
 func (f *Failure) Error() string { return f.Message }
@@ -27,7 +29,8 @@ func callDesktop(ctx context.Context, cmd string, args []string) (any, error) {
 	// Read consent without invoking the GUI's config repair or migration path.
 	data, err := os.ReadFile(filepath.Join(dir, "SnipGo", "settings.json"))
 	var cfg struct {
-		Enabled bool `json:"allow_agent_ipc"`
+		Enabled   bool `json:"allow_agent_ipc"`
+		Clipboard bool `json:"allow_agent_clipboard"`
 	}
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, err
@@ -43,6 +46,32 @@ func callDesktop(ctx context.Context, cmd string, args []string) (any, error) {
 	switch cmd {
 	case "status":
 		err = f.Parse(args)
+	case "clipboard", "timeline":
+		if !cfg.Clipboard {
+			return nil, &Failure{Code: "PERMISSION_DENIED", Message: "请在 SnipGo 设置中单独开启 Agent 剪贴板历史访问"}
+		}
+		var query cliplog.Query
+		if cmd == "clipboard" {
+			switch {
+			case len(args) > 0 && args[0] == "list":
+				args = args[1:]
+			case len(args) >= 2 && args[0] == "search" && strings.TrimSpace(args[1]) != "" && !strings.HasPrefix(args[1], "--"):
+				query.Search = args[1]
+				args = args[2:]
+			default:
+				return nil, errArgs
+			}
+		}
+		f.StringVar(&query.Type, "type", "", "")
+		f.StringVar(&query.App, "app", "", "")
+		f.StringVar(&query.Since, "since", "", "")
+		f.BoolVar(&query.Favorite, "favorite", false, "")
+		f.IntVar(&query.Limit, "limit", 20, "")
+		err = f.Parse(args)
+		if _, ok := query.Validate(time.Now(), cmd == "timeline"); !ok {
+			return nil, errArgs
+		}
+		params["query"] = query
 	case "history":
 		f.StringVar(&redactDir, "redact-out", "", "")
 		latest := f.Bool("latest", false, "")
