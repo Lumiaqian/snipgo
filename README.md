@@ -23,7 +23,7 @@
 
 ---
 
-SnipGo 主程序基于纯 Go（`CGO_ENABLED=0` + [`MyGo`](https://mygo.egoist.dev/docs) + [`mygo-ui-sdk`](https://github.com/Lumiaqian/mygo-ui-sdk) + `purego`）原生调用 macOS **ScreenCaptureKit**、**Vision**、**CoreGraphics** 与 **AppKit**，并通过随包内置的独立 Swift 助手 `SnipGoVideo` 完成选区与单窗视频采集。菜单栏常驻、全流程本地离线处理、无主窗口干扰，兼顾 **Snipaste** 的高效工作流与 **Shottr / CleanShot X** 的精致体验，同时提供面向脚本与 AI Coding Agent 的统一命令行接口（`snipgo --json`）与内置 `Agent Skill`。
+SnipGo 主程序基于纯 Go（`CGO_ENABLED=0` + [`MyGo`](https://mygo.egoist.dev/docs) + [`mygo-ui-sdk`](https://github.com/Lumiaqian/mygo-ui-sdk) + `purego`）原生调用 macOS **ScreenCaptureKit**、**Vision**、**CoreGraphics** 与 **AppKit**，并通过随包内置的独立 Swift 助手 `SnipGoVideo` 完成选区与单窗视频采集。菜单栏常驻、全流程本地离线处理、无主窗口干扰，兼顾 **Snipaste** 的高效工作流与 **Shottr / CleanShot X** 的精致体验，同时提供面向脚本与 AI Coding Agent 的统一命令行接口（`snipgo --json`）与可选的 `Agent Skill`。
 
 <p align="center">
   <img src="docs/images/template-studio.png" width="880" alt="SnipGo 套模板工作台：左侧实时预览终端代码模板，右侧可切换 6 套样式、纸色风格、标题配文、日期水印与边距" />
@@ -94,19 +94,28 @@ SnipGo 主程序基于纯 Go（`CGO_ENABLED=0` + [`MyGo`](https://mygo.egoist.de
 
 ### 8. 剪贴板历史与截图时间线
 
-按 `Cmd+Shift+H`，点「剪贴板 → 开启记录」。首次安装和升级都默认关闭。开启后，快捷键直接打开时间线，点「截图」可回到原来的截图网格。
+点击菜单栏的 **SnipGo → 剪贴板历史**，或在「偏好设置 → 通用 → 剪贴板」点「查看剪贴板历史」。首次使用时记录默认关闭，点「开启记录」后开始保存新复制的内容。升级保留原有设置，打开页面不会开启记录或授权 Agent。
 
-- **找回内容**。按文字、链接、文件路径、来源应用、时间、类型或收藏筛选。点正文展开预览，图片可按需离线识图。点复制，或在搜索框按回车粘贴当前页第一条。自动粘贴需要 macOS 辅助功能权限，目标是打开历史前的应用。无法自动粘贴时可切回原应用按 `Cmd+V`。
-- **控制记录**。在「偏好设置 → 通用 → 剪贴板」选择保留 1、7（默认）或 30 天。应用名或 Bundle ID 用逗号分隔，点「保存」。暂停后保留旧记录，恢复时跳过当前内容。清空需确认，包含收藏，保留截图和引用的原文件。
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/clipboard-history-dark.png">
+    <img src="docs/images/clipboard-history.png" width="760" alt="剪贴板历史的左栏列出复制记录，右栏显示选中内容、来源和时间。示例使用模拟数据。">
+  </picture>
+</p>
+
+- **切换视图**。在历史窗口按 `Cmd+1` 看截图网格，`Cmd+2` 只看剪贴板，`Cmd+3` 按时间合并两者。全局快捷键默认是 `Cmd+Shift+H`，开启记录时打开时间线，关闭或暂停时打开截图。
+- **查找与预览**。按 `Cmd+F` 搜索文字、链接或文件路径，按 `Esc` 清空搜索词。点「来源应用」从已有记录中选择，也可以按时间、类型或收藏筛选。按 `↓` 进入列表，用上下键切换预览。拖动分隔线调节两栏宽度，双击复位。图片可按需离线识图。
+- **复制与粘贴**。在列表里按 `Cmd+C`、回车或双击复制选中项。搜索框有选中文字时，`Cmd+C` 只复制选中的文字。按 `Cmd+Enter` 或在搜索框按回车，将选中项粘贴到打开历史前的应用。自动粘贴需要 macOS 辅助功能权限。无法自动粘贴时，可切回目标应用按 `Cmd+V`。
+- **控制记录**。在「偏好设置 → 通用 → 剪贴板」选择保留 1、7（默认）或 30 天。应用名或 Bundle ID 用逗号分隔，点「保存」。暂停后保留旧记录，恢复时跳过当前内容。确认清空后，所有复制记录和收藏都会删除，包括当前筛选范围之外的内容。截图和引用的原文件会保留。
 - **存储边界**。本地用户目录 `~/Library/Application Support/SnipGo/clipboard/` 中的 JSON 和 PNG 未单独加密。相同内容更新来源与时间，保留收藏。最多 500 条，文本与文件路径单条 64 KiB、合计 2 MiB，图片单条 8 MiB、1600 万像素、合计 64 MiB。到期或超限时优先清理非收藏，收藏占满对应容量时跳过新内容。
 - **隐私与局限**。每 400 毫秒检查变化，快速连续复制可能只记录最后一条。来源根据前台应用估计，切换窗口可能导致误判。跳过隐私、临时标记和常见密码应用，尽量过滤验证码和令牌。图片内容不自动扫描，过滤可能遗漏敏感信息，处理机密资料前请暂停。
 
 ## 🤖 命令行与 AI Agent 集成
 
-SnipGo 内置统一命令行工具 `snipgo` 与 Agent Skill（[`skills/snipgo/SKILL.md`](skills/snipgo/SKILL.md)），让脚本、CI 与 Claude Code / Codex 等 AI Coding Agent 可直接复用 SnipGo 的全部离线视觉与桌面能力。
+SnipGo 内置统一命令行工具 `snipgo`，仓库提供可选的 Agent Skill（[`skills/snipgo/SKILL.md`](skills/snipgo/SKILL.md)），让脚本、CI 与 Claude Code / Codex 等 AI Coding Agent 可直接复用 SnipGo 的全部离线视觉与桌面能力。
 
 ### 安装 CLI 与 Agent Skill
-1. **安装命令行工具**：打开 SnipGo **偏好设置（`Cmd+,`）→ 命令行与 Agent**，点击 **「安装命令行工具」**，将在 `~/.local/bin/snipgo` 创建指向当前 `SnipGo.app` 主程序的软链（若 `~/.local/bin` 尚未加入 `PATH`，设置页会给出提示）。
+1. **安装命令行工具**：打开 SnipGo **偏好设置（`Cmd+,`）→ 通用 → 命令行与 Agent**，点击 **「安装命令行工具」**，将在 `~/.local/bin/snipgo` 创建指向当前 `SnipGo.app` 主程序的软链（若 `~/.local/bin` 尚未加入 `PATH`，设置页会给出提示）。
 2. **安装 Agent Skill（可选）**：
    ```sh
    npx skills add Lumiaqian/snipgo
@@ -142,7 +151,7 @@ SnipGo 内置统一命令行工具 `snipgo` 与 Agent Skill（[`skills/snipgo/SK
   ```
 
 - **Tier 2 · 本机桌面与历史访问（默认关闭，需手动授权）**：
-  在 **偏好设置 → 命令行与 Agent** 手动开启 **「允许本机命令行与 Agent 访问桌面与历史」** 后，运行中的 SnipGo 宿主会在仅当前用户可访问（`0700`）的目录中监听本地 Unix Socket（`agent.sock`），并对连接进程执行同账户身份校验、客户端断开自动取消与前端可见提示：
+  在 **偏好设置 → 通用 → 命令行与 Agent** 手动开启 **「允许本机命令行与 Agent 访问桌面与历史」** 后，运行中的 SnipGo 宿主会在仅当前用户可访问（`0700`）的目录中监听本地 Unix Socket（`agent.sock`），并对连接进程执行同账户身份校验、客户端断开自动取消与前端可见提示：
   ```sh
   # 枚举可见窗口并按应用名过滤
   snipgo windows --app Safari --json
@@ -210,7 +219,7 @@ snipgo timeline --since today --json
 | `Ctrl+Shift+Cmd+2` | 延时定格截图（3s / 5s / 10s） |
 | `Alt+Cmd+O` | 一步框选识图（OCR / 表格 / 二维码） |
 | `Alt+Cmd+2` | 从剪贴板万物贴图 |
-| `Cmd+Shift+H` | 打开 / 收起最近截图和剪贴板时间线 |
+| `Cmd+Shift+H` | 打开或收起历史窗口，窗口内按 `Cmd+2` 查看剪贴板 |
 | `Shift+Alt+Cmd+2` | 恢复刚关闭的悬浮贴图（最多 12 张） |
 | `Ctrl+Alt+Cmd+2` | 恢复所有鼠标穿透贴图的交互 |
 
@@ -277,7 +286,7 @@ snipgo timeline --since today --json
 | [`template_ui.go`](template_ui.go) | 套模板工作台的样式选择、实时预览、偏好持久化与导出 |
 | [`pin.go`](pin.go) / `pin_*.go` | 悬浮贴图的[界面](pin_ui.go)、[标注编辑](pin_edit.go)、[剪贴板](pin_clipboard.go)、[色卡](pin_palette.go)、[拉帘对比](pin_compare.go)与[主体抠图](pin_cutout.go) |
 | [`color_toast.go`](color_toast.go) / [`countdown.go`](countdown.go) / [`permission.go`](permission.go) | 取色与操作反馈浮窗、延时截图倒计时、录屏权限预检与采集探测 |
-| [`scroll_ui.go`](scroll_ui.go) / [`ocr.go`](ocr.go) / [`history.go`](history.go) / [`settings.go`](settings.go) / [`updater_ui.go`](updater_ui.go) | 滚动长图控制、表格识图、最近 20 张截图历史、偏好设置（含 CLI 安装与 Agent 开关）与软件更新窗 |
+| [`scroll_ui.go`](scroll_ui.go) / [`ocr.go`](ocr.go) / [`history.go`](history.go) / [`clipboard_ui.go`](clipboard_ui.go) / [`settings.go`](settings.go) / [`updater_ui.go`](updater_ui.go) | 滚动长图控制、表格识图、截图历史、剪贴板历史与时间线、偏好设置（含 CLI 安装与 Agent 开关）与软件更新窗 |
 | [`window_darwin.go`](window_darwin.go) / [`window_other.go`](window_other.go) | `NSWindow` / `NSPanel` 窗口层级、原生 `NSAppearance` 切换、全屏 Space 兼容与非 macOS 占位实现 |
 | [`internal/cli`](internal/cli) / [`internal/agentapi`](internal/agentapi) / [`internal/agentipc`](internal/agentipc) | 命令行解析与 `--json`/退出码封装、本地图像批处理 API、同账户 `0700` Unix Socket 认证服务与断连取消 |
 | [`internal/videocap`](internal/videocap) / [`internal/recordaudio`](internal/recordaudio) / [`internal/recordsess`](internal/recordsess) / [`internal/gifenc`](internal/gifenc) | 独立 Swift 录屏助手 `SnipGoVideo`、音频路由与隔离策略、选区录制会话状态与零 FFmpeg 原生 2-Pass GIF 编码器 |

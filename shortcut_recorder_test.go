@@ -173,8 +173,8 @@ func TestSettingsShortcutRecorderInteractive(t *testing.T) {
 		t.Fatalf("expected PinShortcut == \"Alt+Cmd+3\", draft=%q cfg=%q", sw.draft.PinShortcut, a.cfg.PinShortcut)
 	}
 
-	// 5. 再开启「最近截图历史」录制并按 Esc 取消，不应改动已有配置。
-	if err := tt.Click("录制最近截图历史"); err != nil {
+	// 5. 再开启「历史记录」录制并按 Esc 取消，不应改动已有配置。
+	if err := tt.Click("录制历史记录"); err != nil {
 		t.Fatalf("click history recorder: %v", err)
 	}
 	tt.Frame()

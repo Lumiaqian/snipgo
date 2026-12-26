@@ -269,7 +269,7 @@ func TestAgentReadySettingsAllTabs(t *testing.T) {
 	uitest.AssertAgentReady(t, tt, tab2Opts)
 	uitest.AssertThemeParity(t, tt, tab2Opts)
 	scroll := ui.Point{X: settingsWinW / 2, Y: settingsWinH / 2}
-	for _, label := range []string{locales.KeepStartupFrame(), locales.CaptureDiagnostics(), locales.OpenCaptureDiagnosticsFolder(), locales.Seconds(3), locales.Seconds(5), locales.Seconds(10),
+	for _, label := range []string{locales.ClipViewHistory(), locales.ClipEnable(), locales.KeepStartupFrame(), locales.CaptureDiagnostics(), locales.OpenCaptureDiagnosticsFolder(), locales.Seconds(3), locales.Seconds(5), locales.Seconds(10),
 		"HEX", "RGB", "OKLCH", "Tailwind", locales.AgentConsentSwitch(), locales.InstallCLI(), locales.CheckForUpdates(), locales.ClearSkipped()} {
 		revealUIControl(t, tt, scroll, label)
 	}
@@ -380,7 +380,7 @@ func TestAgentReadyHistoryPanel(t *testing.T) {
 			a.paintHistoryView(hw)
 		}, historyWinW, historyWinH)
 		opts := uitest.AuditOptions{
-			RequiredLabels:   []string{"最近截图历史（0）"},
+			RequiredLabels:   []string{"最近截图历史（0）", "暂无截图记录", "历史记录"},
 			RequireFocusable: true,
 		}
 		uitest.AssertAgentReady(t, tt, opts)
@@ -401,6 +401,7 @@ func TestAgentReadyHistoryPanel(t *testing.T) {
 		}, historyWinW, historyWinH)
 		walkThemes(t, tt, "history")
 		opts := uitest.AuditOptions{
+			RequiredLabels: []string{"最近截图历史（2）"},
 			RequiredInteractive: []string{
 				"清空全部",
 				"历史截图 1", "复制历史 1", "贴图历史 1", "保存历史 1", "套模板历史 1", "识图历史 1", "删除历史 1",

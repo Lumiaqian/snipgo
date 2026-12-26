@@ -18,6 +18,7 @@ import (
 
 	"snipgo/internal/annotate"
 	"snipgo/internal/beautify"
+	"snipgo/internal/cliplog"
 	"snipgo/internal/config"
 	"snipgo/internal/crop"
 	"snipgo/internal/session"
@@ -65,6 +66,7 @@ func TestSnipGoResponsiveMatrix(t *testing.T) {
 		tw.refreshPreview()
 		return tw
 	}
+	clips := newClipApp(t, cliplog.Sample{Text: "Release notes", App: "Notes"})
 	windows := []responsiveView{
 		{class: "capture", name: "selection", sizes: fixedResponsiveSizes(1160, 680, 800, 520),
 			view: func(c uitest.MatrixCase) func() { return matrixSelection(c, sample, image.Rect(90, 94, 420, 280)) },
@@ -119,6 +121,15 @@ func TestSnipGoResponsiveMatrix(t *testing.T) {
 			view: func(uitest.MatrixCase) func() { tw := readyTemplate(); return func() { a.paintTemplateView(tw) } },
 			required: func(uitest.MatrixCase) []string {
 				return []string{locales.DragPNG(), locales.SavePNG(), locales.Pin(), locales.CopyRenderedImage()}
+			}},
+		{class: "history", name: "clipboard", contentPanel: true, sizes: fixedResponsiveSizes(browserWinW, browserWinH, 540, 320),
+			view: func(uitest.MatrixCase) func() {
+				hw := &historyWindow{}
+				hw.page.Set(historyClipboard)
+				return func() { clips.paintHistoryView(hw) }
+			},
+			required: func(uitest.MatrixCase) []string {
+				return []string{locales.ClipScreens(), locales.ClipTitle(), locales.ClipTimeline(), locales.ClipSearch(), locales.ClipSource(), locales.ClipAll(), locales.ClipAllDates(), locales.Copy(), locales.ClipPaste(), locales.ClipStar(), locales.ClipDelete(), locales.ClipClear(), locales.ClipResume()}
 			}},
 		{class: "history", name: "two-cards", contentPanel: true, sizes: fixedResponsiveSizes(historyWinW, historyWinH, 540, 320),
 			view: func(uitest.MatrixCase) func() {

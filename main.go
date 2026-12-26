@@ -249,6 +249,7 @@ func (a *app) ready() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	a.tray.SetAccessibilityLabel("SnipGo")
 	a.registerAllShortcuts()
 	a.refreshMenu()
 	mygo.App.OnLocaleChanged(func(string) { a.localeChanged() })
@@ -653,7 +654,10 @@ func (a *app) trayMenuItems() []*mygo.MenuItem {
 		delaySec = 3
 	}
 	var histBadge string
-	if a.history != nil && a.history.Count() > 0 {
+	historyLabel := locales.RecentHistory()
+	if a.defaultHistoryPage() == historyTimeline {
+		historyLabel = locales.ClipCombinedHistory()
+	} else if a.history != nil && a.history.Count() > 0 {
 		histBadge = strconv.Itoa(a.history.Count())
 	}
 
@@ -704,10 +708,14 @@ func (a *app) trayMenuItems() []*mygo.MenuItem {
 			Click:       func(*mygo.MenuItem, *mygo.Window) { a.PasteClipboardPin() },
 		},
 		{
-			Label:       locales.RecentHistory(),
+			Label: locales.ClipHistory(),
+			Click: func(*mygo.MenuItem, *mygo.Window) { a.openHistoryWindow(historyClipboard) },
+		},
+		{
+			Label:       historyLabel,
 			Accelerator: histAcc,
 			Badge:       histBadge,
-			Click:       func(*mygo.MenuItem, *mygo.Window) { a.openHistoryWindow() },
+			Click:       func(*mygo.MenuItem, *mygo.Window) { a.openHistoryWindow(a.defaultHistoryPage()) },
 		},
 	}
 	if ghostN := a.passthroughPinCount(); ghostN > 0 {

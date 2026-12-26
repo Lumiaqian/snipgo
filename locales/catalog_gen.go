@@ -1427,27 +1427,27 @@ func (msgs Messages) ClipClear() string {
 	return Catalog.Format(msgs.locale, "clipClear", nil)
 }
 
-// ClipConfirm says "删除全部复制记录和收藏？不影响截图和原文件。"
+// ClipConfirm says "所有复制记录和收藏都会删除，截图和原文件会保留。"
 // in the language the app shows.
 func ClipConfirm() string {
 	return Catalog.Say("clipConfirm", nil)
 }
 
-// ClipConfirm says "删除全部复制记录和收藏？不影响截图和原文件。"
+// ClipConfirm says "所有复制记录和收藏都会删除，截图和原文件会保留。"
 // in the language of msgs.
 func (msgs Messages) ClipConfirm() string {
 	return Catalog.Format(msgs.locale, "clipConfirm", nil)
 }
 
-// ClipDays says "{days} 天"
+// ClipDays says "{days, plural, other {# 天}}"
 // in the language the app shows.
-func ClipDays(days string) string {
+func ClipDays(days int) string {
 	return Catalog.Say("clipDays", map[string]any{"days": days})
 }
 
-// ClipDays says "{days} 天"
+// ClipDays says "{days, plural, other {# 天}}"
 // in the language of msgs.
-func (msgs Messages) ClipDays(days string) string {
+func (msgs Messages) ClipDays(days int) string {
 	return Catalog.Format(msgs.locale, "clipDays", map[string]any{"days": days})
 }
 
@@ -1475,13 +1475,13 @@ func (msgs Messages) ClipDetails() string {
 	return Catalog.Format(msgs.locale, "clipDetails", nil)
 }
 
-// ClipEmpty says "没有匹配记录"
+// ClipEmpty says "没有匹配的记录"
 // in the language the app shows.
 func ClipEmpty() string {
 	return Catalog.Say("clipEmpty", nil)
 }
 
-// ClipEmpty says "没有匹配记录"
+// ClipEmpty says "没有匹配的记录"
 // in the language of msgs.
 func (msgs Messages) ClipEmpty() string {
 	return Catalog.Format(msgs.locale, "clipEmpty", nil)
@@ -1559,6 +1559,402 @@ func (msgs Messages) ClipFull() string {
 	return Catalog.Format(msgs.locale, "clipFull", nil)
 }
 
+// ClipFilters says "历史筛选"
+// in the language the app shows.
+func ClipFilters() string {
+	return Catalog.Say("clipFilters", nil)
+}
+
+// ClipFilters says "历史筛选"
+// in the language of msgs.
+func (msgs Messages) ClipFilters() string {
+	return Catalog.Format(msgs.locale, "clipFilters", nil)
+}
+
+// ClipDivider says "调整历史列表宽度"
+// in the language the app shows.
+func ClipDivider() string {
+	return Catalog.Say("clipDivider", nil)
+}
+
+// ClipDivider says "调整历史列表宽度"
+// in the language of msgs.
+func (msgs Messages) ClipDivider() string {
+	return Catalog.Format(msgs.locale, "clipDivider", nil)
+}
+
+// ClearScreenshotsTitle says "清空截图历史？"
+// in the language the app shows.
+func ClearScreenshotsTitle() string {
+	return Catalog.Say("clearScreenshotsTitle", nil)
+}
+
+// ClearScreenshotsTitle says "清空截图历史？"
+// in the language of msgs.
+func (msgs Messages) ClearScreenshotsTitle() string {
+	return Catalog.Format(msgs.locale, "clearScreenshotsTitle", nil)
+}
+
+// ClearScreenshotsHint says "将删除所有历史截图，保留剪贴板记录和另存的图片。"
+// in the language the app shows.
+func ClearScreenshotsHint() string {
+	return Catalog.Say("clearScreenshotsHint", nil)
+}
+
+// ClearScreenshotsHint says "将删除所有历史截图，保留剪贴板记录和另存的图片。"
+// in the language of msgs.
+func (msgs Messages) ClearScreenshotsHint() string {
+	return Catalog.Format(msgs.locale, "clearScreenshotsHint", nil)
+}
+
+// ClipHistory says "剪贴板历史"
+// in the language the app shows.
+func ClipHistory() string {
+	return Catalog.Say("clipHistory", nil)
+}
+
+// ClipHistory says "剪贴板历史"
+// in the language of msgs.
+func (msgs Messages) ClipHistory() string {
+	return Catalog.Format(msgs.locale, "clipHistory", nil)
+}
+
+// ClipViewHistory says "查看剪贴板历史"
+// in the language the app shows.
+func ClipViewHistory() string {
+	return Catalog.Say("clipViewHistory", nil)
+}
+
+// ClipViewHistory says "查看剪贴板历史"
+// in the language of msgs.
+func (msgs Messages) ClipViewHistory() string {
+	return Catalog.Format(msgs.locale, "clipViewHistory", nil)
+}
+
+// ClipCombinedHistory says "截图与剪贴板时间线"
+// in the language the app shows.
+func ClipCombinedHistory() string {
+	return Catalog.Say("clipCombinedHistory", nil)
+}
+
+// ClipCombinedHistory says "截图与剪贴板时间线"
+// in the language of msgs.
+func (msgs Messages) ClipCombinedHistory() string {
+	return Catalog.Format(msgs.locale, "clipCombinedHistory", nil)
+}
+
+// HistoryShortTitle says "历史记录"
+// in the language the app shows.
+func HistoryShortTitle() string {
+	return Catalog.Say("historyShortTitle", nil)
+}
+
+// HistoryShortTitle says "历史记录"
+// in the language of msgs.
+func (msgs Messages) HistoryShortTitle() string {
+	return Catalog.Format(msgs.locale, "historyShortTitle", nil)
+}
+
+// HistoryTabsTip says "⌘1 截图 · ⌘2 剪贴板 · ⌘3 时间线"
+// in the language the app shows.
+func HistoryTabsTip() string {
+	return Catalog.Say("historyTabsTip", nil)
+}
+
+// HistoryTabsTip says "⌘1 截图 · ⌘2 剪贴板 · ⌘3 时间线"
+// in the language of msgs.
+func (msgs Messages) HistoryTabsTip() string {
+	return Catalog.Format(msgs.locale, "historyTabsTip", nil)
+}
+
+// HistoryTabs says "历史记录视图"
+// in the language the app shows.
+func HistoryTabs() string {
+	return Catalog.Say("historyTabs", nil)
+}
+
+// HistoryTabs says "历史记录视图"
+// in the language of msgs.
+func (msgs Messages) HistoryTabs() string {
+	return Catalog.Format(msgs.locale, "historyTabs", nil)
+}
+
+// ClipOn says "记录中"
+// in the language the app shows.
+func ClipOn() string {
+	return Catalog.Say("clipOn", nil)
+}
+
+// ClipOn says "记录中"
+// in the language of msgs.
+func (msgs Messages) ClipOn() string {
+	return Catalog.Format(msgs.locale, "clipOn", nil)
+}
+
+// ClipResume says "继续记录"
+// in the language the app shows.
+func ClipResume() string {
+	return Catalog.Say("clipResume", nil)
+}
+
+// ClipResume says "继续记录"
+// in the language of msgs.
+func (msgs Messages) ClipResume() string {
+	return Catalog.Format(msgs.locale, "clipResume", nil)
+}
+
+// ClipPaused says "已暂停"
+// in the language the app shows.
+func ClipPaused() string {
+	return Catalog.Say("clipPaused", nil)
+}
+
+// ClipPaused says "已暂停"
+// in the language of msgs.
+func (msgs Messages) ClipPaused() string {
+	return Catalog.Format(msgs.locale, "clipPaused", nil)
+}
+
+// ClipNoHistory says "还没有复制记录"
+// in the language the app shows.
+func ClipNoHistory() string {
+	return Catalog.Say("clipNoHistory", nil)
+}
+
+// ClipNoHistory says "还没有复制记录"
+// in the language of msgs.
+func (msgs Messages) ClipNoHistory() string {
+	return Catalog.Format(msgs.locale, "clipNoHistory", nil)
+}
+
+// ClipWait says "复制文字、链接、图片或文件后，记录会显示在这里。"
+// in the language the app shows.
+func ClipWait() string {
+	return Catalog.Say("clipWait", nil)
+}
+
+// ClipWait says "复制文字、链接、图片或文件后，记录会显示在这里。"
+// in the language of msgs.
+func (msgs Messages) ClipWait() string {
+	return Catalog.Format(msgs.locale, "clipWait", nil)
+}
+
+// ClipReset says "清除筛选"
+// in the language the app shows.
+func ClipReset() string {
+	return Catalog.Say("clipReset", nil)
+}
+
+// ClipReset says "清除筛选"
+// in the language of msgs.
+func (msgs Messages) ClipReset() string {
+	return Catalog.Format(msgs.locale, "clipReset", nil)
+}
+
+// ClipCount says "{count, number} 条"
+// in the language the app shows.
+func ClipCount(count int) string {
+	return Catalog.Say("clipCount", map[string]any{"count": count})
+}
+
+// ClipCount says "{count, number} 条"
+// in the language of msgs.
+func (msgs Messages) ClipCount(count int) string {
+	return Catalog.Format(msgs.locale, "clipCount", map[string]any{"count": count})
+}
+
+// ClipUnavailable says "无法预览这张图片"
+// in the language the app shows.
+func ClipUnavailable() string {
+	return Catalog.Say("clipUnavailable", nil)
+}
+
+// ClipUnavailable says "无法预览这张图片"
+// in the language of msgs.
+func (msgs Messages) ClipUnavailable() string {
+	return Catalog.Format(msgs.locale, "clipUnavailable", nil)
+}
+
+// ClipLoading says "正在加载图片…"
+// in the language the app shows.
+func ClipLoading() string {
+	return Catalog.Say("clipLoading", nil)
+}
+
+// ClipLoading says "正在加载图片…"
+// in the language of msgs.
+func (msgs Messages) ClipLoading() string {
+	return Catalog.Format(msgs.locale, "clipLoading", nil)
+}
+
+// ClipList says "历史记录列表"
+// in the language the app shows.
+func ClipList() string {
+	return Catalog.Say("clipList", nil)
+}
+
+// ClipList says "历史记录列表"
+// in the language of msgs.
+func (msgs Messages) ClipList() string {
+	return Catalog.Format(msgs.locale, "clipList", nil)
+}
+
+// ClipPasteTip says "粘贴到之前的应用（⌘↵）"
+// in the language the app shows.
+func ClipPasteTip() string {
+	return Catalog.Say("clipPasteTip", nil)
+}
+
+// ClipPasteTip says "粘贴到之前的应用（⌘↵）"
+// in the language of msgs.
+func (msgs Messages) ClipPasteTip() string {
+	return Catalog.Format(msgs.locale, "clipPasteTip", nil)
+}
+
+// ClipCopied says "已复制"
+// in the language the app shows.
+func ClipCopied() string {
+	return Catalog.Say("clipCopied", nil)
+}
+
+// ClipCopied says "已复制"
+// in the language of msgs.
+func (msgs Messages) ClipCopied() string {
+	return Catalog.Format(msgs.locale, "clipCopied", nil)
+}
+
+// ClipCopyTip says "复制所选记录（⌘C）"
+// in the language the app shows.
+func ClipCopyTip() string {
+	return Catalog.Say("clipCopyTip", nil)
+}
+
+// ClipCopyTip says "复制所选记录（⌘C）"
+// in the language of msgs.
+func (msgs Messages) ClipCopyTip() string {
+	return Catalog.Format(msgs.locale, "clipCopyTip", nil)
+}
+
+// ClipConfirmDelete says "确认清空"
+// in the language the app shows.
+func ClipConfirmDelete() string {
+	return Catalog.Say("clipConfirmDelete", nil)
+}
+
+// ClipConfirmDelete says "确认清空"
+// in the language of msgs.
+func (msgs Messages) ClipConfirmDelete() string {
+	return Catalog.Format(msgs.locale, "clipConfirmDelete", nil)
+}
+
+// ClipListItem says "{kind}，{summary}，{source}，{time}"
+// in the language the app shows.
+func ClipListItem(kind string, summary string, source string, time_ string) string {
+	return Catalog.Say("clipListItem", map[string]any{"kind": kind, "summary": summary, "source": source, "time": time_})
+}
+
+// ClipListItem says "{kind}，{summary}，{source}，{time}"
+// in the language of msgs.
+func (msgs Messages) ClipListItem(kind string, summary string, source string, time_ string) string {
+	return Catalog.Format(msgs.locale, "clipListItem", map[string]any{"kind": kind, "summary": summary, "source": source, "time": time_})
+}
+
+// ClipScreen says "截图"
+// in the language the app shows.
+func ClipScreen() string {
+	return Catalog.Say("clipScreen", nil)
+}
+
+// ClipScreen says "截图"
+// in the language of msgs.
+func (msgs Messages) ClipScreen() string {
+	return Catalog.Format(msgs.locale, "clipScreen", nil)
+}
+
+// ClipPicture says "图片"
+// in the language the app shows.
+func ClipPicture() string {
+	return Catalog.Say("clipPicture", nil)
+}
+
+// ClipPicture says "图片"
+// in the language of msgs.
+func (msgs Messages) ClipPicture() string {
+	return Catalog.Format(msgs.locale, "clipPicture", nil)
+}
+
+// ClipURL says "链接"
+// in the language the app shows.
+func ClipURL() string {
+	return Catalog.Say("clipURL", nil)
+}
+
+// ClipURL says "链接"
+// in the language of msgs.
+func (msgs Messages) ClipURL() string {
+	return Catalog.Format(msgs.locale, "clipURL", nil)
+}
+
+// ClipFiles says "文件"
+// in the language the app shows.
+func ClipFiles() string {
+	return Catalog.Say("clipFiles", nil)
+}
+
+// ClipFiles says "文件"
+// in the language of msgs.
+func (msgs Messages) ClipFiles() string {
+	return Catalog.Format(msgs.locale, "clipFiles", nil)
+}
+
+// ClipDisabled says "记录未开启"
+// in the language the app shows.
+func ClipDisabled() string {
+	return Catalog.Say("clipDisabled", nil)
+}
+
+// ClipDisabled says "记录未开启"
+// in the language of msgs.
+func (msgs Messages) ClipDisabled() string {
+	return Catalog.Format(msgs.locale, "clipDisabled", nil)
+}
+
+// ClipAppShort says "应用"
+// in the language the app shows.
+func ClipAppShort() string {
+	return Catalog.Say("clipAppShort", nil)
+}
+
+// ClipAppShort says "应用"
+// in the language of msgs.
+func (msgs Messages) ClipAppShort() string {
+	return Catalog.Format(msgs.locale, "clipAppShort", nil)
+}
+
+// ClipSearchShort says "搜索"
+// in the language the app shows.
+func ClipSearchShort() string {
+	return Catalog.Say("clipSearchShort", nil)
+}
+
+// ClipSearchShort says "搜索"
+// in the language of msgs.
+func (msgs Messages) ClipSearchShort() string {
+	return Catalog.Format(msgs.locale, "clipSearchShort", nil)
+}
+
+// ClipClearTitle says "清空所有剪贴板历史？"
+// in the language the app shows.
+func ClipClearTitle() string {
+	return Catalog.Say("clipClearTitle", nil)
+}
+
+// ClipClearTitle says "清空所有剪贴板历史？"
+// in the language of msgs.
+func (msgs Messages) ClipClearTitle() string {
+	return Catalog.Format(msgs.locale, "clipClearTitle", nil)
+}
+
 // ClipImage says "图片"
 // in the language the app shows.
 func ClipImage() string {
@@ -1595,25 +1991,13 @@ func (msgs Messages) ClipLink() string {
 	return Catalog.Format(msgs.locale, "clipLink", nil)
 }
 
-// ClipNext says "下一页"
-// in the language the app shows.
-func ClipNext() string {
-	return Catalog.Say("clipNext", nil)
-}
-
-// ClipNext says "下一页"
-// in the language of msgs.
-func (msgs Messages) ClipNext() string {
-	return Catalog.Format(msgs.locale, "clipNext", nil)
-}
-
-// ClipOff says "记录已关闭。开启后仅在本机保存新复制的内容，可能包含敏感信息。"
+// ClipOff says "开启后只在本机保存新复制的内容，可能包含敏感信息。"
 // in the language the app shows.
 func ClipOff() string {
 	return Catalog.Say("clipOff", nil)
 }
 
-// ClipOff says "记录已关闭。开启后仅在本机保存新复制的内容，可能包含敏感信息。"
+// ClipOff says "开启后只在本机保存新复制的内容，可能包含敏感信息。"
 // in the language of msgs.
 func (msgs Messages) ClipOff() string {
 	return Catalog.Format(msgs.locale, "clipOff", nil)
@@ -1655,30 +2039,6 @@ func (msgs Messages) ClipPause() string {
 	return Catalog.Format(msgs.locale, "clipPause", nil)
 }
 
-// ClipPrev says "上一页"
-// in the language the app shows.
-func ClipPrev() string {
-	return Catalog.Say("clipPrev", nil)
-}
-
-// ClipPrev says "上一页"
-// in the language of msgs.
-func (msgs Messages) ClipPrev() string {
-	return Catalog.Format(msgs.locale, "clipPrev", nil)
-}
-
-// ClipPreview says "预览"
-// in the language the app shows.
-func ClipPreview() string {
-	return Catalog.Say("clipPreview", nil)
-}
-
-// ClipPreview says "预览"
-// in the language of msgs.
-func (msgs Messages) ClipPreview() string {
-	return Catalog.Format(msgs.locale, "clipPreview", nil)
-}
-
 // ClipScreens says "截图"
 // in the language the app shows.
 func ClipScreens() string {
@@ -1691,13 +2051,13 @@ func (msgs Messages) ClipScreens() string {
 	return Catalog.Format(msgs.locale, "clipScreens", nil)
 }
 
-// ClipSearch says "搜索文字、链接或文件路径"
+// ClipSearch says "搜索复制记录"
 // in the language the app shows.
 func ClipSearch() string {
 	return Catalog.Say("clipSearch", nil)
 }
 
-// ClipSearch says "搜索文字、链接或文件路径"
+// ClipSearch says "搜索复制记录"
 // in the language of msgs.
 func (msgs Messages) ClipSearch() string {
 	return Catalog.Format(msgs.locale, "clipSearch", nil)
@@ -3635,13 +3995,13 @@ func (msgs Messages) HistoryTime(stamp time.Time) string {
 	return Catalog.Format(msgs.locale, "historyTime", map[string]any{"stamp": stamp})
 }
 
-// HistoryWindowTitle says "SnipGo 截图历史"
+// HistoryWindowTitle says "SnipGo 历史记录"
 // in the language the app shows.
 func HistoryWindowTitle() string {
 	return Catalog.Say("historyWindowTitle", nil)
 }
 
-// HistoryWindowTitle says "SnipGo 截图历史"
+// HistoryWindowTitle says "SnipGo 历史记录"
 // in the language of msgs.
 func (msgs Messages) HistoryWindowTitle() string {
 	return Catalog.Format(msgs.locale, "historyWindowTitle", nil)

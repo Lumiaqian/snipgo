@@ -6,6 +6,8 @@ func svgIcon(body string) *ui.SVG {
 	return ui.MustParseSVG([]byte(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">` + body + `</svg>`))
 }
 
+const starPath = "m12 3 2.87 5.81 6.4.93-4.63 4.52 1.1 6.38L12 17.62l-5.74 3.02 1.1-6.38-4.63-4.52 6.4-.93Z"
+
 var (
 	iconRect = svgIcon(`<rect x="4" y="5" width="16" height="14" rx="2.5"/>`)
 
@@ -62,6 +64,11 @@ var (
 	iconEdit = svgIcon(`<path d="M12 20h9"/><path d="M16.5 3.8a2.1 2.1 0 0 1 3 3L7 19.3 3 20.5l1.2-4L16.5 3.8z"/>`)
 
 	iconDragFile = svgIcon(`<path d="M14 3.5H7A2 2 0 0 0 5 5.5v13A2 2 0 0 0 7 20.5h10a2 2 0 0 0 2-2V8.5L14 3.5z"/><path d="M14 3.5v5h5"/><path d="M9.5 14.5L12 12l2.5 2.5"/><path d="M12 12v5.5"/>`)
+
+	iconStar       = svgIcon(`<path d="` + starPath + `"/>`)
+	iconStarFilled = svgIcon(`<path fill="currentColor" d="` + starPath + `"/>`)
+	iconLink       = svgIcon(`<path d="m9 15 6-6M7.25 9.5 5 11.75a5.12 5.12 0 0 0 7.25 7.25l2.25-2.25M9.5 7.25 11.75 5a5.12 5.12 0 0 1 7.25 7.25l-2.25 2.25"/>`)
+	iconClipboard  = svgIcon(`<path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="8" y="3" width="8" height="4" rx="1.5"/><path d="M8 12h8M8 16h5"/>`)
 
 	iconHistory = svgIcon(`<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3.5 3.5v3.8h3.8"/><path d="M12 7.5v5l3.2 2"/>`)
 
