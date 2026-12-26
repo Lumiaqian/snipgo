@@ -13,6 +13,7 @@ import (
 
 	"github.com/Lumiaqian/mygo-ui-sdk/tahoe"
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/glass"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
@@ -81,6 +82,7 @@ func (a *app) copyClip(hw *historyWindow, e cliplog.Entry, paste bool) {
 	})
 }
 
+var clipPaper = s.LightDark(s.RGB(255, 255, 255), s.RGB(30, 30, 32))
 var clipStarTint = s.LightDark(s.RGB(174, 104, 0), s.RGB(255, 193, 65))
 
 type clipFilter struct {
@@ -114,7 +116,7 @@ func clipKind(kind string) (*ui.SVG, string) {
 	case "screenshot":
 		return iconWindowOnly, locales.ClipScreen()
 	default:
-		return iconText, locales.ClipText()
+		return iconDocument, locales.ClipText()
 	}
 }
 
@@ -249,9 +251,13 @@ func (a *app) paintClipBrowser(hw *historyWindow, timeline bool, focus *ui.Signa
 		}
 	})
 	c := ui.Current()
+	const defaultShare = 38
+	const inset, gap, minList = 16, 12, 172
+	listShare := ui.NewSignal[float32](defaultShare)
 	short := func() bool { return c.Size().Get().Width < textSizeFor(c, 510) }
+	listWidth := func() float32 { return (c.Size().Get().Width - 2*inset - gap) * listShare.Get() / 100 }
 	ui.Show(hasItems, func() {
-		ui.Row().Key("clip-filters").Role(ui.RoleSearch).Label(locales.ClipFilters()).Style(s.Align(s.Center), s.Gap(8), s.Padding(2, 16, 12), s.Shrink(0)).Children(func() {
+		ui.Row().Key("clip-filters").Role(ui.RoleSearch).Label(locales.ClipFilters()).Style(s.Align(s.Center), s.Gap(gap), s.Padding(4, inset, 14), s.Shrink(0)).Children(func() {
 			field := ui.SearchField(search).Placeholder(func() string {
 				if short() {
 					return locales.ClipSearchShort()
@@ -272,49 +278,60 @@ func (a *app) paintClipBrowser(hw *historyWindow, timeline bool, focus *ui.Signa
 				if current.Peek() != nil {
 					focus.Set("list")
 				}
-			}).Style(s.MinWidth(0), s.Grow(1), s.Radius(9), s.FontSize(textSize(13)), s.Dynamic(func() s.Attr {
+			}).Style(s.Width(listWidth), s.MinWidth(minList), s.Shrink(1), s.MinHeight(textSize(32)), s.Radius(99), s.FontSize(textSize(13)), s.Dynamic(func() s.Attr {
 				if search.Get() == "" {
-					return s.Padding(5, 8, 5, 28)
+					return s.Padding(5, 10, 5, 30)
 				}
-				return s.Padding(5, 26, 5, 28)
+				return s.Padding(5, 26, 5, 30)
 			}))
 			ui.Shortcut(ui.Cmd, ui.KeyF, func() {
 				focus.Set("search")
 				field.SetTextSelection(0, utf8.RuneCountInString(search.Peek()))
 			})
-			ui.Autocomplete(source, sources, ui.AutocompleteOptions{OpenOnClick: true}).Placeholder(func() string {
-				if short() {
-					return locales.ClipAppShort()
+			// Group the three scopes on a single surface. Their focus rings and
+			// popup behavior still belong to the individual controls.
+			ui.Row().Key("clip-scopes").Style(s.Align(s.Center), s.Radius(99), s.Padding(2), s.Shrink(0), s.Grow(1), s.Basis(318), clipToolShadow()).Material(glass.Glass{}).Children(func() {
+				divider := func() {
+					ui.Box().AccessHidden(true).Style(s.Width(1), s.Height(textSize(14)), s.Background(s.Palette.TextMuted.Alpha(.34)))
 				}
-				return locales.ClipSource()
-			}).Key("clip-source").Label(locales.ClipSource()).Style(s.Width(s.Percent(20)), s.MinWidth(0), s.Padding(5, 9), s.FontSize(textSize(13)), s.Radius(9))
-			selectSize := s.Dynamic(func() s.Attr {
-				if short() {
-					return s.Of(s.Width(textSizeFor(c, 76)), s.Padding(0, 7), s.Gap(3))
-				}
-				return s.Attr{}
+				flat := s.Of(s.Radius(99), s.BorderWidth(0), s.Shadow([]s.BoxShadow{}), s.Background(s.Transparent), s.Hover(s.Background(s.Palette.SurfaceHover)))
+				ui.Autocomplete(source, sources, ui.AutocompleteOptions{OpenOnClick: true}).Placeholder(func() string {
+					if short() {
+						return locales.ClipAppShort()
+					}
+					return locales.ClipSource()
+				}).Key("clip-source").Label(locales.ClipSource()).Style(s.Basis(0), s.Grow(1), s.MinWidth(0), s.Padding(5, 12), s.FontSize(textSize(13)), flat)
+				selectSize := s.Dynamic(func() s.Attr {
+					if short() {
+						return s.Of(s.Width(textSizeFor(c, 76)), s.Padding(0, 7), s.Gap(3))
+					}
+					return s.Attr{}
+				})
+				divider()
+				tahoe.Select(kind, tahoe.SelectOptions{
+					Key: "clip-kind", Label: locales.ClipAll(), Chevron: iconChevronDown, MinWidth: 102,
+					Options: labels,
+				}).Style(flat, selectSize, s.Shrink(0))
+				divider()
+				tahoe.Select(since, tahoe.SelectOptions{
+					Key: "clip-since", Label: locales.ClipAllDates(), Chevron: iconChevronDown, MinWidth: 102,
+					Options: []string{locales.ClipAllDates(), locales.ClipToday(), locales.ClipDays(7), locales.ClipDays(30)},
+				}).Style(flat, selectSize, s.Shrink(0))
 			})
-			tahoe.Select(kind, tahoe.SelectOptions{Key: "clip-kind", Label: locales.ClipAll(), Options: labels, Chevron: iconChevronDown, MinWidth: 104}).Style(selectSize, s.Shrink(0))
-			tahoe.Select(since, tahoe.SelectOptions{
-				Key: "clip-since", Label: locales.ClipAllDates(), Chevron: iconChevronDown, MinWidth: 106,
-				Options: []string{locales.ClipAllDates(), locales.ClipToday(), locales.ClipDays(7), locales.ClipDays(30)},
-			}).Style(selectSize, s.Shrink(0))
 		})
 	})
 	ui.Shortcut(ui.Cmd, ui.KeyEnter, func() { act(true) })
-	const defaultShare = 38
-	listShare := ui.NewSignal[float32](defaultShare)
 	// Bound work as virtual rows mount. A detail preview never waits behind
 	// a screenful of thumbnails. No additional images are written to disk.
 	thumbs := make(chan struct{}, 2)
 	previews := make(chan struct{}, 1)
 	ui.Show(func() bool { return len(entries.Get()) != 0 }, func() {
 		ui.SplitPercent(listShare, func() {
-			tahoe.Card(ui.Column()).Style(s.Padding(5), s.Width(s.Fill), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
+			tahoe.GlassPanel(ui.Column()).Style(s.Padding(6), s.Radius(20), s.MinWidth(0)).Children(func() {
 				list := ui.List(entries.Get, func(e cliplog.Entry) string { return e.ID }, func(e cliplog.Entry, row ui.ListRow) {
 					paintClipSummary(e, row, thumbs)
 				}).
-					Select(selected).RowLabel(clipRowLabel).
+					Select(selected).RowLabel(clipRowLabel).SelectionColor(s.Palette.Selection).
 					RowStyle(s.Of(s.Padding(9, 10), s.Radius(12), s.Cursor(s.CursorPointer), s.Hover(s.Background(s.Palette.SurfaceHover)))).
 					OnActivate(func(e cliplog.Entry) { a.copyClip(hw, e, false) })
 				list.Key("clip-list").Label(locales.ClipList()).KeyShortcuts(ui.Cmd, ui.KeyC).
@@ -334,10 +351,10 @@ func (a *app) paintClipBrowser(hw *historyWindow, timeline bool, focus *ui.Signa
 					a.paintClipDetail(hw, *e, previews)
 				}
 			})
-		}).Label(locales.ClipDivider()).Gap(10).Reset(defaultShare).
+		}).Label(locales.ClipDivider()).Gap(gap).Reset(defaultShare).
 			LimitsFunc(func(room float32) ui.SplitLimits {
-				return ui.SplitLimits{FirstMin: 172, FirstMax: room * .62, SecondMin: 280}
-			}).Key("clip-browser").Style(s.Width(s.Fill), s.Grow(1), s.Basis(0), s.MinHeight(0), s.Padding(0, 16))
+				return ui.SplitLimits{FirstMin: minList, FirstMax: room * .62, SecondMin: 280}
+			}).Key("clip-browser").Style(s.Width(s.Fill), s.Grow(1), s.Basis(0), s.MinHeight(0), s.Padding(0, inset))
 	}, func() {
 		a.paintClipEmpty(hw, query, reset)
 	})
@@ -364,7 +381,7 @@ func (a *app) paintClipEmpty(hw *historyWindow, query *ui.Memo[cliplog.Query], r
 				}
 				return locales.ClipOff()
 			}).Style(s.FontSize(textSize(12)), s.MaxWidth(470), s.TextAlign(s.Center), s.TextColor(s.Palette.TextMuted))
-			ui.Row().Style(s.Align(s.Center), s.Gap(10), s.Margin(9, 0, 0)).Children(func() { a.paintClipRecording(hw) })
+			ui.Row().Style(s.Align(s.Center), s.Gap(10), s.Margin(9, 0, 0)).Children(func() { a.paintClipRecording(hw, true) })
 		})
 	})
 }
@@ -384,10 +401,10 @@ func paintClipSummary(e cliplog.Entry, row ui.ListRow, thumbs chan struct{}) {
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(9)).Children(func() {
 		paintClipMarker(e, icon, row, thumbs)
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
-			ui.Text(clipSummary(e)).Style(s.SingleLine(true), s.Ellipsis("…"), s.FontSize(textSize(13)), s.FontWeight(500))
+			ui.Text(clipSummary(e)).Style(s.SingleLine(true), s.Ellipsis("…"), s.FontSize(textSize(13)), s.FontWeight(500), s.When(row.Selected, s.FontWeight(600)))
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(5)).Children(func() {
 				if e.Favorite {
-					ui.Icon(iconStarFilled).Style(s.FontSize(11), s.When(func() bool { return !row.Focused() }, s.TextColor(clipStarTint))).Label(locales.ClipFavorites())
+					ui.Icon(iconStarFilled).Style(s.FontSize(11), s.TextColor(clipStarTint)).Label(locales.ClipFavorites())
 				}
 				ui.Text(e.App).Style(s.Grow(1), s.MinWidth(0), s.SingleLine(true), s.Ellipsis("…"), s.FontSize(textSize(11)), s.Opacity(.78))
 				ui.Text(stamp.Format(format)).Style(s.Shrink(0), s.SingleLine(true), s.FontSize(textSize(10.5)), s.FontFeatures("tnum"), s.Opacity(.78))
@@ -406,11 +423,11 @@ func (a *app) paintClipDetail(hw *historyWindow, e cliplog.Entry, previews chan 
 	compact := func() bool { return c.Size().Get().Height < textSizeFor(c, 302) }
 	copyItem := func() { a.copyClip(hw, e, false) }
 	pasteItem := func() { a.copyClip(hw, e, true) }
-	tahoe.Card(ui.Column().Key(e.ID)).Style(s.Width(s.Fill), s.Height(s.Fill), s.MinWidth(0), s.Dynamic(func() s.Attr {
+	ui.Column().Key(e.ID).Style(s.Width(s.Fill), s.Height(s.Fill), s.MinWidth(0), s.Dynamic(func() s.Attr {
 		if compact() {
-			return s.Of(s.Padding(6, 10, 9), s.Gap(5))
+			return s.Of(s.Padding(4, 6, 6))
 		}
-		return s.Of(s.Padding(14), s.Gap(10))
+		return s.Of(s.Padding(4, 4, 6, 10), s.Gap(3))
 	})).Children(func() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(7), s.Shrink(0)).Children(func() {
 			ui.Show(func() bool { return !compact() }, func() {
@@ -420,7 +437,7 @@ func (a *app) paintClipDetail(hw *historyWindow, e cliplog.Entry, previews chan 
 			ui.Box().Style(s.Grow(1), s.MinWidth(0), s.Basis(0)).Children(func() {
 				ui.Show(func() bool { return !compact() }, func() {
 					// The heading describes the source and time at every size.
-					ui.Text(meta).AccessHidden(true).Style(s.SingleLine(true), s.Ellipsis("…"), s.FontSize(textSize(11)), s.TextColor(s.Palette.TextMuted)).Tooltip(meta)
+					ui.Text(meta).AccessHidden(true).Style(s.SingleLine(true), s.Ellipsis("…"), s.FontSize(textSize(11.5)), s.TextColor(s.Palette.TextMuted)).Tooltip(meta)
 				})
 			})
 			ui.Show(compact, func() {
@@ -442,25 +459,77 @@ func (a *app) paintClipDetail(hw *historyWindow, e cliplog.Entry, previews chan 
 				pinMiniIconBtn(iconTrash, locales.ClipDelete(), locales.ClipDelete()).Style(s.Hover(s.TextColor(s.Palette.Danger))).OnClick(func() { a.changeClips(hw, e.ID, true) })
 			}
 		})
-		if e.Path != "" {
-			paintClipImage(e.Path, previews)
-		} else {
-			body := e.Text
-			if len(e.Files) != 0 {
-				body = strings.Join(e.Files, "\n")
+		ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+			bottom := func() float32 {
+				if compact() {
+					return 0
+				}
+				return textSizeFor(c, 30) + 18
 			}
-			ui.ScrollView().Key("content").Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
-				ui.Text(body).Selectable().Style(s.Width(s.Fill), s.FontSize(textSize(14)), s.Padding(0, 4, 4, 0))
-			})
-		}
-		ui.Show(func() bool { return !compact() }, func() {
-			ui.Row().Style(s.Align(s.Center), s.Gap(8), s.Justify(s.End), s.Shrink(0)).Children(func() {
-				miniPillBtnLabeled(iconClipboard, locales.ClipPaste()+"  ⌘↵", locales.ClipPaste(), false).
-					KeyShortcuts(ui.Cmd, ui.KeyEnter).Tooltip(locales.ClipPasteTip()).OnClick(pasteItem)
-				miniPillBtnLabeled(iconCopy, locales.Copy()+"  ⌘C", locales.Copy(), true).
-					Tooltip(locales.ClipCopyTip()).OnClick(copyItem)
+			if e.Path != "" {
+				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.PaddingTop(6), s.PaddingBottom(bottom)).Children(func() {
+					paintClipImage(e.Path, previews)
+				})
+			} else {
+				paintClipText(e, bottom)
+			}
+			ui.Show(func() bool { return !compact() }, func() {
+				ui.Row().Key("clip-actions").Style(s.Position(s.Absolute), s.Bottom(5), s.Right(6), s.Align(s.Center), s.Gap(8)).Children(func() {
+					clipAction(iconClipboard, locales.ClipPaste()+"  ⌘↵", locales.ClipPaste(), locales.ClipPasteTip(), false).KeyShortcuts(ui.Cmd, ui.KeyEnter).OnClick(pasteItem)
+					clipAction(iconCopy, locales.Copy()+"  ⌘C", locales.Copy(), locales.ClipCopyTip(), true).OnClick(copyItem)
+				})
 			})
 		})
+	})
+}
+
+// Keep the first and last lines fully reachable, including when the
+// floating actions move up to the header in a short window.
+func paintClipText(e cliplog.Entry, bottom func() float32) {
+	body := e.Text
+	if len(e.Files) != 0 {
+		body = strings.Join(e.Files, "\n")
+	}
+	const top = 8
+	scroll := ui.ScrollView().Key("content").Style(s.Width(s.Fill), s.Height(s.Fill),
+		s.Padding(top, 10, 0, 0), s.PaddingBottom(bottom))
+	ui.Watch(bottom, func(inset, _ float32) { scroll.ScrollbarInsets(s.Pad(top, 0, inset)) })
+	scroll.Children(func() {
+		ui.Text(body).Selectable().Style(s.Width(s.Fill), s.FontSize(textSize(14)), s.LineHeight(1.46))
+	})
+	edge := s.Of(s.Position(s.Absolute), s.Left(0), s.Right(0))
+	ui.Box().AccessHidden(true).IgnoreInput(true).Style(edge, s.Top(0), s.Height(top)).
+		Material(glass.ScrollEdge{Background: clipPaper})
+	ui.Box().AccessHidden(true).IgnoreInput(true).Style(edge, s.Bottom(0), s.Height(bottom)).
+		Material(glass.ScrollEdge{Bottom: true, Background: clipPaper})
+}
+
+func clipToolShadow() s.Attr {
+	return s.Shadow(s.BoxShadow{Y: 1, Blur: 3, Color: s.LightDark(s.RGBA(0, 0, 0, .09), s.RGBA(0, 0, 0, .22))},
+		s.BoxShadow{Y: 3, Blur: 12, Color: s.LightDark(s.RGBA(0, 0, 0, .065), s.RGBA(0, 0, 0, .16))})
+}
+
+func clipAction(icon *ui.SVG, text, label, tip string, primary bool) ui.Element {
+	theme := ui.Current().Theme
+	button := ui.ButtonBase().Label(label).Tooltip(tip).Style(s.Height(textSize(30)), s.Padding(0, 13), s.Gap(5), s.Align(s.Center), s.Radius(99), s.Cursor(s.CursorPointer), clipToolShadow())
+	if primary {
+		button.Style(s.TextColor(s.Palette.AccentText))
+	}
+	return button.MaterialFunc(func() ui.Material {
+		g := glass.Glass{Interactive: true}
+		if primary {
+			// The glass mixes some of the paper into its tint. Use the deeper
+			// accent behind white text and keep bright accents behind dark text.
+			t := theme()
+			g.Tint = t.Resolve(s.Palette.Accent)
+			if t.Resolve(s.Palette.AccentText).R > 128 {
+				g.Tint = t.Resolve(s.Palette.AccentPressed)
+			}
+		}
+		return g
+	}).Children(func() {
+		ui.Icon(icon).AccessHidden(true).Style(s.FontSize(textSize(14)))
+		ui.Text(text).Style(s.FontSize(textSize(12)), s.FontWeight(500), s.NoWrap(true))
 	})
 }
 
@@ -489,9 +558,9 @@ func loadClipBitmap(path string, maxSide int, slots chan struct{}) *ui.Async[ui.
 func paintClipMarker(e cliplog.Entry, icon *ui.SVG, row ui.ListRow, slots chan struct{}) {
 	ui.Box().AccessHidden(true).Style(s.Width(30), s.Height(30), s.Shrink(0), s.Radius(8), s.Overflow(s.Clip),
 		s.Align(s.Center), s.Justify(s.Center), s.Background(s.Palette.Accent.Alpha(.09)),
-		s.When(row.Focused, s.Background(s.RGBA(255, 255, 255, .2)))).Children(func() {
+		s.When(row.Selected, s.Background(s.LightDark(s.RGBA(255, 255, 255, .68), s.RGBA(255, 255, 255, .16))))).Children(func() {
 		symbol := func() {
-			ui.Icon(icon).Style(s.FontSize(16), s.When(func() bool { return !row.Focused() }, s.TextColor(s.Palette.Accent)))
+			ui.Icon(icon).Style(s.FontSize(16), s.TextColor(s.Palette.Accent), s.When(row.Selected, s.TextColor(s.Palette.Text)))
 		}
 		if e.Path == "" {
 			symbol()
@@ -517,7 +586,7 @@ func paintClipImage(path string, slots chan struct{}) {
 	})
 }
 
-func (a *app) paintClipRecording(hw *historyWindow) {
+func (a *app) paintClipRecording(hw *historyWindow, empty bool) {
 	ui.DynamicOn(func() bool { hw.entriesChanged.Get(); return a.cfg.RecordClipboard }, func(on bool) {
 		action, status := locales.ClipResume(), locales.ClipPaused()
 		icon, dot := iconPlay, s.Palette.TextMuted
@@ -531,7 +600,7 @@ func (a *app) paintClipRecording(hw *historyWindow) {
 			ui.Box().AccessHidden(true).Style(s.Width(7), s.Height(7), s.Radius(4), s.Background(dot))
 			ui.Text(status).Style(s.FontSize(textSize(11.5)), s.TextColor(s.Palette.TextMuted))
 		})
-		miniPillBtn(icon, action, !on).OnClick(func() {
+		tahoe.PillButton(icon, action, "", 26, 9, 12, 11.5, empty && !on, false).OnClick(func() {
 			next := a.cfg
 			next.RecordClipboard = !on
 			a.applyAndSaveSettings(next)
@@ -561,7 +630,7 @@ func (a *app) paintClipFooter(hw *historyWindow, all, entries *ui.Memo[[]cliplog
 		})
 		ui.Show(func() bool { return len(all.Get()) != 0 }, func() {
 			ui.Row().Style(s.Align(s.Center), s.Gap(9)).Children(func() {
-				a.paintClipRecording(hw)
+				a.paintClipRecording(hw, false)
 				ui.Box().Style(s.Grow(1))
 				ui.Show(func() bool { return len(entries.Get()) > 0 && query.Get() != (cliplog.Query{}) }, func() {
 					ui.Show(compact, func() {
@@ -581,12 +650,13 @@ func (a *app) paintClipFooter(hw *historyWindow, all, entries *ui.Memo[[]cliplog
 				disabled := func() bool {
 					return !slices.ContainsFunc(all.Get(), func(e cliplog.Entry) bool { return e.Type != "screenshot" })
 				}
-				clearAll := func() { confirm.Set(true) }
-				ui.Show(compact, func() {
-					miniPillBtnLabeled(iconTrash, locales.ClearAll(), locales.ClipClear(), false).
-						Tooltip(locales.ClipClear()).Disabled(disabled).OnClick(clearAll)
-				}, func() {
-					miniPillBtn(iconTrash, locales.ClipClear(), false).Disabled(disabled).OnClick(clearAll)
+				ui.DynamicOn(compact, func(small bool) {
+					name := locales.ClipClear()
+					if small {
+						name = locales.ClearAll()
+					}
+					tahoe.PillButtonLabeled(iconTrash, name, locales.ClipClear(), locales.ClipClear(), 26, 8, 12, 11.5, false, false).
+						Style(s.Hover(s.TextColor(s.Palette.Danger))).Disabled(disabled).OnClick(func() { confirm.Set(true) })
 				})
 			})
 		})

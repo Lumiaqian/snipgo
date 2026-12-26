@@ -353,7 +353,8 @@ func (a *app) paintHistoryView(hw *historyWindow) {
 				}
 			})
 		}
-		tahoe.PanelEnter(tahoe.ContentPanel(hw.win)).Children(func() {
+		panel := tahoe.ContentPanel(hw.win).Style(s.When(func() bool { return hw.page.Get() != historyScreenshots }, s.Background(clipPaper)))
+		tahoe.PanelEnter(panel).Children(func() {
 			header := a.paintHistoryHeader(hw)
 			ui.DynamicOn(hw.page.Get, func(page int) {
 				if page == historyScreenshots {
@@ -382,7 +383,7 @@ func (a *app) paintHistoryHeader(hw *historyWindow) ui.Element {
 				Style(s.Hover(s.TextColor(s.Palette.Danger))).OnClick(func() { confirm.Set(true) })
 		})
 		tahoe.SegmentedControl(&hw.page, tahoe.SegmentedOptions{
-			Key: "history-pages", Label: locales.HistoryTabs(), Compact: true, MaxWidth: 310, AccentSelection: true,
+			Key: "history-pages", Label: locales.HistoryTabs(), MaxWidth: 310, AccentSelection: true,
 			Labels: []string{locales.ClipScreens(), locales.ClipTitle(), locales.ClipTimeline()},
 		}).Style(s.AlignSelf(s.Center)).Tooltip(locales.HistoryTabsTip())
 	}})

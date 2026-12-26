@@ -253,6 +253,43 @@ func TestClipboardMissingImage(t *testing.T) {
 	t.Fatal("missing image left a blank preview")
 }
 
+func TestClipboardPreviewScrollsClearOfActions(t *testing.T) {
+	body := strings.Repeat("Content to scroll\n", 32) + "End of note"
+	a := newClipApp(t, cliplog.Sample{Text: body, App: "Notes"})
+	a.histWin.page.Set(historyClipboard)
+	tt := ui.NewTester(func() { a.paintHistoryView(a.histWin) }, browserWinW, browserWinH)
+	tt.Advance(time.Second)
+
+	checkEnd := func() {
+		t.Helper()
+		before, ok := tt.AccessNamed(body)
+		if !ok || before.Bounds.H >= before.UnclippedBounds.H {
+			t.Fatal("long preview is missing or not scrollable")
+		}
+		tt.Scroll(before.Bounds.Center(), 0, before.UnclippedBounds.H)
+		tt.Advance(time.Second)
+		after, ok := tt.AccessNamed(body)
+		if !ok || after.Offscreen {
+			t.Fatal("lost preview while scrolling")
+		}
+		end := after.UnclippedBounds.Y + after.UnclippedBounds.H
+		if end > after.Bounds.Y+after.Bounds.H+1 {
+			t.Fatal("last line is unreachable")
+		}
+		for _, label := range []string{locales.Copy(), locales.ClipPaste()} {
+			action, found := tt.AccessNamed(label)
+			if !found || action.Offscreen || action.Bounds.Y < end {
+				t.Fatalf("action %q missing or covering the last line", label)
+			}
+		}
+	}
+	checkEnd()
+	tt.SetPreferences(ui.Preferences{TextScale: 1.5, ReduceTransparency: true, HighContrast: true})
+	tt.Resize(540, 480)
+	tt.Advance(time.Second)
+	checkEnd()
+}
+
 func TestClipboardListDivider(t *testing.T) {
 	a := newClipApp(t, cliplog.Sample{Text: "Title\nPreview", App: "Notes"})
 	hw := a.histWin

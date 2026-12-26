@@ -68,6 +68,7 @@ var (
 	iconStar       = svgIcon(`<path d="` + starPath + `"/>`)
 	iconStarFilled = svgIcon(`<path fill="currentColor" d="` + starPath + `"/>`)
 	iconLink       = svgIcon(`<path d="m9 15 6-6M7.25 9.5 5 11.75a5.12 5.12 0 0 0 7.25 7.25l2.25-2.25M9.5 7.25 11.75 5a5.12 5.12 0 0 1 7.25 7.25l-2.25 2.25"/>`)
+	iconDocument   = svgIcon(`<path d="M6 2.8h7l5.6 5.6v11A1.8 1.8 0 0 1 16.8 21.2H6a1.8 1.8 0 0 1-1.8-1.8V4.6A1.8 1.8 0 0 1 6 2.8Z"/><path d="M12.8 3v4.6a1 1 0 0 0 1 1h4.5M8 12.5h7M8 16h5"/>`)
 	iconClipboard  = svgIcon(`<path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="8" y="3" width="8" height="4" rx="1.5"/><path d="M8 12h8M8 16h5"/>`)
 
 	iconHistory = svgIcon(`<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3.5 3.5v3.8h3.8"/><path d="M12 7.5v5l3.2 2"/>`)
