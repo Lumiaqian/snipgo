@@ -183,6 +183,10 @@ func Recognize(img *image.NRGBA) (Result, error) {
 	var blocks []textBlock
 	var outBoxes []TextBox
 	resArr := textReq.Send(selResults)
+	// 小图已在 prepareForVision 中加过留白，只对未加留白的大图补识别。
+	if pad == 0 && (resArr == 0 || objc.Send[uintptr](resArr, selCount) == 0) {
+		resArr = darkScreenshotText(prepared)
+	}
 	if resArr != 0 {
 		n := int(objc.Send[uintptr](resArr, selCount))
 		blocks = make([]textBlock, 0, n)
@@ -243,6 +247,29 @@ func Recognize(img *image.NRGBA) (Result, error) {
 		Barcodes: barcodes,
 		Boxes:    outBoxes,
 	}, nil
+}
+
+// Vision 可能漏掉深色背景上的浅色小字。仅反转工作副本的 RGB，
+// 保持文字坐标、原图和条码检测使用的 CGImage 不变。
+func darkScreenshotText(prepared *image.NRGBA) objc.ID {
+	bg := estimateEdgeBackground(prepared)
+	if color.GrayModel.Convert(bg).(color.Gray).Y >= 128 {
+		return 0
+	}
+	pix := prepared.Pix
+	for i := 0; i < len(pix); i += 4 {
+		pix[i], pix[i+1], pix[i+2] = ^pix[i], ^pix[i+1], ^pix[i+2]
+	}
+	inverted := nrgbaToCGImage(prepared)
+	if inverted == 0 {
+		return 0
+	}
+	defer cgImageRelease(inverted)
+	req, err := performTextRequest(inverted, false)
+	if err != nil {
+		return 0
+	}
+	return req.Send(selResults)
 }
 
 // preciseSensitiveBoxes 用 VNRecognizedText.boundingBoxForRange:error: 取每个敏感片段的精确矩形。
