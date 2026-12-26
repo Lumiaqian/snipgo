@@ -3,6 +3,7 @@
 package vision
 
 import (
+	"bytes"
 	"image"
 	"image/color"
 	"image/draw"
@@ -52,7 +53,9 @@ func TestRecognizeSmallUITextInFullWindow(t *testing.T) {
 	tb := txtImg.Bounds()
 	canvas := image.NewNRGBA(image.Rect(0, 0, 2400, 1600))
 	draw.Draw(canvas, canvas.Bounds(), image.NewUniform(color.NRGBA{R: 28, G: 28, B: 32, A: 255}), image.Point{}, draw.Src)
-	draw.Draw(canvas, tb.Add(image.Pt(200, 300)), txtImg, tb.Min, draw.Over)
+	region := tb.Add(image.Pt(200, 300))
+	draw.Draw(canvas, region, txtImg, tb.Min, draw.Over)
+	original := bytes.Clone(canvas.Pix)
 
 	res, err := Recognize(canvas)
 	if err != nil {
@@ -61,6 +64,19 @@ func TestRecognizeSmallUITextInFullWindow(t *testing.T) {
 	t.Logf("Recognized full-window small text:\n%s", res.Text)
 	if !strings.Contains(res.Text, "屏幕录制") || !strings.Contains(res.Text, "Small") {
 		t.Fatalf("failed on small dark-mode text in large window: %q", res.Text)
+	}
+	if !bytes.Equal(canvas.Pix, original) {
+		t.Fatal("OCR changed the source image")
+	}
+	if len(res.Boxes) == 0 {
+		t.Fatal("missing text locations")
+	}
+	size := canvas.Bounds().Size()
+	for _, box := range res.Boxes {
+		center := image.Pt(int((box.X+box.W/2)*float64(size.X)), int((box.Top+box.H/2)*float64(size.Y)))
+		if !center.In(region) {
+			t.Fatalf("text box %q outside the original text region: %v", box.Text, center)
+		}
 	}
 }
 

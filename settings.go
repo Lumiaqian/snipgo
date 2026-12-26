@@ -55,7 +55,7 @@ var shortcutDefs = []shortcutItemDef{
 	{id: "delay", label: locales.DelayedCapture, ptr: func(s *config.Settings) *string { return &s.DelayShortcut }},
 	{id: "colorpicker", label: locales.ScreenColorPicker, ptr: func(s *config.Settings) *string { return &s.ColorPickerShortcut }},
 	{id: "pin", label: locales.PinFromClipboard, ptr: func(s *config.Settings) *string { return &s.PinShortcut }},
-	{id: "history", label: locales.RecentHistory, ptr: func(s *config.Settings) *string { return &s.HistoryShortcut }},
+	{id: "history", label: locales.HistoryShortTitle, ptr: func(s *config.Settings) *string { return &s.HistoryShortcut }},
 }
 
 func (a *app) openSettingsWindow() {
@@ -467,11 +467,14 @@ func (a *app) paintSettingsGeneralTab(sw *settingsWindow) {
 		},
 	)
 	tahoe.SettingsSection(locales.ClipTitle(),
+		func() {
+			miniPillBtn(iconClipboard, locales.ClipViewHistory(), false).OnClick(func() { a.openHistoryWindow(historyClipboard) })
+		},
 		toggle("clipboard-record", locales.ClipEnable(), locales.ClipDetails(), func(cfg *config.Settings) *bool { return &cfg.RecordClipboard }),
 		func() {
 			days := []int{1, 7, 30}
 			selection := settingSelection(func() int { return sw.settings.Get().ClipboardDays }, days, 1)
-			segmentedSettingsRow("clipboard-days", locales.ClipKeep(), selection, []string{locales.ClipDays("1"), locales.ClipDays("7"), locales.ClipDays("30")}, func() {
+			segmentedSettingsRow("clipboard-days", locales.ClipKeep(), selection, []string{locales.ClipDays(1), locales.ClipDays(7), locales.ClipDays(30)}, func() {
 				sw.draft.ClipboardDays = days[selection.Peek()]
 				a.commitSettings(sw, locales.SettingsSaved())
 			})

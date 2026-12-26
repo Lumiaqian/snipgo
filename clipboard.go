@@ -115,7 +115,7 @@ func (h *clipboardHistory) poll(change func() int, read func(string) cliplog.Sam
 }
 
 func (a *app) refreshClips() {
-	if hw := a.histWin; hw != nil {
+	if hw := a.histWin; hw != nil && hw.page.Peek() != historyScreenshots {
 		hw.entriesChanged.Update(func(v uint64) uint64 { return v + 1 })
 	}
 }

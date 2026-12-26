@@ -3,7 +3,7 @@ name: snipgo
 description: Use SnipGo on macOS for offline screenshot OCR, image redaction, subject cutouts, screenshot templates, pixel comparisons, MP4-to-GIF conversion, and user-requested review of clipboard history and screenshot timelines.
 ---
 
-Run `snipgo status --json` and check `data.tier1_ready`. The user can install the CLI in SnipGo settings under 命令行与 Agent. Pass explicit local input and output paths. Read the JSON object from stdout and diagnostics from stderr.
+Run `snipgo status --json` and check `data.tier1_ready`. The user can install the CLI in SnipGo settings under 通用 → 命令行与 Agent. Pass explicit local input and output paths. Read the JSON object from stdout and diagnostics from stderr.
 
 - Read text with `snipgo ocr input.png --format markdown --json`. Read table_markdown or table_tsv when has_table is true.
 - Before sharing an image, run `snipgo redact input.png --out safe.png --json`. Review the output image before sharing. OCR-based redaction can miss sensitive content.
@@ -25,7 +25,9 @@ For desktop requests, check tier2_ready. Ask the user to enable desktop and hist
 
 ## Clipboard and work review
 
-Use only when the user explicitly requests clipboard history or a work review based on it. Both desktop and clipboard history access must be enabled. On refusal, explain Preferences → General → CLI & Agent and stop. Never bypass refusal by reading the underlying store. External agents may transmit returned content to a model.
+For questions about where to view copies, point to the SnipGo menu → Clipboard History (剪贴板历史) or Cmd+2 inside the history window. No Agent permission is needed to view the page locally. Leave recording and access settings unchanged.
+
+Query saved copies only when the user explicitly requests clipboard history or a work review based on it. Both desktop and clipboard history access must be enabled. On refusal, explain Preferences → General → CLI & Agent and stop. Never bypass refusal by reading the underlying store. External agents may transmit returned content to a model.
 
 - Scope the query to the user's request. Start with `snipgo clipboard list --since today --limit 10 --json` or `snipgo clipboard search "SELECT" --since 7d --app DataGrip --json`. Filter by `--favorite` or `--type url`, `text`, `file`, `image`.
 - For a combined review, use `snipgo timeline --since today --limit 20 --json`. Group data.entries by topic and time. Cite timestamps and app names as clues. A copy does not prove a task was completed. Separate observed work from open questions.

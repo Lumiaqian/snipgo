@@ -16,8 +16,16 @@ import (
 )
 
 const (
+	historyScreenshots = iota
+	historyClipboard
+	historyTimeline
+)
+
+const (
 	historyWinW = 620
 	historyWinH = 448
+	browserWinW = 760
+	browserWinH = 510
 )
 
 // historyThumbMaxSide 历史缩略图长边上限（卡片缩略区高 116pt，2x 屏约 232px，留有余量）。
@@ -30,7 +38,7 @@ var (
 )
 
 type historyWindow struct {
-	timeline       ui.Signal[bool]
+	page           ui.Signal[int]
 	targetPID      int32
 	win            *mygo.Window
 	entries        []store.Entry
@@ -75,12 +83,21 @@ func (a *app) recordHistory(pngBytes []byte, pxW, pxH int, scale float64) {
 	}()
 }
 
+// Keep the existing global shortcut's default. Explicit page links work
+// independently of whether new clipboard items are being recorded.
+func (a *app) defaultHistoryPage() int {
+	if a.cfg.RecordClipboard {
+		return historyTimeline
+	}
+	return historyScreenshots
+}
+
 func (a *app) toggleHistoryWindow() {
 	if a.histWin != nil && a.histWin.win != nil && !a.histWin.win.IsDestroyed() {
 		a.closeHistoryWindow()
 		return
 	}
-	a.openHistoryWindow()
+	a.openHistoryWindow(a.defaultHistoryPage())
 }
 
 func (a *app) closeHistoryWindow() {
@@ -98,6 +115,14 @@ func (a *app) closeHistoryWindow() {
 func (a *app) reloadHistoryWindow() {
 	hw := a.histWin
 	if hw == nil || a.history == nil {
+		return
+	}
+	// The timeline queries its own entries. Only the grid needs thumbnails.
+	switch hw.page.Peek() {
+	case historyClipboard:
+		return
+	case historyTimeline:
+		a.refreshClips()
 		return
 	}
 	hw.entries = a.history.List()
@@ -234,21 +259,34 @@ func (a *app) historySave(hw *historyWindow, e store.Entry) {
 	})
 }
 
-func (a *app) openHistoryWindow() {
-	a.closeHistoryWindow()
+func (a *app) openHistoryWindow(page int) {
+	if hw := a.histWin; hw != nil && hw.win != nil && !hw.win.IsDestroyed() {
+		hw.targetPID = frontPID()
+		hw.page.Set(page)
+		if hw.win.IsMinimized() {
+			hw.win.Restore()
+		}
+		mygo.App.Focus()
+		hw.win.Focus()
+		return
+	}
 	hw := &historyWindow{
 		targetPID: frontPID(),
 		thumbs:    map[string]*ui.Bitmap{},
 	}
-	hw.timeline.Set(a.cfg.RecordClipboard)
+	hw.page.Set(page)
 	a.histWin = hw
 	a.reloadHistoryWindow()
 
-	pos := a.placeCenteredPanel(historyWinW, historyWinH)
+	w, h := historyWinW, historyWinH
+	if page != historyScreenshots {
+		w, h = browserWinW, browserWinH
+	}
+	pos := a.placeCenteredPanel(w, h)
 	hw.win = mygo.NewWindow(mygo.WindowOptions{
 		Title:                locales.HistoryWindowTitle(),
-		Width:                historyWinW,
-		Height:               historyWinH,
+		Width:                w,
+		Height:               h,
 		X:                    pos.X,
 		Y:                    pos.Y,
 		TitleBarStyle:        mygo.TitleBarHiddenInset,
@@ -302,8 +340,66 @@ func (a *app) paintHistoryView(hw *historyWindow) {
 	_ = c.Locale()
 	withAppTheme(func() {
 		handlePanelWindowShortcuts(a.closeHistoryWindow)
-		ui.Show(hw.timeline.Get, func() { a.paintTimeline(hw) }, func() { a.paintScreenshotHistory(hw) })
+		ui.Watch(hw.page.Get, func(page, previous int) {
+			if page == historyScreenshots && previous != page && a.histWin == hw {
+				a.reloadHistoryWindow()
+			}
+		})
+		for page, key := range []ui.Key{ui.Key1, ui.Key2, ui.Key3} {
+			ui.Shortcut(ui.Cmd, key, func() {
+				if hw.page.Peek() != page {
+					c.Blur()
+					hw.page.Set(page)
+				}
+			})
+		}
+		panel := tahoe.ContentPanel(hw.win).Style(s.When(func() bool { return hw.page.Get() != historyScreenshots }, s.Background(clipPaper)))
+		tahoe.PanelEnter(panel).Children(func() {
+			header := a.paintHistoryHeader(hw)
+			ui.DynamicOn(hw.page.Get, func(page int) {
+				if page == historyScreenshots {
+					a.paintScreenshotHistory(hw)
+					return
+				}
+				initialFocus := "search"
+				if ui.Untrack(header.FocusWithin) {
+					initialFocus = ""
+				}
+				a.paintClipBrowser(hw, page == historyTimeline, ui.NewSignal(initialFocus))
+			})
+		})
 	})
+}
+
+func (a *app) paintHistoryHeader(hw *historyWindow) ui.Element {
+	// Keep the segmented control mounted so arrow navigation retains focus.
+	confirm := ui.NewSignal(false)
+	header := tahoe.PanelHeaderWith(tahoe.HeaderOptions{Title: locales.HistoryShortTitle(), Align: tahoe.HeaderLeading, Right: func() {
+		ui.Show(func() bool {
+			hw.entriesChanged.Get()
+			return hw.page.Get() == historyScreenshots && len(hw.entries) > 0
+		}, func() {
+			pinMiniIconBtn(iconTrash, locales.ClearAll(), locales.ClearScreenshotsTitle()).
+				Style(s.Hover(s.TextColor(s.Palette.Danger))).OnClick(func() { confirm.Set(true) })
+		})
+		tahoe.SegmentedControl(&hw.page, tahoe.SegmentedOptions{
+			Key: "history-pages", Label: locales.HistoryTabs(), MaxWidth: 310, AccentSelection: true,
+			Labels: []string{locales.ClipScreens(), locales.ClipTitle(), locales.ClipTimeline()},
+		}).Style(s.AlignSelf(s.Center)).Tooltip(locales.HistoryTabsTip())
+	}})
+	ui.AlertDialog(confirm, locales.ClearScreenshotsTitle(), func() string {
+		hw.entriesChanged.Get()
+		return locales.HistoryCount(len(hw.entries)) + "\n" + locales.ClearScreenshotsHint()
+	},
+		ui.AlertButton{Label: locales.Cancel()},
+		ui.AlertButton{Label: locales.ClearAll(), Destructive: true, OnClick: func() {
+			if a.history != nil {
+				a.history.Clear()
+				a.reloadHistoryWindow()
+				a.refreshMenu()
+			}
+		}})
+	return header
 }
 
 func (a *app) paintScreenshotHistory(hw *historyWindow) {
@@ -316,49 +412,32 @@ func (a *app) paintScreenshotHistory(hw *historyWindow) {
 		})
 	}
 
-	tahoe.PanelEnter(tahoe.ContentPanel(hw.win)).Children(func() {
-		count := func() int { _ = hw.entriesChanged.Get(); return len(hw.entries) }
-		ui.DynamicOn(count, func(n int) {
-			tahoe.PanelHeader(iconHistory, locales.HistoryCount(n), func() {
-				if n > 0 {
-					miniPillBtn(iconTrash, locales.ClearAll(), false).
-						Style(s.Hover(s.TextColor(s.Palette.Danger))).OnClick(func() {
-						if a.history != nil {
-							a.history.Clear()
-							a.reloadHistoryWindow()
-							a.refreshMenu()
-						}
-					})
-				}
-				miniPillBtn(nil, locales.ClipTitle(), false).OnClick(func() { hw.timeline.Set(true) })
+	count := func() int { _ = hw.entriesChanged.Get(); return len(hw.entries) }
+	ui.DynamicOn(func() string { return hw.badge.Text(hw.statusBadge) }, func(msg string) {
+		if msg != "" {
+			ui.Row().Style(s.Padding(0, 18, 6), s.Justify(s.End)).Children(func() {
+				tahoe.StatusBadge(msg, true)
 			})
+		}
+	})
+	ui.Show(func() bool { return count() == 0 }, func() {
+		ui.Column().Role(ui.RoleGroup).Label(locales.HistoryCount(0)).Style(s.Grow(1), s.Padding(16, 18, 24), s.Align(s.Center), s.Justify(s.Center), s.Gap(8)).Children(func() {
+			ui.Icon(iconHistory).AccessHidden(true).Style(s.FontSize(26), s.TextColor(s.Palette.TextMuted))
+			ui.Text(locales.HistoryEmpty()).Style(s.FontSize(textSize(13.5)))
+			ui.Text(locales.HistoryEmptyHint()).Style(s.FontSize(textSize(11.5)), s.TextColor(s.Palette.TextMuted))
 		})
-		ui.DynamicOn(func() string { return hw.badge.Text(hw.statusBadge) }, func(msg string) {
-			if msg != "" {
-				ui.Row().Style(s.Padding(0, 18, 6), s.Justify(s.End)).Children(func() {
-					tahoe.StatusBadge(msg, true)
-				})
-			}
-		})
-		ui.Show(func() bool { return count() == 0 }, func() {
-			ui.Column().Style(s.Grow(1), s.Padding(16, 18, 24), s.Align(s.Center), s.Justify(s.Center), s.Gap(8)).Children(func() {
-				ui.Icon(iconHistory).AccessHidden(true).Style(s.FontSize(26), s.TextColor(s.Palette.TextMuted))
-				ui.Text(locales.HistoryEmpty()).Style(s.FontSize(textSize(13.5)))
-				ui.Text(locales.HistoryEmptyHint()).Style(s.FontSize(textSize(11.5)), s.TextColor(s.Palette.TextMuted))
-			})
-		}, func() {
-			ui.Text(locales.HistoryInstructions()).Style(s.Padding(0, 18, 8), s.Shrink(0),
-				s.FontSize(textSize(11)), s.TextColor(s.Palette.TextMuted))
-			tahoe.ScrollBody(func() {
-				ui.Box().Style(s.Width(s.Fill), s.Columns(s.Tracks(s.Fr(1), s.Fr(1))), s.Gap(10)).Children(func() {
-					ui.DynamicOn(hw.entriesChanged.Get, func(uint64) {
-						for i, entry := range hw.entries {
-							a.paintHistoryCard(hw, i+1, entry)
-						}
-					})
+	}, func() {
+		ui.Text(locales.HistoryInstructions()).Style(s.Padding(0, 18, 8), s.Shrink(0),
+			s.FontSize(textSize(11)), s.TextColor(s.Palette.TextMuted))
+		tahoe.ScrollBody(func() {
+			ui.Box().Style(s.Width(s.Fill), s.Columns(s.Tracks(s.Fr(1), s.Fr(1))), s.Gap(10)).Children(func() {
+				ui.DynamicOn(hw.entriesChanged.Get, func(uint64) {
+					for i, entry := range hw.entries {
+						a.paintHistoryCard(hw, i+1, entry)
+					}
 				})
 			})
-		})
+		}).Label(func() string { return locales.HistoryCount(count()) })
 	})
 }
 
