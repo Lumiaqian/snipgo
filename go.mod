@@ -5,9 +5,9 @@ go 1.27.5
 tool github.com/egoist/mygo/cmd/mygo
 
 require (
-	github.com/Lumiaqian/mygo-ui-sdk v0.4.2
+	github.com/Lumiaqian/mygo-ui-sdk v0.5.0
 	github.com/ebitengine/purego v0.11.3
-	github.com/egoist/mygo v1.0.0-beta.11
+	github.com/egoist/mygo v1.0.0-beta.16
 	golang.org/x/image v0.49.0
 	golang.org/x/sys v0.51.0
 )
@@ -20,6 +20,5 @@ require (
 	github.com/ulikunitz/xz v0.5.18 // indirect
 	go.digitalxero.dev/rpm v0.3.4 // indirect
 	golang.org/x/crypto v0.61.0 // indirect
-	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 )

@@ -1,5 +1,5 @@
-github.com/Lumiaqian/mygo-ui-sdk v0.4.2 h1:427bI8bzGKRie99+L12r1dQz5zDYjmp8s8plaQbFp/w=
-github.com/Lumiaqian/mygo-ui-sdk v0.4.2/go.mod h1:oBZludnE8Kr++NMKKKctZZprFrVJbGT621SV2B0Hlck=
+github.com/Lumiaqian/mygo-ui-sdk v0.5.0 h1:yYJb/e4HRNOZztgtTY4O0KnA5KLWnZ/2Nbn7KZc8Uko=
+github.com/Lumiaqian/mygo-ui-sdk v0.5.0/go.mod h1:1e7w3SAlZyI8c+h1XSjF9Fb9KVLe/r2XtGyJSe+SQDw=
 github.com/ProtonMail/go-crypto v1.5.2 h1:cucYnvqcY7UOXVD//mSyjeaPY0SSN3v5cDkYPxumINk=
 github.com/ProtonMail/go-crypto v1.5.2/go.mod h1:/RaSu30DaKO4RY+XdV/ACcCcZkGr7AhUIduq5sjzzCo=
 github.com/cloudflare/circl v1.6.5 h1:O64F26HEqNhznd/hrC5KZXVKYuKM2rx4deZDTc4ihQA=
@@ -8,8 +8,8 @@ github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/ebitengine/purego v0.11.3 h1:OB+JLpdm7ioymhyA+6s5kbb/uOuYycAgL8NNTFc5MLg=
 github.com/ebitengine/purego v0.11.3/go.mod h1:DCHPP08djqhNSoTfImcnHYQRZmd0qhakvrozqaEYhGQ=
-github.com/egoist/mygo v1.0.0-beta.11 h1:lnswFdfVQe10CwetOJK0jyIsv/UDEjho9EYGFQwp4wY=
-github.com/egoist/mygo v1.0.0-beta.11/go.mod h1:Ol5P23xwRePhmn/tJJZONJFcsJvHQ1eKvH+q0LLA314=
+github.com/egoist/mygo v1.0.0-beta.16 h1:+rh3W+Kqo3TWPLqt3mcFfKF4OkUl3VTw5aCJDcc40PM=
+github.com/egoist/mygo v1.0.0-beta.16/go.mod h1:n36WkzLCQcZyfVJ2I5oIN55EilQSkf0urk0t20nQZoY=
 github.com/go-text/typesetting v0.3.5 h1:XZPUooClHY0Vf/rFyUyuPRNEkawARaFzLMQcXLSEyPk=
 github.com/go-text/typesetting v0.3.5/go.mod h1:XZO1hD+nQVyvVa5IicQk7FsCa4PFQaJ2soWAP1f//68=
 github.com/go-text/typesetting-utils v0.0.0-20260419141703-4ffe8874dabc h1:8FGo2It5K75XkavhTiCKExUfVaVDS1feBnLCru5qeoY=

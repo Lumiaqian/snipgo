@@ -38,7 +38,7 @@ func In(locale string) Messages { return Messages{locale} }
 // AccentBlue says "海湾蓝"
 // in the language the app shows.
 func AccentBlue() string {
-	return i18n.Say(func(l string) string { return In(l).AccentBlue() })
+	return Catalog.Say("accentBlue", nil)
 }
 
 // AccentBlue says "海湾蓝"
@@ -50,7 +50,7 @@ func (msgs Messages) AccentBlue() string {
 // AccentColor says "主题色"
 // in the language the app shows.
 func AccentColor() string {
-	return i18n.Say(func(l string) string { return In(l).AccentColor() })
+	return Catalog.Say("accentColor", nil)
 }
 
 // AccentColor says "主题色"
@@ -62,7 +62,7 @@ func (msgs Messages) AccentColor() string {
 // AccentGraphite says "石墨灰"
 // in the language the app shows.
 func AccentGraphite() string {
-	return i18n.Say(func(l string) string { return In(l).AccentGraphite() })
+	return Catalog.Say("accentGraphite", nil)
 }
 
 // AccentGraphite says "石墨灰"
@@ -74,7 +74,7 @@ func (msgs Messages) AccentGraphite() string {
 // AccentGreen says "翡翠绿"
 // in the language the app shows.
 func AccentGreen() string {
-	return i18n.Say(func(l string) string { return In(l).AccentGreen() })
+	return Catalog.Say("accentGreen", nil)
 }
 
 // AccentGreen says "翡翠绿"
@@ -86,7 +86,7 @@ func (msgs Messages) AccentGreen() string {
 // AccentOrange says "暖日橙"
 // in the language the app shows.
 func AccentOrange() string {
-	return i18n.Say(func(l string) string { return In(l).AccentOrange() })
+	return Catalog.Say("accentOrange", nil)
 }
 
 // AccentOrange says "暖日橙"
@@ -98,7 +98,7 @@ func (msgs Messages) AccentOrange() string {
 // AccentPink says "珊瑚粉"
 // in the language the app shows.
 func AccentPink() string {
-	return i18n.Say(func(l string) string { return In(l).AccentPink() })
+	return Catalog.Say("accentPink", nil)
 }
 
 // AccentPink says "珊瑚粉"
@@ -110,7 +110,7 @@ func (msgs Messages) AccentPink() string {
 // AccentPurple says "极光紫"
 // in the language the app shows.
 func AccentPurple() string {
-	return i18n.Say(func(l string) string { return In(l).AccentPurple() })
+	return Catalog.Say("accentPurple", nil)
 }
 
 // AccentPurple says "极光紫"
@@ -122,7 +122,7 @@ func (msgs Messages) AccentPurple() string {
 // AccentTeal says "松石青"
 // in the language the app shows.
 func AccentTeal() string {
-	return i18n.Say(func(l string) string { return In(l).AccentTeal() })
+	return Catalog.Say("accentTeal", nil)
 }
 
 // AccentTeal says "松石青"
@@ -134,7 +134,7 @@ func (msgs Messages) AccentTeal() string {
 // ActionToastTitle says "操作提示"
 // in the language the app shows.
 func ActionToastTitle() string {
-	return i18n.Say(func(l string) string { return In(l).ActionToastTitle() })
+	return Catalog.Say("actionToastTitle", nil)
 }
 
 // ActionToastTitle says "操作提示"
@@ -146,7 +146,7 @@ func (msgs Messages) ActionToastTitle() string {
 // AgentCapturing says "Agent 正在截图"
 // in the language the app shows.
 func AgentCapturing() string {
-	return i18n.Say(func(l string) string { return In(l).AgentCapturing() })
+	return Catalog.Say("agentCapturing", nil)
 }
 
 // AgentCapturing says "Agent 正在截图"
@@ -158,7 +158,7 @@ func (msgs Messages) AgentCapturing() string {
 // AgentConsentDetail says "开启后，同一账户下的本机程序可读取截图历史、列举窗口、抓图、录制或贴图。"
 // in the language the app shows.
 func AgentConsentDetail() string {
-	return i18n.Say(func(l string) string { return In(l).AgentConsentDetail() })
+	return Catalog.Say("agentConsentDetail", nil)
 }
 
 // AgentConsentDetail says "开启后，同一账户下的本机程序可读取截图历史、列举窗口、抓图、录制或贴图。"
@@ -170,7 +170,7 @@ func (msgs Messages) AgentConsentDetail() string {
 // AgentConsentSwitch says "允许本机命令行与 Agent 访问桌面与历史"
 // in the language the app shows.
 func AgentConsentSwitch() string {
-	return i18n.Say(func(l string) string { return In(l).AgentConsentSwitch() })
+	return Catalog.Say("agentConsentSwitch", nil)
 }
 
 // AgentConsentSwitch says "允许本机命令行与 Agent 访问桌面与历史"
@@ -182,7 +182,7 @@ func (msgs Messages) AgentConsentSwitch() string {
 // AgentRecording says "🔴 Agent 正在录制"
 // in the language the app shows.
 func AgentRecording() string {
-	return i18n.Say(func(l string) string { return In(l).AgentRecording() })
+	return Catalog.Say("agentRecording", nil)
 }
 
 // AgentRecording says "🔴 Agent 正在录制"
@@ -194,7 +194,7 @@ func (msgs Messages) AgentRecording() string {
 // AnnotationInput says "文字批注输入框"
 // in the language the app shows.
 func AnnotationInput() string {
-	return i18n.Say(func(l string) string { return In(l).AnnotationInput() })
+	return Catalog.Say("annotationInput", nil)
 }
 
 // AnnotationInput says "文字批注输入框"
@@ -206,7 +206,7 @@ func (msgs Messages) AnnotationInput() string {
 // AnnotationPlaceholder says "输入批注，回车确认"
 // in the language the app shows.
 func AnnotationPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).AnnotationPlaceholder() })
+	return Catalog.Say("annotationPlaceholder", nil)
 }
 
 // AnnotationPlaceholder says "输入批注，回车确认"
@@ -218,7 +218,7 @@ func (msgs Messages) AnnotationPlaceholder() string {
 // AnnotationStyleToolbar says "标注样式栏"
 // in the language the app shows.
 func AnnotationStyleToolbar() string {
-	return i18n.Say(func(l string) string { return In(l).AnnotationStyleToolbar() })
+	return Catalog.Say("annotationStyleToolbar", nil)
 }
 
 // AnnotationStyleToolbar says "标注样式栏"
@@ -230,7 +230,7 @@ func (msgs Messages) AnnotationStyleToolbar() string {
 // AnnotationToolbar says "标注工具栏"
 // in the language the app shows.
 func AnnotationToolbar() string {
-	return i18n.Say(func(l string) string { return In(l).AnnotationToolbar() })
+	return Catalog.Say("annotationToolbar", nil)
 }
 
 // AnnotationToolbar says "标注工具栏"
@@ -242,7 +242,7 @@ func (msgs Messages) AnnotationToolbar() string {
 // Appearance says "外观"
 // in the language the app shows.
 func Appearance() string {
-	return i18n.Say(func(l string) string { return In(l).Appearance() })
+	return Catalog.Say("appearance", nil)
 }
 
 // Appearance says "外观"
@@ -254,7 +254,7 @@ func (msgs Messages) Appearance() string {
 // AppearanceAndTheme says "外观与主题"
 // in the language the app shows.
 func AppearanceAndTheme() string {
-	return i18n.Say(func(l string) string { return In(l).AppearanceAndTheme() })
+	return Catalog.Say("appearanceAndTheme", nil)
 }
 
 // AppearanceAndTheme says "外观与主题"
@@ -266,7 +266,7 @@ func (msgs Messages) AppearanceAndTheme() string {
 // AppearanceMode says "外观模式"
 // in the language the app shows.
 func AppearanceMode() string {
-	return i18n.Say(func(l string) string { return In(l).AppearanceMode() })
+	return Catalog.Say("appearanceMode", nil)
 }
 
 // AppearanceMode says "外观模式"
@@ -278,7 +278,7 @@ func (msgs Messages) AppearanceMode() string {
 // AppearancePreview says "实时外观预览"
 // in the language the app shows.
 func AppearancePreview() string {
-	return i18n.Say(func(l string) string { return In(l).AppearancePreview() })
+	return Catalog.Say("appearancePreview", nil)
 }
 
 // AppearancePreview says "实时外观预览"
@@ -290,7 +290,7 @@ func (msgs Messages) AppearancePreview() string {
 // AppearancePreviewDetail says "所有浮窗实时同步 Liquid Glass 材质与主题强调色"
 // in the language the app shows.
 func AppearancePreviewDetail() string {
-	return i18n.Say(func(l string) string { return In(l).AppearancePreviewDetail() })
+	return Catalog.Say("appearancePreviewDetail", nil)
 }
 
 // AppearancePreviewDetail says "所有浮窗实时同步 Liquid Glass 材质与主题强调色"
@@ -302,7 +302,7 @@ func (msgs Messages) AppearancePreviewDetail() string {
 // AppearancePreviewReady says "效果就绪"
 // in the language the app shows.
 func AppearancePreviewReady() string {
-	return i18n.Say(func(l string) string { return In(l).AppearancePreviewReady() })
+	return Catalog.Say("appearancePreviewReady", nil)
 }
 
 // AppearancePreviewReady says "效果就绪"
@@ -314,7 +314,7 @@ func (msgs Messages) AppearancePreviewReady() string {
 // AppliedLive says "✓ 已实时生效"
 // in the language the app shows.
 func AppliedLive() string {
-	return i18n.Say(func(l string) string { return In(l).AppliedLive() })
+	return Catalog.Say("appliedLive", nil)
 }
 
 // AppliedLive says "✓ 已实时生效"
@@ -326,7 +326,7 @@ func (msgs Messages) AppliedLive() string {
 // ApplyTemplate says "套模板"
 // in the language the app shows.
 func ApplyTemplate() string {
-	return i18n.Say(func(l string) string { return In(l).ApplyTemplate() })
+	return Catalog.Say("applyTemplate", nil)
 }
 
 // ApplyTemplate says "套模板"
@@ -338,7 +338,7 @@ func (msgs Messages) ApplyTemplate() string {
 // ApplyTemplateTip says "套模板（便签 / 拍立得 / 浏览器…）"
 // in the language the app shows.
 func ApplyTemplateTip() string {
-	return i18n.Say(func(l string) string { return In(l).ApplyTemplateTip() })
+	return Catalog.Say("applyTemplateTip", nil)
 }
 
 // ApplyTemplateTip says "套模板（便签 / 拍立得 / 浏览器…）"
@@ -350,7 +350,7 @@ func (msgs Messages) ApplyTemplateTip() string {
 // ApplyTrim says "应用裁切"
 // in the language the app shows.
 func ApplyTrim() string {
-	return i18n.Say(func(l string) string { return In(l).ApplyTrim() })
+	return Catalog.Say("applyTrim", nil)
 }
 
 // ApplyTrim says "应用裁切"
@@ -362,7 +362,7 @@ func (msgs Messages) ApplyTrim() string {
 // Arrow says "箭头"
 // in the language the app shows.
 func Arrow() string {
-	return i18n.Say(func(l string) string { return In(l).Arrow() })
+	return Catalog.Say("arrow", nil)
 }
 
 // Arrow says "箭头"
@@ -374,7 +374,7 @@ func (msgs Messages) Arrow() string {
 // ArrowShortcut says "箭头 (3)"
 // in the language the app shows.
 func ArrowShortcut() string {
-	return i18n.Say(func(l string) string { return In(l).ArrowShortcut() })
+	return Catalog.Say("arrowShortcut", nil)
 }
 
 // ArrowShortcut says "箭头 (3)"
@@ -386,7 +386,7 @@ func (msgs Messages) ArrowShortcut() string {
 // ArrowToolTip says "箭头指示 (3)"
 // in the language the app shows.
 func ArrowToolTip() string {
-	return i18n.Say(func(l string) string { return In(l).ArrowToolTip() })
+	return Catalog.Say("arrowToolTip", nil)
 }
 
 // ArrowToolTip says "箭头指示 (3)"
@@ -398,7 +398,7 @@ func (msgs Messages) ArrowToolTip() string {
 // AutoCheck says "自动检测"
 // in the language the app shows.
 func AutoCheck() string {
-	return i18n.Say(func(l string) string { return In(l).AutoCheck() })
+	return Catalog.Say("autoCheck", nil)
 }
 
 // AutoCheck says "自动检测"
@@ -410,7 +410,7 @@ func (msgs Messages) AutoCheck() string {
 // AutoCheckUpdatesSwitch says "启动时自动检查更新（每 24 小时后台静默检测）"
 // in the language the app shows.
 func AutoCheckUpdatesSwitch() string {
-	return i18n.Say(func(l string) string { return In(l).AutoCheckUpdatesSwitch() })
+	return Catalog.Say("autoCheckUpdatesSwitch", nil)
 }
 
 // AutoCheckUpdatesSwitch says "启动时自动检查更新（每 24 小时后台静默检测）"
@@ -422,7 +422,7 @@ func (msgs Messages) AutoCheckUpdatesSwitch() string {
 // Automatic says "自动"
 // in the language the app shows.
 func Automatic() string {
-	return i18n.Say(func(l string) string { return In(l).Automatic() })
+	return Catalog.Say("automatic", nil)
 }
 
 // Automatic says "自动"
@@ -434,7 +434,7 @@ func (msgs Messages) Automatic() string {
 // BetaRelease says "Beta 预览版"
 // in the language the app shows.
 func BetaRelease() string {
-	return i18n.Say(func(l string) string { return In(l).BetaRelease() })
+	return Catalog.Say("betaRelease", nil)
 }
 
 // BetaRelease says "Beta 预览版"
@@ -446,7 +446,7 @@ func (msgs Messages) BetaRelease() string {
 // Cancel says "取消"
 // in the language the app shows.
 func Cancel() string {
-	return i18n.Say(func(l string) string { return In(l).Cancel() })
+	return Catalog.Say("cancel", nil)
 }
 
 // Cancel says "取消"
@@ -458,7 +458,7 @@ func (msgs Messages) Cancel() string {
 // CancelDownload says "取消下载"
 // in the language the app shows.
 func CancelDownload() string {
-	return i18n.Say(func(l string) string { return In(l).CancelDownload() })
+	return Catalog.Say("cancelDownload", nil)
 }
 
 // CancelDownload says "取消下载"
@@ -470,7 +470,7 @@ func (msgs Messages) CancelDownload() string {
 // CancelDownloadTip says "中止本次下载"
 // in the language the app shows.
 func CancelDownloadTip() string {
-	return i18n.Say(func(l string) string { return In(l).CancelDownloadTip() })
+	return Catalog.Say("cancelDownloadTip", nil)
 }
 
 // CancelDownloadTip says "中止本次下载"
@@ -482,7 +482,7 @@ func (msgs Messages) CancelDownloadTip() string {
 // CancelEsc says "取消 (Esc)"
 // in the language the app shows.
 func CancelEsc() string {
-	return i18n.Say(func(l string) string { return In(l).CancelEsc() })
+	return Catalog.Say("cancelEsc", nil)
 }
 
 // CancelEsc says "取消 (Esc)"
@@ -494,7 +494,7 @@ func (msgs Messages) CancelEsc() string {
 // CancelExport says "取消导出"
 // in the language the app shows.
 func CancelExport() string {
-	return i18n.Say(func(l string) string { return In(l).CancelExport() })
+	return Catalog.Say("cancelExport", nil)
 }
 
 // CancelExport says "取消导出"
@@ -506,7 +506,7 @@ func (msgs Messages) CancelExport() string {
 // CancelPanelTip says "取消 (⌘W / Esc)"
 // in the language the app shows.
 func CancelPanelTip() string {
-	return i18n.Say(func(l string) string { return In(l).CancelPanelTip() })
+	return Catalog.Say("cancelPanelTip", nil)
 }
 
 // CancelPanelTip says "取消 (⌘W / Esc)"
@@ -518,7 +518,7 @@ func (msgs Messages) CancelPanelTip() string {
 // CancelRecordingCountdown says "取消录屏倒计时"
 // in the language the app shows.
 func CancelRecordingCountdown() string {
-	return i18n.Say(func(l string) string { return In(l).CancelRecordingCountdown() })
+	return Catalog.Say("cancelRecordingCountdown", nil)
 }
 
 // CancelRecordingCountdown says "取消录屏倒计时"
@@ -530,7 +530,7 @@ func (msgs Messages) CancelRecordingCountdown() string {
 // CancelScrollCapture says "取消长截图"
 // in the language the app shows.
 func CancelScrollCapture() string {
-	return i18n.Say(func(l string) string { return In(l).CancelScrollCapture() })
+	return Catalog.Say("cancelScrollCapture", nil)
 }
 
 // CancelScrollCapture says "取消长截图"
@@ -542,7 +542,7 @@ func (msgs Messages) CancelScrollCapture() string {
 // Caption says "配文"
 // in the language the app shows.
 func Caption() string {
-	return i18n.Say(func(l string) string { return In(l).Caption() })
+	return Catalog.Say("caption", nil)
 }
 
 // Caption says "配文"
@@ -554,7 +554,7 @@ func (msgs Messages) Caption() string {
 // CaptureBadWindow says "无效窗口 ID"
 // in the language the app shows.
 func CaptureBadWindow() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureBadWindow() })
+	return Catalog.Say("captureBadWindow", nil)
 }
 
 // CaptureBadWindow says "无效窗口 ID"
@@ -566,7 +566,7 @@ func (msgs Messages) CaptureBadWindow() string {
 // CaptureBindFailed says "绑定屏幕采集库失败: {detail}"
 // in the language the app shows.
 func CaptureBindFailed(detail string) string {
-	return i18n.Say(func(l string) string { return In(l).CaptureBindFailed(detail) })
+	return Catalog.Say("captureBindFailed", map[string]any{"detail": detail})
 }
 
 // CaptureBindFailed says "绑定屏幕采集库失败: {detail}"
@@ -578,7 +578,7 @@ func (msgs Messages) CaptureBindFailed(detail string) string {
 // CaptureBufferSize says "画面缓冲区是 {width}x{height} stride {stride}，字节 {length}"
 // in the language the app shows.
 func CaptureBufferSize(width int, height int, stride int, length int) string {
-	return i18n.Say(func(l string) string { return In(l).CaptureBufferSize(width, height, stride, length) })
+	return Catalog.Say("captureBufferSize", map[string]any{"width": width, "height": height, "stride": stride, "length": length})
 }
 
 // CaptureBufferSize says "画面缓冲区是 {width}x{height} stride {stride}，字节 {length}"
@@ -590,7 +590,7 @@ func (msgs Messages) CaptureBufferSize(width int, height int, stride int, length
 // CaptureBuildExclusions says "建不了排除窗口列表"
 // in the language the app shows.
 func CaptureBuildExclusions() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureBuildExclusions() })
+	return Catalog.Say("captureBuildExclusions", nil)
 }
 
 // CaptureBuildExclusions says "建不了排除窗口列表"
@@ -602,7 +602,7 @@ func (msgs Messages) CaptureBuildExclusions() string {
 // CaptureCallbackFailed says "截图回调失败: {detail}"
 // in the language the app shows.
 func CaptureCallbackFailed(detail string) string {
-	return i18n.Say(func(l string) string { return In(l).CaptureCallbackFailed(detail) })
+	return Catalog.Say("captureCallbackFailed", map[string]any{"detail": detail})
 }
 
 // CaptureCallbackFailed says "截图回调失败: {detail}"
@@ -614,7 +614,7 @@ func (msgs Messages) CaptureCallbackFailed(detail string) string {
 // CaptureClipboardFailed says "复制到剪贴板失败"
 // in the language the app shows.
 func CaptureClipboardFailed() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureClipboardFailed() })
+	return Catalog.Say("captureClipboardFailed", nil)
 }
 
 // CaptureClipboardFailed says "复制到剪贴板失败"
@@ -626,7 +626,7 @@ func (msgs Messages) CaptureClipboardFailed() string {
 // CaptureConfigFailed says "建不了截图配置"
 // in the language the app shows.
 func CaptureConfigFailed() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureConfigFailed() })
+	return Catalog.Say("captureConfigFailed", nil)
 }
 
 // CaptureConfigFailed says "建不了截图配置"
@@ -638,7 +638,7 @@ func (msgs Messages) CaptureConfigFailed() string {
 // CaptureCountdown says "{seconds, plural, other {# 秒后定格屏幕…}}"
 // in the language the app shows.
 func CaptureCountdown(seconds int) string {
-	return i18n.Say(func(l string) string { return In(l).CaptureCountdown(seconds) })
+	return Catalog.Say("captureCountdown", map[string]any{"seconds": seconds})
 }
 
 // CaptureCountdown says "{seconds, plural, other {# 秒后定格屏幕…}}"
@@ -650,7 +650,7 @@ func (msgs Messages) CaptureCountdown(seconds int) string {
 // CaptureDisplayNotFound says "找不到显示器 {id, number, ::group-off}"
 // in the language the app shows.
 func CaptureDisplayNotFound(id int) string {
-	return i18n.Say(func(l string) string { return In(l).CaptureDisplayNotFound(id) })
+	return Catalog.Say("captureDisplayNotFound", map[string]any{"id": id})
 }
 
 // CaptureDisplayNotFound says "找不到显示器 {id, number, ::group-off}"
@@ -662,9 +662,7 @@ func (msgs Messages) CaptureDisplayNotFound(id int) string {
 // CaptureDisplayPixelMismatch says "显示器 {id, number, ::group-off} 的画面是 {width}×{height}，按缩放应为 {expectedWidth}×{expectedHeight}"
 // in the language the app shows.
 func CaptureDisplayPixelMismatch(id int, width int, height int, expectedWidth int, expectedHeight int) string {
-	return i18n.Say(func(l string) string {
-		return In(l).CaptureDisplayPixelMismatch(id, width, height, expectedWidth, expectedHeight)
-	})
+	return Catalog.Say("captureDisplayPixelMismatch", map[string]any{"id": id, "width": width, "height": height, "expectedWidth": expectedWidth, "expectedHeight": expectedHeight})
 }
 
 // CaptureDisplayPixelMismatch says "显示器 {id, number, ::group-off} 的画面是 {width}×{height}，按缩放应为 {expectedWidth}×{expectedHeight}"
@@ -676,7 +674,7 @@ func (msgs Messages) CaptureDisplayPixelMismatch(id int, width int, height int, 
 // CaptureDisplayScale says "显示器 {id, number, ::group-off} 的缩放无效"
 // in the language the app shows.
 func CaptureDisplayScale(id int) string {
-	return i18n.Say(func(l string) string { return In(l).CaptureDisplayScale(id) })
+	return Catalog.Say("captureDisplayScale", map[string]any{"id": id})
 }
 
 // CaptureDisplayScale says "显示器 {id, number, ::group-off} 的缩放无效"
@@ -688,7 +686,7 @@ func (msgs Messages) CaptureDisplayScale(id int) string {
 // CaptureDisplaySize says "显示器 {id, number, ::group-off} 的尺寸无效"
 // in the language the app shows.
 func CaptureDisplaySize(id int) string {
-	return i18n.Say(func(l string) string { return In(l).CaptureDisplaySize(id) })
+	return Catalog.Say("captureDisplaySize", map[string]any{"id": id})
 }
 
 // CaptureDisplaySize says "显示器 {id, number, ::group-off} 的尺寸无效"
@@ -700,7 +698,7 @@ func (msgs Messages) CaptureDisplaySize(id int) string {
 // CaptureEmptyPixelBuffer says "像素是空的"
 // in the language the app shows.
 func CaptureEmptyPixelBuffer() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureEmptyPixelBuffer() })
+	return Catalog.Say("captureEmptyPixelBuffer", nil)
 }
 
 // CaptureEmptyPixelBuffer says "像素是空的"
@@ -712,7 +710,7 @@ func (msgs Messages) CaptureEmptyPixelBuffer() string {
 // CaptureEmptySelection says "选区为空"
 // in the language the app shows.
 func CaptureEmptySelection() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureEmptySelection() })
+	return Catalog.Say("captureEmptySelection", nil)
 }
 
 // CaptureEmptySelection says "选区为空"
@@ -724,7 +722,7 @@ func (msgs Messages) CaptureEmptySelection() string {
 // CaptureFailed says "截图失败"
 // in the language the app shows.
 func CaptureFailed() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureFailed() })
+	return Catalog.Say("captureFailed", nil)
 }
 
 // CaptureFailed says "截图失败"
@@ -736,7 +734,7 @@ func (msgs Messages) CaptureFailed() string {
 // CaptureFrame says "截图画面"
 // in the language the app shows.
 func CaptureFrame() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureFrame() })
+	return Catalog.Say("captureFrame", nil)
 }
 
 // CaptureFrame says "截图画面"
@@ -748,7 +746,7 @@ func (msgs Messages) CaptureFrame() string {
 // CaptureImmediately says "立即定格"
 // in the language the app shows.
 func CaptureImmediately() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureImmediately() })
+	return Catalog.Say("captureImmediately", nil)
 }
 
 // CaptureImmediately says "立即定格"
@@ -760,7 +758,7 @@ func (msgs Messages) CaptureImmediately() string {
 // CaptureMissingDisplay says "没有显示器"
 // in the language the app shows.
 func CaptureMissingDisplay() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureMissingDisplay() })
+	return Catalog.Say("captureMissingDisplay", nil)
 }
 
 // CaptureMissingDisplay says "没有显示器"
@@ -772,7 +770,7 @@ func (msgs Messages) CaptureMissingDisplay() string {
 // CaptureMissingLiveSource says "未配置实时屏幕信息"
 // in the language the app shows.
 func CaptureMissingLiveSource() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureMissingLiveSource() })
+	return Catalog.Say("captureMissingLiveSource", nil)
 }
 
 // CaptureMissingLiveSource says "未配置实时屏幕信息"
@@ -784,7 +782,7 @@ func (msgs Messages) CaptureMissingLiveSource() string {
 // CaptureMissingRegionSource says "未配置局部屏幕采集"
 // in the language the app shows.
 func CaptureMissingRegionSource() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureMissingRegionSource() })
+	return Catalog.Say("captureMissingRegionSource", nil)
 }
 
 // CaptureMissingRegionSource says "未配置局部屏幕采集"
@@ -796,7 +794,7 @@ func (msgs Messages) CaptureMissingRegionSource() string {
 // CaptureNeedsNewerSystem says "系统没有 SCScreenshotManager，需要 macOS 14 或更新版本"
 // in the language the app shows.
 func CaptureNeedsNewerSystem() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureNeedsNewerSystem() })
+	return Catalog.Say("captureNeedsNewerSystem", nil)
 }
 
 // CaptureNeedsNewerSystem says "系统没有 SCScreenshotManager，需要 macOS 14 或更新版本"
@@ -808,7 +806,7 @@ func (msgs Messages) CaptureNeedsNewerSystem() string {
 // CaptureNoCapturableScreens says "没有可截的屏幕"
 // in the language the app shows.
 func CaptureNoCapturableScreens() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureNoCapturableScreens() })
+	return Catalog.Say("captureNoCapturableScreens", nil)
 }
 
 // CaptureNoCapturableScreens says "没有可截的屏幕"
@@ -820,7 +818,7 @@ func (msgs Messages) CaptureNoCapturableScreens() string {
 // CaptureNoDisplay says "没有检测到显示器"
 // in the language the app shows.
 func CaptureNoDisplay() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureNoDisplay() })
+	return Catalog.Say("captureNoDisplay", nil)
 }
 
 // CaptureNoDisplay says "没有检测到显示器"
@@ -832,7 +830,7 @@ func (msgs Messages) CaptureNoDisplay() string {
 // CaptureNoImage says "没有截到图像"
 // in the language the app shows.
 func CaptureNoImage() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureNoImage() })
+	return Catalog.Say("captureNoImage", nil)
 }
 
 // CaptureNoImage says "没有截到图像"
@@ -844,7 +842,7 @@ func (msgs Messages) CaptureNoImage() string {
 // CaptureNoPixels says "图像没有像素"
 // in the language the app shows.
 func CaptureNoPixels() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureNoPixels() })
+	return Catalog.Say("captureNoPixels", nil)
 }
 
 // CaptureNoPixels says "图像没有像素"
@@ -856,7 +854,7 @@ func (msgs Messages) CaptureNoPixels() string {
 // CaptureNoScreens says "没有截到屏幕"
 // in the language the app shows.
 func CaptureNoScreens() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureNoScreens() })
+	return Catalog.Say("captureNoScreens", nil)
 }
 
 // CaptureNoScreens says "没有截到屏幕"
@@ -868,7 +866,7 @@ func (msgs Messages) CaptureNoScreens() string {
 // CaptureNow says "立即"
 // in the language the app shows.
 func CaptureNow() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureNow() })
+	return Catalog.Say("captureNow", nil)
 }
 
 // CaptureNow says "立即"
@@ -880,7 +878,7 @@ func (msgs Messages) CaptureNow() string {
 // CaptureOrPinFailed says "截图或贴图失败"
 // in the language the app shows.
 func CaptureOrPinFailed() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureOrPinFailed() })
+	return Catalog.Say("captureOrPinFailed", nil)
 }
 
 // CaptureOrPinFailed says "截图或贴图失败"
@@ -892,7 +890,7 @@ func (msgs Messages) CaptureOrPinFailed() string {
 // CaptureOutsideScreens says "选区不在屏幕上"
 // in the language the app shows.
 func CaptureOutsideScreens() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureOutsideScreens() })
+	return Catalog.Say("captureOutsideScreens", nil)
 }
 
 // CaptureOutsideScreens says "选区不在屏幕上"
@@ -904,7 +902,7 @@ func (msgs Messages) CaptureOutsideScreens() string {
 // CapturePixelDepth says "每像素 {bits} 位，需要 32 位 BGRA"
 // in the language the app shows.
 func CapturePixelDepth(bits int) string {
-	return i18n.Say(func(l string) string { return In(l).CapturePixelDepth(bits) })
+	return Catalog.Say("capturePixelDepth", map[string]any{"bits": bits})
 }
 
 // CapturePixelDepth says "每像素 {bits} 位，需要 32 位 BGRA"
@@ -916,7 +914,7 @@ func (msgs Messages) CapturePixelDepth(bits int) string {
 // CaptureReadPixelsFailed says "读不到像素"
 // in the language the app shows.
 func CaptureReadPixelsFailed() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureReadPixelsFailed() })
+	return Catalog.Say("captureReadPixelsFailed", nil)
 }
 
 // CaptureReadPixelsFailed says "读不到像素"
@@ -928,7 +926,7 @@ func (msgs Messages) CaptureReadPixelsFailed() string {
 // CaptureScreenFilterFailed says "建不了屏幕过滤器"
 // in the language the app shows.
 func CaptureScreenFilterFailed() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureScreenFilterFailed() })
+	return Catalog.Say("captureScreenFilterFailed", nil)
 }
 
 // CaptureScreenFilterFailed says "建不了屏幕过滤器"
@@ -940,7 +938,7 @@ func (msgs Messages) CaptureScreenFilterFailed() string {
 // CaptureSelectionRetained says "已保留刚才的选区和标注，可以恢复后重试。"
 // in the language the app shows.
 func CaptureSelectionRetained() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureSelectionRetained() })
+	return Catalog.Say("captureSelectionRetained", nil)
 }
 
 // CaptureSelectionRetained says "已保留刚才的选区和标注，可以恢复后重试。"
@@ -952,7 +950,7 @@ func (msgs Messages) CaptureSelectionRetained() string {
 // CaptureTimeout says "截图超时，请重试"
 // in the language the app shows.
 func CaptureTimeout() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureTimeout() })
+	return Catalog.Say("captureTimeout", nil)
 }
 
 // CaptureTimeout says "截图超时，请重试"
@@ -964,7 +962,7 @@ func (msgs Messages) CaptureTimeout() string {
 // CaptureUnknownBitmap says "无法识别的画面格式 bitmapInfo={info}"
 // in the language the app shows.
 func CaptureUnknownBitmap(info string) string {
-	return i18n.Say(func(l string) string { return In(l).CaptureUnknownBitmap(info) })
+	return Catalog.Say("captureUnknownBitmap", map[string]any{"info": info})
 }
 
 // CaptureUnknownBitmap says "无法识别的画面格式 bitmapInfo={info}"
@@ -976,7 +974,7 @@ func (msgs Messages) CaptureUnknownBitmap(info string) string {
 // CaptureWindowFilterFailed says "建不了独立窗口过滤器"
 // in the language the app shows.
 func CaptureWindowFilterFailed() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureWindowFilterFailed() })
+	return Catalog.Say("captureWindowFilterFailed", nil)
 }
 
 // CaptureWindowFilterFailed says "建不了独立窗口过滤器"
@@ -988,7 +986,7 @@ func (msgs Messages) CaptureWindowFilterFailed() string {
 // CaptureWindowNotFound says "找不到窗口 {id, number, ::group-off}"
 // in the language the app shows.
 func CaptureWindowNotFound(id int) string {
-	return i18n.Say(func(l string) string { return In(l).CaptureWindowNotFound(id) })
+	return Catalog.Say("captureWindowNotFound", map[string]any{"id": id})
 }
 
 // CaptureWindowNotFound says "找不到窗口 {id, number, ::group-off}"
@@ -1000,7 +998,7 @@ func (msgs Messages) CaptureWindowNotFound(id int) string {
 // CardCaption says "卡片配文"
 // in the language the app shows.
 func CardCaption() string {
-	return i18n.Say(func(l string) string { return In(l).CardCaption() })
+	return Catalog.Say("cardCaption", nil)
 }
 
 // CardCaption says "卡片配文"
@@ -1012,7 +1010,7 @@ func (msgs Messages) CardCaption() string {
 // CardText says "卡片文字"
 // in the language the app shows.
 func CardText() string {
-	return i18n.Say(func(l string) string { return In(l).CardText() })
+	return Catalog.Say("cardText", nil)
 }
 
 // CardText says "卡片文字"
@@ -1024,7 +1022,7 @@ func (msgs Messages) CardText() string {
 // CardTitle says "卡片标题"
 // in the language the app shows.
 func CardTitle() string {
-	return i18n.Say(func(l string) string { return In(l).CardTitle() })
+	return Catalog.Say("cardTitle", nil)
 }
 
 // CardTitle says "卡片标题"
@@ -1036,7 +1034,7 @@ func (msgs Messages) CardTitle() string {
 // ChangeDirectory says "更改目录…"
 // in the language the app shows.
 func ChangeDirectory() string {
-	return i18n.Say(func(l string) string { return In(l).ChangeDirectory() })
+	return Catalog.Say("changeDirectory", nil)
 }
 
 // ChangeDirectory says "更改目录…"
@@ -1048,7 +1046,7 @@ func (msgs Messages) ChangeDirectory() string {
 // CheckAgain says "重新检查"
 // in the language the app shows.
 func CheckAgain() string {
-	return i18n.Say(func(l string) string { return In(l).CheckAgain() })
+	return Catalog.Say("checkAgain", nil)
 }
 
 // CheckAgain says "重新检查"
@@ -1060,7 +1058,7 @@ func (msgs Messages) CheckAgain() string {
 // CheckAgainTip says "重试检查更新"
 // in the language the app shows.
 func CheckAgainTip() string {
-	return i18n.Say(func(l string) string { return In(l).CheckAgainTip() })
+	return Catalog.Say("checkAgainTip", nil)
 }
 
 // CheckAgainTip says "重试检查更新"
@@ -1072,7 +1070,7 @@ func (msgs Messages) CheckAgainTip() string {
 // CheckForUpdates says "检查更新"
 // in the language the app shows.
 func CheckForUpdates() string {
-	return i18n.Say(func(l string) string { return In(l).CheckForUpdates() })
+	return Catalog.Say("checkForUpdates", nil)
 }
 
 // CheckForUpdates says "检查更新"
@@ -1084,7 +1082,7 @@ func (msgs Messages) CheckForUpdates() string {
 // CheckUpdatesMenu says "检查更新..."
 // in the language the app shows.
 func CheckUpdatesMenu() string {
-	return i18n.Say(func(l string) string { return In(l).CheckUpdatesMenu() })
+	return Catalog.Say("checkUpdatesMenu", nil)
 }
 
 // CheckUpdatesMenu says "检查更新..."
@@ -1096,7 +1094,7 @@ func (msgs Messages) CheckUpdatesMenu() string {
 // ChooseQuickSaveDirectory says "选择默认快存目录"
 // in the language the app shows.
 func ChooseQuickSaveDirectory() string {
-	return i18n.Say(func(l string) string { return In(l).ChooseQuickSaveDirectory() })
+	return Catalog.Say("chooseQuickSaveDirectory", nil)
 }
 
 // ChooseQuickSaveDirectory says "选择默认快存目录"
@@ -1108,7 +1106,7 @@ func (msgs Messages) ChooseQuickSaveDirectory() string {
 // Clear says "清空"
 // in the language the app shows.
 func Clear() string {
-	return i18n.Say(func(l string) string { return In(l).Clear() })
+	return Catalog.Say("clear", nil)
 }
 
 // Clear says "清空"
@@ -1120,7 +1118,7 @@ func (msgs Messages) Clear() string {
 // ClearAll says "清空全部"
 // in the language the app shows.
 func ClearAll() string {
-	return i18n.Say(func(l string) string { return In(l).ClearAll() })
+	return Catalog.Say("clearAll", nil)
 }
 
 // ClearAll says "清空全部"
@@ -1132,7 +1130,7 @@ func (msgs Messages) ClearAll() string {
 // ClearPaletteTip says "清空已采集色板"
 // in the language the app shows.
 func ClearPaletteTip() string {
-	return i18n.Say(func(l string) string { return In(l).ClearPaletteTip() })
+	return Catalog.Say("clearPaletteTip", nil)
 }
 
 // ClearPaletteTip says "清空已采集色板"
@@ -1144,7 +1142,7 @@ func (msgs Messages) ClearPaletteTip() string {
 // ClearSkipped says "清除跳过"
 // in the language the app shows.
 func ClearSkipped() string {
-	return i18n.Say(func(l string) string { return In(l).ClearSkipped() })
+	return Catalog.Say("clearSkipped", nil)
 }
 
 // ClearSkipped says "清除跳过"
@@ -1156,7 +1154,7 @@ func (msgs Messages) ClearSkipped() string {
 // ClearText says "清空文字"
 // in the language the app shows.
 func ClearText() string {
-	return i18n.Say(func(l string) string { return In(l).ClearText() })
+	return Catalog.Say("clearText", nil)
 }
 
 // ClearText says "清空文字"
@@ -1168,7 +1166,7 @@ func (msgs Messages) ClearText() string {
 // ClearedSkipped says "✓ 已清除跳过版本"
 // in the language the app shows.
 func ClearedSkipped() string {
-	return i18n.Say(func(l string) string { return In(l).ClearedSkipped() })
+	return Catalog.Say("clearedSkipped", nil)
 }
 
 // ClearedSkipped says "✓ 已清除跳过版本"
@@ -1180,7 +1178,7 @@ func (msgs Messages) ClearedSkipped() string {
 // CliInstallDone says "已安装命令行工具"
 // in the language the app shows.
 func CliInstallDone() string {
-	return i18n.Say(func(l string) string { return In(l).CliInstallDone() })
+	return Catalog.Say("cliInstallDone", nil)
 }
 
 // CliInstallDone says "已安装命令行工具"
@@ -1192,7 +1190,7 @@ func (msgs Messages) CliInstallDone() string {
 // CliInstallFailed says "安装失败：{detail}"
 // in the language the app shows.
 func CliInstallFailed(detail string) string {
-	return i18n.Say(func(l string) string { return In(l).CliInstallFailed(detail) })
+	return Catalog.Say("cliInstallFailed", map[string]any{"detail": detail})
 }
 
 // CliInstallFailed says "安装失败：{detail}"
@@ -1204,7 +1202,7 @@ func (msgs Messages) CliInstallFailed(detail string) string {
 // CliInstalled says "已安装"
 // in the language the app shows.
 func CliInstalled() string {
-	return i18n.Say(func(l string) string { return In(l).CliInstalled() })
+	return Catalog.Say("cliInstalled", nil)
 }
 
 // CliInstalled says "已安装"
@@ -1216,7 +1214,7 @@ func (msgs Messages) CliInstalled() string {
 // CliNotInstalled says "未安装"
 // in the language the app shows.
 func CliNotInstalled() string {
-	return i18n.Say(func(l string) string { return In(l).CliNotInstalled() })
+	return Catalog.Say("cliNotInstalled", nil)
 }
 
 // CliNotInstalled says "未安装"
@@ -1228,7 +1226,7 @@ func (msgs Messages) CliNotInstalled() string {
 // CliPathAvailable says "登录 shell 可通过 PATH 找到 snipgo。"
 // in the language the app shows.
 func CliPathAvailable() string {
-	return i18n.Say(func(l string) string { return In(l).CliPathAvailable() })
+	return Catalog.Say("cliPathAvailable", nil)
 }
 
 // CliPathAvailable says "登录 shell 可通过 PATH 找到 snipgo。"
@@ -1240,7 +1238,7 @@ func (msgs Messages) CliPathAvailable() string {
 // CliPathChecking says "正在检查登录 shell 的 PATH…"
 // in the language the app shows.
 func CliPathChecking() string {
-	return i18n.Say(func(l string) string { return In(l).CliPathChecking() })
+	return Catalog.Say("cliPathChecking", nil)
 }
 
 // CliPathChecking says "正在检查登录 shell 的 PATH…"
@@ -1252,7 +1250,7 @@ func (msgs Messages) CliPathChecking() string {
 // CliPathCheckFailed says "无法检查登录 shell 的 PATH。"
 // in the language the app shows.
 func CliPathCheckFailed() string {
-	return i18n.Say(func(l string) string { return In(l).CliPathCheckFailed() })
+	return Catalog.Say("cliPathCheckFailed", nil)
 }
 
 // CliPathCheckFailed says "无法检查登录 shell 的 PATH。"
@@ -1264,7 +1262,7 @@ func (msgs Messages) CliPathCheckFailed() string {
 // CliPathMissing says "登录 shell 的 PATH 未指向此 SnipGo。请将 ~/.local/bin 加入 PATH…"
 // in the language the app shows.
 func CliPathMissing() string {
-	return i18n.Say(func(l string) string { return In(l).CliPathMissing() })
+	return Catalog.Say("cliPathMissing", nil)
 }
 
 // CliPathMissing says "登录 shell 的 PATH 未指向此 SnipGo。请将 ~/.local/bin 加入 PATH…"
@@ -1276,7 +1274,7 @@ func (msgs Messages) CliPathMissing() string {
 // CliPathNotFound says "无法定位用户目录或 SnipGo"
 // in the language the app shows.
 func CliPathNotFound() string {
-	return i18n.Say(func(l string) string { return In(l).CliPathNotFound() })
+	return Catalog.Say("cliPathNotFound", nil)
 }
 
 // CliPathNotFound says "无法定位用户目录或 SnipGo"
@@ -1288,7 +1286,7 @@ func (msgs Messages) CliPathNotFound() string {
 // CliRecordHelp says "默认静音。--window 配合 --system-audio …"
 // in the language the app shows.
 func CliRecordHelp() string {
-	return i18n.Say(func(l string) string { return In(l).CliRecordHelp() })
+	return Catalog.Say("cliRecordHelp", nil)
 }
 
 // CliRecordHelp says "默认静音。--window 配合 --system-audio …"
@@ -1300,7 +1298,7 @@ func (msgs Messages) CliRecordHelp() string {
 // CliTemplateHelp says "--theme 使用 template --list --json 返回的从 0 开始的主题序号。review 保留旧版顺序：0 问题、1…"
 // in the language the app shows.
 func CliTemplateHelp() string {
-	return i18n.Say(func(l string) string { return In(l).CliTemplateHelp() })
+	return Catalog.Say("cliTemplateHelp", nil)
 }
 
 // CliTemplateHelp says "--theme 使用 template --list --json 返回的从 0 开始的主题序号。review 保留旧版顺序：0 问题、1…"
@@ -1312,7 +1310,7 @@ func (msgs Messages) CliTemplateHelp() string {
 // ClickCopyValue says "点击复制 {value}"
 // in the language the app shows.
 func ClickCopyValue(value string) string {
-	return i18n.Say(func(l string) string { return In(l).ClickCopyValue(value) })
+	return Catalog.Say("clickCopyValue", map[string]any{"value": value})
 }
 
 // ClickCopyValue says "点击复制 {value}"
@@ -1324,7 +1322,7 @@ func (msgs Messages) ClickCopyValue(value string) string {
 // ClickThrough says "点击穿透"
 // in the language the app shows.
 func ClickThrough() string {
-	return i18n.Say(func(l string) string { return In(l).ClickThrough() })
+	return Catalog.Say("clickThrough", nil)
 }
 
 // ClickThrough says "点击穿透"
@@ -1336,7 +1334,7 @@ func (msgs Messages) ClickThrough() string {
 // ClickThroughCompare says "鼠标穿透比对"
 // in the language the app shows.
 func ClickThroughCompare() string {
-	return i18n.Say(func(l string) string { return In(l).ClickThroughCompare() })
+	return Catalog.Say("clickThroughCompare", nil)
 }
 
 // ClickThroughCompare says "鼠标穿透比对"
@@ -1348,7 +1346,7 @@ func (msgs Messages) ClickThroughCompare() string {
 // ClickThroughTip says "鼠标点击穿透 (P)"
 // in the language the app shows.
 func ClickThroughTip() string {
-	return i18n.Say(func(l string) string { return In(l).ClickThroughTip() })
+	return Catalog.Say("clickThroughTip", nil)
 }
 
 // ClickThroughTip says "鼠标点击穿透 (P)"
@@ -1360,7 +1358,7 @@ func (msgs Messages) ClickThroughTip() string {
 // ClipboardDecodeFailed says "无法解析剪贴板图像: {detail}"
 // in the language the app shows.
 func ClipboardDecodeFailed(detail string) string {
-	return i18n.Say(func(l string) string { return In(l).ClipboardDecodeFailed(detail) })
+	return Catalog.Say("clipboardDecodeFailed", map[string]any{"detail": detail})
 }
 
 // ClipboardDecodeFailed says "无法解析剪贴板图像: {detail}"
@@ -1372,7 +1370,7 @@ func (msgs Messages) ClipboardDecodeFailed(detail string) string {
 // ClipAgent says "允许 Agent 读取剪贴板历史"
 // in the language the app shows.
 func ClipAgent() string {
-	return i18n.Say(func(l string) string { return In(l).ClipAgent() })
+	return Catalog.Say("clipAgent", nil)
 }
 
 // ClipAgent says "允许 Agent 读取剪贴板历史"
@@ -1384,7 +1382,7 @@ func (msgs Messages) ClipAgent() string {
 // ClipAgentDetail says "需同时开启桌面访问。同一账户下的程序可读取原文和路径，外部 Agent …"
 // in the language the app shows.
 func ClipAgentDetail() string {
-	return i18n.Say(func(l string) string { return In(l).ClipAgentDetail() })
+	return Catalog.Say("clipAgentDetail", nil)
 }
 
 // ClipAgentDetail says "需同时开启桌面访问。同一账户下的程序可读取原文和路径，外部 Agent …"
@@ -1396,7 +1394,7 @@ func (msgs Messages) ClipAgentDetail() string {
 // ClipAll says "全部类型"
 // in the language the app shows.
 func ClipAll() string {
-	return i18n.Say(func(l string) string { return In(l).ClipAll() })
+	return Catalog.Say("clipAll", nil)
 }
 
 // ClipAll says "全部类型"
@@ -1408,7 +1406,7 @@ func (msgs Messages) ClipAll() string {
 // ClipAllDates says "所有时间"
 // in the language the app shows.
 func ClipAllDates() string {
-	return i18n.Say(func(l string) string { return In(l).ClipAllDates() })
+	return Catalog.Say("clipAllDates", nil)
 }
 
 // ClipAllDates says "所有时间"
@@ -1420,7 +1418,7 @@ func (msgs Messages) ClipAllDates() string {
 // ClipClear says "清空剪贴板历史"
 // in the language the app shows.
 func ClipClear() string {
-	return i18n.Say(func(l string) string { return In(l).ClipClear() })
+	return Catalog.Say("clipClear", nil)
 }
 
 // ClipClear says "清空剪贴板历史"
@@ -1432,7 +1430,7 @@ func (msgs Messages) ClipClear() string {
 // ClipConfirm says "删除全部复制记录和收藏？不影响截图和原文件。"
 // in the language the app shows.
 func ClipConfirm() string {
-	return i18n.Say(func(l string) string { return In(l).ClipConfirm() })
+	return Catalog.Say("clipConfirm", nil)
 }
 
 // ClipConfirm says "删除全部复制记录和收藏？不影响截图和原文件。"
@@ -1444,7 +1442,7 @@ func (msgs Messages) ClipConfirm() string {
 // ClipDays says "{days} 天"
 // in the language the app shows.
 func ClipDays(days string) string {
-	return i18n.Say(func(l string) string { return In(l).ClipDays(days) })
+	return Catalog.Say("clipDays", map[string]any{"days": days})
 }
 
 // ClipDays says "{days} 天"
@@ -1456,7 +1454,7 @@ func (msgs Messages) ClipDays(days string) string {
 // ClipDelete says "删除"
 // in the language the app shows.
 func ClipDelete() string {
-	return i18n.Say(func(l string) string { return In(l).ClipDelete() })
+	return Catalog.Say("clipDelete", nil)
 }
 
 // ClipDelete says "删除"
@@ -1468,7 +1466,7 @@ func (msgs Messages) ClipDelete() string {
 // ClipDetails says "…"
 // in the language the app shows.
 func ClipDetails() string {
-	return i18n.Say(func(l string) string { return In(l).ClipDetails() })
+	return Catalog.Say("clipDetails", nil)
 }
 
 // ClipDetails says "…"
@@ -1480,7 +1478,7 @@ func (msgs Messages) ClipDetails() string {
 // ClipEmpty says "没有匹配记录"
 // in the language the app shows.
 func ClipEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).ClipEmpty() })
+	return Catalog.Say("clipEmpty", nil)
 }
 
 // ClipEmpty says "没有匹配记录"
@@ -1492,7 +1490,7 @@ func (msgs Messages) ClipEmpty() string {
 // ClipEnable says "记录剪贴板"
 // in the language the app shows.
 func ClipEnable() string {
-	return i18n.Say(func(l string) string { return In(l).ClipEnable() })
+	return Catalog.Say("clipEnable", nil)
 }
 
 // ClipEnable says "记录剪贴板"
@@ -1504,7 +1502,7 @@ func (msgs Messages) ClipEnable() string {
 // ClipError says "剪贴板历史读写失败，请检查磁盘空间和目录权限。"
 // in the language the app shows.
 func ClipError() string {
-	return i18n.Say(func(l string) string { return In(l).ClipError() })
+	return Catalog.Say("clipError", nil)
 }
 
 // ClipError says "剪贴板历史读写失败，请检查磁盘空间和目录权限。"
@@ -1516,7 +1514,7 @@ func (msgs Messages) ClipError() string {
 // ClipExclude says "排除应用（名称或 Bundle ID，逗号分隔）"
 // in the language the app shows.
 func ClipExclude() string {
-	return i18n.Say(func(l string) string { return In(l).ClipExclude() })
+	return Catalog.Say("clipExclude", nil)
 }
 
 // ClipExclude says "排除应用（名称或 Bundle ID，逗号分隔）"
@@ -1528,7 +1526,7 @@ func (msgs Messages) ClipExclude() string {
 // ClipFavorites says "收藏"
 // in the language the app shows.
 func ClipFavorites() string {
-	return i18n.Say(func(l string) string { return In(l).ClipFavorites() })
+	return Catalog.Say("clipFavorites", nil)
 }
 
 // ClipFavorites says "收藏"
@@ -1540,7 +1538,7 @@ func (msgs Messages) ClipFavorites() string {
 // ClipFile says "文件"
 // in the language the app shows.
 func ClipFile() string {
-	return i18n.Say(func(l string) string { return In(l).ClipFile() })
+	return Catalog.Say("clipFile", nil)
 }
 
 // ClipFile says "文件"
@@ -1552,7 +1550,7 @@ func (msgs Messages) ClipFile() string {
 // ClipFull says "收藏已占满容量，删除部分记录后可继续保存。"
 // in the language the app shows.
 func ClipFull() string {
-	return i18n.Say(func(l string) string { return In(l).ClipFull() })
+	return Catalog.Say("clipFull", nil)
 }
 
 // ClipFull says "收藏已占满容量，删除部分记录后可继续保存。"
@@ -1564,7 +1562,7 @@ func (msgs Messages) ClipFull() string {
 // ClipImage says "图片"
 // in the language the app shows.
 func ClipImage() string {
-	return i18n.Say(func(l string) string { return In(l).ClipImage() })
+	return Catalog.Say("clipImage", nil)
 }
 
 // ClipImage says "图片"
@@ -1576,7 +1574,7 @@ func (msgs Messages) ClipImage() string {
 // ClipKeep says "保留时间（收藏不过期）"
 // in the language the app shows.
 func ClipKeep() string {
-	return i18n.Say(func(l string) string { return In(l).ClipKeep() })
+	return Catalog.Say("clipKeep", nil)
 }
 
 // ClipKeep says "保留时间（收藏不过期）"
@@ -1588,7 +1586,7 @@ func (msgs Messages) ClipKeep() string {
 // ClipLink says "链接"
 // in the language the app shows.
 func ClipLink() string {
-	return i18n.Say(func(l string) string { return In(l).ClipLink() })
+	return Catalog.Say("clipLink", nil)
 }
 
 // ClipLink says "链接"
@@ -1600,7 +1598,7 @@ func (msgs Messages) ClipLink() string {
 // ClipNext says "下一页"
 // in the language the app shows.
 func ClipNext() string {
-	return i18n.Say(func(l string) string { return In(l).ClipNext() })
+	return Catalog.Say("clipNext", nil)
 }
 
 // ClipNext says "下一页"
@@ -1612,7 +1610,7 @@ func (msgs Messages) ClipNext() string {
 // ClipOff says "记录已关闭。开启后仅在本机保存新复制的内容，可能包含敏感信息。"
 // in the language the app shows.
 func ClipOff() string {
-	return i18n.Say(func(l string) string { return In(l).ClipOff() })
+	return Catalog.Say("clipOff", nil)
 }
 
 // ClipOff says "记录已关闭。开启后仅在本机保存新复制的内容，可能包含敏感信息。"
@@ -1624,7 +1622,7 @@ func (msgs Messages) ClipOff() string {
 // ClipPaste says "粘贴"
 // in the language the app shows.
 func ClipPaste() string {
-	return i18n.Say(func(l string) string { return In(l).ClipPaste() })
+	return Catalog.Say("clipPaste", nil)
 }
 
 // ClipPaste says "粘贴"
@@ -1636,7 +1634,7 @@ func (msgs Messages) ClipPaste() string {
 // ClipPasteHint says "已复制。切回目标应用按 ⌘V，自动粘贴需要辅助功能权限。"
 // in the language the app shows.
 func ClipPasteHint() string {
-	return i18n.Say(func(l string) string { return In(l).ClipPasteHint() })
+	return Catalog.Say("clipPasteHint", nil)
 }
 
 // ClipPasteHint says "已复制。切回目标应用按 ⌘V，自动粘贴需要辅助功能权限。"
@@ -1648,7 +1646,7 @@ func (msgs Messages) ClipPasteHint() string {
 // ClipPause says "暂停记录"
 // in the language the app shows.
 func ClipPause() string {
-	return i18n.Say(func(l string) string { return In(l).ClipPause() })
+	return Catalog.Say("clipPause", nil)
 }
 
 // ClipPause says "暂停记录"
@@ -1660,7 +1658,7 @@ func (msgs Messages) ClipPause() string {
 // ClipPrev says "上一页"
 // in the language the app shows.
 func ClipPrev() string {
-	return i18n.Say(func(l string) string { return In(l).ClipPrev() })
+	return Catalog.Say("clipPrev", nil)
 }
 
 // ClipPrev says "上一页"
@@ -1672,7 +1670,7 @@ func (msgs Messages) ClipPrev() string {
 // ClipPreview says "预览"
 // in the language the app shows.
 func ClipPreview() string {
-	return i18n.Say(func(l string) string { return In(l).ClipPreview() })
+	return Catalog.Say("clipPreview", nil)
 }
 
 // ClipPreview says "预览"
@@ -1684,7 +1682,7 @@ func (msgs Messages) ClipPreview() string {
 // ClipScreens says "截图"
 // in the language the app shows.
 func ClipScreens() string {
-	return i18n.Say(func(l string) string { return In(l).ClipScreens() })
+	return Catalog.Say("clipScreens", nil)
 }
 
 // ClipScreens says "截图"
@@ -1696,7 +1694,7 @@ func (msgs Messages) ClipScreens() string {
 // ClipSearch says "搜索文字、链接或文件路径"
 // in the language the app shows.
 func ClipSearch() string {
-	return i18n.Say(func(l string) string { return In(l).ClipSearch() })
+	return Catalog.Say("clipSearch", nil)
 }
 
 // ClipSearch says "搜索文字、链接或文件路径"
@@ -1708,7 +1706,7 @@ func (msgs Messages) ClipSearch() string {
 // ClipSource says "来源应用"
 // in the language the app shows.
 func ClipSource() string {
-	return i18n.Say(func(l string) string { return In(l).ClipSource() })
+	return Catalog.Say("clipSource", nil)
 }
 
 // ClipSource says "来源应用"
@@ -1720,7 +1718,7 @@ func (msgs Messages) ClipSource() string {
 // ClipStar says "收藏此条"
 // in the language the app shows.
 func ClipStar() string {
-	return i18n.Say(func(l string) string { return In(l).ClipStar() })
+	return Catalog.Say("clipStar", nil)
 }
 
 // ClipStar says "收藏此条"
@@ -1732,7 +1730,7 @@ func (msgs Messages) ClipStar() string {
 // ClipStart says "开启记录"
 // in the language the app shows.
 func ClipStart() string {
-	return i18n.Say(func(l string) string { return In(l).ClipStart() })
+	return Catalog.Say("clipStart", nil)
 }
 
 // ClipStart says "开启记录"
@@ -1744,7 +1742,7 @@ func (msgs Messages) ClipStart() string {
 // ClipText says "文本"
 // in the language the app shows.
 func ClipText() string {
-	return i18n.Say(func(l string) string { return In(l).ClipText() })
+	return Catalog.Say("clipText", nil)
 }
 
 // ClipText says "文本"
@@ -1756,7 +1754,7 @@ func (msgs Messages) ClipText() string {
 // ClipTimeline says "时间线"
 // in the language the app shows.
 func ClipTimeline() string {
-	return i18n.Say(func(l string) string { return In(l).ClipTimeline() })
+	return Catalog.Say("clipTimeline", nil)
 }
 
 // ClipTimeline says "时间线"
@@ -1768,7 +1766,7 @@ func (msgs Messages) ClipTimeline() string {
 // ClipTitle says "剪贴板"
 // in the language the app shows.
 func ClipTitle() string {
-	return i18n.Say(func(l string) string { return In(l).ClipTitle() })
+	return Catalog.Say("clipTitle", nil)
 }
 
 // ClipTitle says "剪贴板"
@@ -1780,7 +1778,7 @@ func (msgs Messages) ClipTitle() string {
 // ClipToday says "今天"
 // in the language the app shows.
 func ClipToday() string {
-	return i18n.Say(func(l string) string { return In(l).ClipToday() })
+	return Catalog.Say("clipToday", nil)
 }
 
 // ClipToday says "今天"
@@ -1792,7 +1790,7 @@ func (msgs Messages) ClipToday() string {
 // ClipUnstar says "取消收藏"
 // in the language the app shows.
 func ClipUnstar() string {
-	return i18n.Say(func(l string) string { return In(l).ClipUnstar() })
+	return Catalog.Say("clipUnstar", nil)
 }
 
 // ClipUnstar says "取消收藏"
@@ -1804,7 +1802,7 @@ func (msgs Messages) ClipUnstar() string {
 // ClipboardEmpty says "剪贴板为空（支持图片、图片文件、文字、代码或 #HEX / rgb() / oklch() / Tailwind 色号贴图）"
 // in the language the app shows.
 func ClipboardEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).ClipboardEmpty() })
+	return Catalog.Say("clipboardEmpty", nil)
 }
 
 // ClipboardEmpty says "剪贴板为空（支持图片、图片文件、文字、代码或 #HEX / rgb() / oklch() / Tailwind 色号贴图）"
@@ -1816,7 +1814,7 @@ func (msgs Messages) ClipboardEmpty() string {
 // Close says "关闭"
 // in the language the app shows.
 func Close() string {
-	return i18n.Say(func(l string) string { return In(l).Close() })
+	return Catalog.Say("close", nil)
 }
 
 // Close says "关闭"
@@ -1828,7 +1826,7 @@ func (msgs Messages) Close() string {
 // CloseAllPins says "关闭全部贴图"
 // in the language the app shows.
 func CloseAllPins() string {
-	return i18n.Say(func(l string) string { return In(l).CloseAllPins() })
+	return Catalog.Say("closeAllPins", nil)
 }
 
 // CloseAllPins says "关闭全部贴图"
@@ -1840,7 +1838,7 @@ func (msgs Messages) CloseAllPins() string {
 // ClosePin says "关闭贴图"
 // in the language the app shows.
 func ClosePin() string {
-	return i18n.Say(func(l string) string { return In(l).ClosePin() })
+	return Catalog.Say("closePin", nil)
 }
 
 // ClosePin says "关闭贴图"
@@ -1852,7 +1850,7 @@ func (msgs Messages) ClosePin() string {
 // ClosePinTip says "关闭贴图 (Esc)"
 // in the language the app shows.
 func ClosePinTip() string {
-	return i18n.Say(func(l string) string { return In(l).ClosePinTip() })
+	return Catalog.Say("closePinTip", nil)
 }
 
 // ClosePinTip says "关闭贴图 (Esc)"
@@ -1864,7 +1862,7 @@ func (msgs Messages) ClosePinTip() string {
 // CloseWindow says "关闭窗口"
 // in the language the app shows.
 func CloseWindow() string {
-	return i18n.Say(func(l string) string { return In(l).CloseWindow() })
+	return Catalog.Say("closeWindow", nil)
 }
 
 // CloseWindow says "关闭窗口"
@@ -1876,7 +1874,7 @@ func (msgs Messages) CloseWindow() string {
 // CollapseLinks says "收起链接"
 // in the language the app shows.
 func CollapseLinks() string {
-	return i18n.Say(func(l string) string { return In(l).CollapseLinks() })
+	return Catalog.Say("collapseLinks", nil)
 }
 
 // CollapseLinks says "收起链接"
@@ -1888,7 +1886,7 @@ func (msgs Messages) CollapseLinks() string {
 // CollapsePin says "折叠胶囊"
 // in the language the app shows.
 func CollapsePin() string {
-	return i18n.Say(func(l string) string { return In(l).CollapsePin() })
+	return Catalog.Say("collapsePin", nil)
 }
 
 // CollapsePin says "折叠胶囊"
@@ -1900,7 +1898,7 @@ func (msgs Messages) CollapsePin() string {
 // CollapsePinMenu says "折叠为迷你胶囊"
 // in the language the app shows.
 func CollapsePinMenu() string {
-	return i18n.Say(func(l string) string { return In(l).CollapsePinMenu() })
+	return Catalog.Say("collapsePinMenu", nil)
 }
 
 // CollapsePinMenu says "折叠为迷你胶囊"
@@ -1912,7 +1910,7 @@ func (msgs Messages) CollapsePinMenu() string {
 // CollapsePinTip says "折叠为胶囊 (M)"
 // in the language the app shows.
 func CollapsePinTip() string {
-	return i18n.Say(func(l string) string { return In(l).CollapsePinTip() })
+	return Catalog.Say("collapsePinTip", nil)
 }
 
 // CollapsePinTip says "折叠为胶囊 (M)"
@@ -1924,7 +1922,7 @@ func (msgs Messages) CollapsePinTip() string {
 // CollectedPalette says "已采集色板栏"
 // in the language the app shows.
 func CollectedPalette() string {
-	return i18n.Say(func(l string) string { return In(l).CollectedPalette() })
+	return Catalog.Say("collectedPalette", nil)
 }
 
 // CollectedPalette says "已采集色板栏"
@@ -1936,7 +1934,7 @@ func (msgs Messages) CollectedPalette() string {
 // ColorFormat says "格式: {format}"
 // in the language the app shows.
 func ColorFormat(format string) string {
-	return i18n.Say(func(l string) string { return In(l).ColorFormat(format) })
+	return Catalog.Say("colorFormat", map[string]any{"format": format})
 }
 
 // ColorFormat says "格式: {format}"
@@ -1948,7 +1946,7 @@ func (msgs Messages) ColorFormat(format string) string {
 // ColorHex says "颜色 {hex}"
 // in the language the app shows.
 func ColorHex(hex string) string {
-	return i18n.Say(func(l string) string { return In(l).ColorHex(hex) })
+	return Catalog.Say("colorHex", map[string]any{"hex": hex})
 }
 
 // ColorHex says "颜色 {hex}"
@@ -1960,7 +1958,7 @@ func (msgs Messages) ColorHex(hex string) string {
 // ColorNumber says "颜色 {index}"
 // in the language the app shows.
 func ColorNumber(index int) string {
-	return i18n.Say(func(l string) string { return In(l).ColorNumber(index) })
+	return Catalog.Say("colorNumber", map[string]any{"index": index})
 }
 
 // ColorNumber says "颜色 {index}"
@@ -1972,7 +1970,7 @@ func (msgs Messages) ColorNumber(index int) string {
 // CommandLine says "命令行"
 // in the language the app shows.
 func CommandLine() string {
-	return i18n.Say(func(l string) string { return In(l).CommandLine() })
+	return Catalog.Say("commandLine", nil)
 }
 
 // CommandLine says "命令行"
@@ -1984,7 +1982,7 @@ func (msgs Messages) CommandLine() string {
 // CommandLineAndAgent says "命令行与 Agent"
 // in the language the app shows.
 func CommandLineAndAgent() string {
-	return i18n.Say(func(l string) string { return In(l).CommandLineAndAgent() })
+	return Catalog.Say("commandLineAndAgent", nil)
 }
 
 // CommandLineAndAgent says "命令行与 Agent"
@@ -1996,7 +1994,7 @@ func (msgs Messages) CommandLineAndAgent() string {
 // Compact says "紧凑"
 // in the language the app shows.
 func Compact() string {
-	return i18n.Say(func(l string) string { return In(l).Compact() })
+	return Catalog.Say("compact", nil)
 }
 
 // Compact says "紧凑"
@@ -2008,7 +2006,7 @@ func (msgs Messages) Compact() string {
 // CompareA says "对比 A"
 // in the language the app shows.
 func CompareA() string {
-	return i18n.Say(func(l string) string { return In(l).CompareA() })
+	return Catalog.Say("compareA", nil)
 }
 
 // CompareA says "对比 A"
@@ -2020,7 +2018,7 @@ func (msgs Messages) CompareA() string {
 // CompareB says "当前 B"
 // in the language the app shows.
 func CompareB() string {
-	return i18n.Say(func(l string) string { return In(l).CompareB() })
+	return Catalog.Say("compareB", nil)
 }
 
 // CompareB says "当前 B"
@@ -2032,7 +2030,7 @@ func (msgs Messages) CompareB() string {
 // CompareNeedsTwoPins says "需要至少 2 张贴图才能开启拉帘/像素对比"
 // in the language the app shows.
 func CompareNeedsTwoPins() string {
-	return i18n.Say(func(l string) string { return In(l).CompareNeedsTwoPins() })
+	return Catalog.Say("compareNeedsTwoPins", nil)
 }
 
 // CompareNeedsTwoPins says "需要至少 2 张贴图才能开启拉帘/像素对比"
@@ -2044,7 +2042,7 @@ func (msgs Messages) CompareNeedsTwoPins() string {
 // ConfirmDiscard says "确认丢弃?"
 // in the language the app shows.
 func ConfirmDiscard() string {
-	return i18n.Say(func(l string) string { return In(l).ConfirmDiscard() })
+	return Catalog.Say("confirmDiscard", nil)
 }
 
 // ConfirmDiscard says "确认丢弃?"
@@ -2056,7 +2054,7 @@ func (msgs Messages) ConfirmDiscard() string {
 // ConfirmDiscardRecording says "确认丢弃录制?"
 // in the language the app shows.
 func ConfirmDiscardRecording() string {
-	return i18n.Say(func(l string) string { return In(l).ConfirmDiscardRecording() })
+	return Catalog.Say("confirmDiscardRecording", nil)
 }
 
 // ConfirmDiscardRecording says "确认丢弃录制?"
@@ -2068,7 +2066,7 @@ func (msgs Messages) ConfirmDiscardRecording() string {
 // ConnectingGitHub says "正在连接 GitHub Releases…"
 // in the language the app shows.
 func ConnectingGitHub() string {
-	return i18n.Say(func(l string) string { return In(l).ConnectingGitHub() })
+	return Catalog.Say("connectingGitHub", nil)
 }
 
 // ConnectingGitHub says "正在连接 GitHub Releases…"
@@ -2080,7 +2078,7 @@ func (msgs Messages) ConnectingGitHub() string {
 // CopiedCSS says "已复制 CSS"
 // in the language the app shows.
 func CopiedCSS() string {
-	return i18n.Say(func(l string) string { return In(l).CopiedCSS() })
+	return Catalog.Say("copiedCSS", nil)
 }
 
 // CopiedCSS says "已复制 CSS"
@@ -2092,7 +2090,7 @@ func (msgs Messages) CopiedCSS() string {
 // CopiedCell says "已复制单元格"
 // in the language the app shows.
 func CopiedCell() string {
-	return i18n.Say(func(l string) string { return In(l).CopiedCell() })
+	return Catalog.Say("copiedCell", nil)
 }
 
 // CopiedCell says "已复制单元格"
@@ -2104,7 +2102,7 @@ func (msgs Messages) CopiedCell() string {
 // CopiedComparison says "已复制贴图对比结果"
 // in the language the app shows.
 func CopiedComparison() string {
-	return i18n.Say(func(l string) string { return In(l).CopiedComparison() })
+	return Catalog.Say("copiedComparison", nil)
 }
 
 // CopiedComparison says "已复制贴图对比结果"
@@ -2116,7 +2114,7 @@ func (msgs Messages) CopiedComparison() string {
 // CopiedComparisonImage says "已复制对比图"
 // in the language the app shows.
 func CopiedComparisonImage() string {
-	return i18n.Say(func(l string) string { return In(l).CopiedComparisonImage() })
+	return Catalog.Say("copiedComparisonImage", nil)
 }
 
 // CopiedComparisonImage says "已复制对比图"
@@ -2128,7 +2126,7 @@ func (msgs Messages) CopiedComparisonImage() string {
 // CopiedFile says "已复制文件"
 // in the language the app shows.
 func CopiedFile() string {
-	return i18n.Say(func(l string) string { return In(l).CopiedFile() })
+	return Catalog.Say("copiedFile", nil)
 }
 
 // CopiedFile says "已复制文件"
@@ -2140,7 +2138,7 @@ func (msgs Messages) CopiedFile() string {
 // CopiedImage says "已复制图像"
 // in the language the app shows.
 func CopiedImage() string {
-	return i18n.Say(func(l string) string { return In(l).CopiedImage() })
+	return Catalog.Say("copiedImage", nil)
 }
 
 // CopiedImage says "已复制图像"
@@ -2152,7 +2150,7 @@ func (msgs Messages) CopiedImage() string {
 // CopiedLink says "已复制链接"
 // in the language the app shows.
 func CopiedLink() string {
-	return i18n.Say(func(l string) string { return In(l).CopiedLink() })
+	return Catalog.Say("copiedLink", nil)
 }
 
 // CopiedLink says "已复制链接"
@@ -2164,7 +2162,7 @@ func (msgs Messages) CopiedLink() string {
 // CopiedMarkdown says "已复制 Markdown"
 // in the language the app shows.
 func CopiedMarkdown() string {
-	return i18n.Say(func(l string) string { return In(l).CopiedMarkdown() })
+	return Catalog.Say("copiedMarkdown", nil)
 }
 
 // CopiedMarkdown says "已复制 Markdown"
@@ -2176,7 +2174,7 @@ func (msgs Messages) CopiedMarkdown() string {
 // CopiedPlainText says "已复制纯文本"
 // in the language the app shows.
 func CopiedPlainText() string {
-	return i18n.Say(func(l string) string { return In(l).CopiedPlainText() })
+	return Catalog.Say("copiedPlainText", nil)
 }
 
 // CopiedPlainText says "已复制纯文本"
@@ -2188,7 +2186,7 @@ func (msgs Messages) CopiedPlainText() string {
 // CopiedTSV says "已复制 TSV"
 // in the language the app shows.
 func CopiedTSV() string {
-	return i18n.Say(func(l string) string { return In(l).CopiedTSV() })
+	return Catalog.Say("copiedTSV", nil)
 }
 
 // CopiedTSV says "已复制 TSV"
@@ -2200,7 +2198,7 @@ func (msgs Messages) CopiedTSV() string {
 // CopiedToClipboard says "已复制到剪贴板"
 // in the language the app shows.
 func CopiedToClipboard() string {
-	return i18n.Say(func(l string) string { return In(l).CopiedToClipboard() })
+	return Catalog.Say("copiedToClipboard", nil)
 }
 
 // CopiedToClipboard says "已复制到剪贴板"
@@ -2212,7 +2210,7 @@ func (msgs Messages) CopiedToClipboard() string {
 // CopiedValue says "已复制 {value}"
 // in the language the app shows.
 func CopiedValue(value string) string {
-	return i18n.Say(func(l string) string { return In(l).CopiedValue(value) })
+	return Catalog.Say("copiedValue", map[string]any{"value": value})
 }
 
 // CopiedValue says "已复制 {value}"
@@ -2224,7 +2222,7 @@ func (msgs Messages) CopiedValue(value string) string {
 // Copy says "复制"
 // in the language the app shows.
 func Copy() string {
-	return i18n.Say(func(l string) string { return In(l).Copy() })
+	return Catalog.Say("copy", nil)
 }
 
 // Copy says "复制"
@@ -2236,7 +2234,7 @@ func (msgs Messages) Copy() string {
 // CopyAllText says "复制全文"
 // in the language the app shows.
 func CopyAllText() string {
-	return i18n.Say(func(l string) string { return In(l).CopyAllText() })
+	return Catalog.Say("copyAllText", nil)
 }
 
 // CopyAllText says "复制全文"
@@ -2248,7 +2246,7 @@ func (msgs Messages) CopyAllText() string {
 // CopyAllTextTip says "复制文本框中的全部内容"
 // in the language the app shows.
 func CopyAllTextTip() string {
-	return i18n.Say(func(l string) string { return In(l).CopyAllTextTip() })
+	return Catalog.Say("copyAllTextTip", nil)
 }
 
 // CopyAllTextTip says "复制文本框中的全部内容"
@@ -2260,7 +2258,7 @@ func (msgs Messages) CopyAllTextTip() string {
 // CopyCSS says "复制 CSS"
 // in the language the app shows.
 func CopyCSS() string {
-	return i18n.Say(func(l string) string { return In(l).CopyCSS() })
+	return Catalog.Say("copyCSS", nil)
 }
 
 // CopyCSS says "复制 CSS"
@@ -2272,7 +2270,7 @@ func (msgs Messages) CopyCSS() string {
 // CopyCSSVariables says "复制 CSS 变量"
 // in the language the app shows.
 func CopyCSSVariables() string {
-	return i18n.Say(func(l string) string { return In(l).CopyCSSVariables() })
+	return Catalog.Say("copyCSSVariables", nil)
 }
 
 // CopyCSSVariables says "复制 CSS 变量"
@@ -2284,7 +2282,7 @@ func (msgs Messages) CopyCSSVariables() string {
 // CopyCellTip says "点击复制单元格"
 // in the language the app shows.
 func CopyCellTip() string {
-	return i18n.Say(func(l string) string { return In(l).CopyCellTip() })
+	return Catalog.Say("copyCellTip", nil)
 }
 
 // CopyCellTip says "点击复制单元格"
@@ -2296,7 +2294,7 @@ func (msgs Messages) CopyCellTip() string {
 // CopyCode says "复制代码"
 // in the language the app shows.
 func CopyCode() string {
-	return i18n.Say(func(l string) string { return In(l).CopyCode() })
+	return Catalog.Say("copyCode", nil)
 }
 
 // CopyCode says "复制代码"
@@ -2308,7 +2306,7 @@ func (msgs Messages) CopyCode() string {
 // CopyColorPoint says "复制色点 {index} ({value})"
 // in the language the app shows.
 func CopyColorPoint(index int, value string) string {
-	return i18n.Say(func(l string) string { return In(l).CopyColorPoint(index, value) })
+	return Catalog.Say("copyColorPoint", map[string]any{"index": index, "value": value})
 }
 
 // CopyColorPoint says "复制色点 {index} ({value})"
@@ -2320,7 +2318,7 @@ func (msgs Messages) CopyColorPoint(index int, value string) string {
 // CopyColorSwatch says "复制色块 {index} ({value})"
 // in the language the app shows.
 func CopyColorSwatch(index int, value string) string {
-	return i18n.Say(func(l string) string { return In(l).CopyColorSwatch(index, value) })
+	return Catalog.Say("copyColorSwatch", map[string]any{"index": index, "value": value})
 }
 
 // CopyColorSwatch says "复制色块 {index} ({value})"
@@ -2332,7 +2330,7 @@ func (msgs Messages) CopyColorSwatch(index int, value string) string {
 // CopyColorValue says "复制 {format} 色值"
 // in the language the app shows.
 func CopyColorValue(format string) string {
-	return i18n.Say(func(l string) string { return In(l).CopyColorValue(format) })
+	return Catalog.Say("copyColorValue", map[string]any{"format": format})
 }
 
 // CopyColorValue says "复制 {format} 色值"
@@ -2344,7 +2342,7 @@ func (msgs Messages) CopyColorValue(format string) string {
 // CopyEnterTip says "复制到剪贴板 (Enter)"
 // in the language the app shows.
 func CopyEnterTip() string {
-	return i18n.Say(func(l string) string { return In(l).CopyEnterTip() })
+	return Catalog.Say("copyEnterTip", nil)
 }
 
 // CopyEnterTip says "复制到剪贴板 (Enter)"
@@ -2356,7 +2354,7 @@ func (msgs Messages) CopyEnterTip() string {
 // CopyFailedDetail says "复制失败: {detail}"
 // in the language the app shows.
 func CopyFailedDetail(detail string) string {
-	return i18n.Say(func(l string) string { return In(l).CopyFailedDetail(detail) })
+	return Catalog.Say("copyFailedDetail", map[string]any{"detail": detail})
 }
 
 // CopyFailedDetail says "复制失败: {detail}"
@@ -2368,7 +2366,7 @@ func (msgs Messages) CopyFailedDetail(detail string) string {
 // CopyFile says "复制文件"
 // in the language the app shows.
 func CopyFile() string {
-	return i18n.Say(func(l string) string { return In(l).CopyFile() })
+	return Catalog.Say("copyFile", nil)
 }
 
 // CopyFile says "复制文件"
@@ -2380,7 +2378,7 @@ func (msgs Messages) CopyFile() string {
 // CopyFileTip says "将文件复制到剪贴板 (⌘C)"
 // in the language the app shows.
 func CopyFileTip() string {
-	return i18n.Say(func(l string) string { return In(l).CopyFileTip() })
+	return Catalog.Say("copyFileTip", nil)
 }
 
 // CopyFileTip says "将文件复制到剪贴板 (⌘C)"
@@ -2392,7 +2390,7 @@ func (msgs Messages) CopyFileTip() string {
 // CopyFormat says "点击复制格式"
 // in the language the app shows.
 func CopyFormat() string {
-	return i18n.Say(func(l string) string { return In(l).CopyFormat() })
+	return Catalog.Say("copyFormat", nil)
 }
 
 // CopyFormat says "点击复制格式"
@@ -2404,7 +2402,7 @@ func (msgs Messages) CopyFormat() string {
 // CopyHistoryEntry says "复制历史 {index}"
 // in the language the app shows.
 func CopyHistoryEntry(index int) string {
-	return i18n.Say(func(l string) string { return In(l).CopyHistoryEntry(index) })
+	return Catalog.Say("copyHistoryEntry", map[string]any{"index": index})
 }
 
 // CopyHistoryEntry says "复制历史 {index}"
@@ -2416,7 +2414,7 @@ func (msgs Messages) CopyHistoryEntry(index int) string {
 // CopyImage says "复制图像"
 // in the language the app shows.
 func CopyImage() string {
-	return i18n.Say(func(l string) string { return In(l).CopyImage() })
+	return Catalog.Say("copyImage", nil)
 }
 
 // CopyImage says "复制图像"
@@ -2428,7 +2426,7 @@ func (msgs Messages) CopyImage() string {
 // CopyImageTip says "复制图像 (⌘C)"
 // in the language the app shows.
 func CopyImageTip() string {
-	return i18n.Say(func(l string) string { return In(l).CopyImageTip() })
+	return Catalog.Say("copyImageTip", nil)
 }
 
 // CopyImageTip says "复制图像 (⌘C)"
@@ -2440,7 +2438,7 @@ func (msgs Messages) CopyImageTip() string {
 // CopyLink says "复制链接"
 // in the language the app shows.
 func CopyLink() string {
-	return i18n.Say(func(l string) string { return In(l).CopyLink() })
+	return Catalog.Say("copyLink", nil)
 }
 
 // CopyLink says "复制链接"
@@ -2452,7 +2450,7 @@ func (msgs Messages) CopyLink() string {
 // CopyMarkdown says "复制 Markdown"
 // in the language the app shows.
 func CopyMarkdown() string {
-	return i18n.Say(func(l string) string { return In(l).CopyMarkdown() })
+	return Catalog.Say("copyMarkdown", nil)
 }
 
 // CopyMarkdown says "复制 Markdown"
@@ -2464,7 +2462,7 @@ func (msgs Messages) CopyMarkdown() string {
 // CopyMarkdownTable says "复制 Markdown 格式表格"
 // in the language the app shows.
 func CopyMarkdownTable() string {
-	return i18n.Say(func(l string) string { return In(l).CopyMarkdownTable() })
+	return Catalog.Say("copyMarkdownTable", nil)
 }
 
 // CopyMarkdownTable says "复制 Markdown 格式表格"
@@ -2476,7 +2474,7 @@ func (msgs Messages) CopyMarkdownTable() string {
 // CopyOnSaveSwitch says "保存 PNG 文件时自动同时复制图像到剪贴板"
 // in the language the app shows.
 func CopyOnSaveSwitch() string {
-	return i18n.Say(func(l string) string { return In(l).CopyOnSaveSwitch() })
+	return Catalog.Say("copyOnSaveSwitch", nil)
 }
 
 // CopyOnSaveSwitch says "保存 PNG 文件时自动同时复制图像到剪贴板"
@@ -2488,7 +2486,7 @@ func (msgs Messages) CopyOnSaveSwitch() string {
 // CopyPaletteCSS says "复制色板 CSS 变量"
 // in the language the app shows.
 func CopyPaletteCSS() string {
-	return i18n.Say(func(l string) string { return In(l).CopyPaletteCSS() })
+	return Catalog.Say("copyPaletteCSS", nil)
 }
 
 // CopyPaletteCSS says "复制色板 CSS 变量"
@@ -2500,7 +2498,7 @@ func (msgs Messages) CopyPaletteCSS() string {
 // CopyPin says "复制贴图"
 // in the language the app shows.
 func CopyPin() string {
-	return i18n.Say(func(l string) string { return In(l).CopyPin() })
+	return Catalog.Say("copyPin", nil)
 }
 
 // CopyPin says "复制贴图"
@@ -2512,7 +2510,7 @@ func (msgs Messages) CopyPin() string {
 // CopyRenderedImage says "复制成图"
 // in the language the app shows.
 func CopyRenderedImage() string {
-	return i18n.Say(func(l string) string { return In(l).CopyRenderedImage() })
+	return Catalog.Say("copyRenderedImage", nil)
 }
 
 // CopyRenderedImage says "复制成图"
@@ -2524,7 +2522,7 @@ func (msgs Messages) CopyRenderedImage() string {
 // CopySelection says "复制选中"
 // in the language the app shows.
 func CopySelection() string {
-	return i18n.Say(func(l string) string { return In(l).CopySelection() })
+	return Catalog.Say("copySelection", nil)
 }
 
 // CopySelection says "复制选中"
@@ -2536,7 +2534,7 @@ func (msgs Messages) CopySelection() string {
 // CopySwatchTip says "点击复制 {value} · Tab 切换格式"
 // in the language the app shows.
 func CopySwatchTip(value string) string {
-	return i18n.Say(func(l string) string { return In(l).CopySwatchTip(value) })
+	return Catalog.Say("copySwatchTip", map[string]any{"value": value})
 }
 
 // CopySwatchTip says "点击复制 {value} · Tab 切换格式"
@@ -2548,7 +2546,7 @@ func (msgs Messages) CopySwatchTip(value string) string {
 // CopyTSV says "复制表格 TSV"
 // in the language the app shows.
 func CopyTSV() string {
-	return i18n.Say(func(l string) string { return In(l).CopyTSV() })
+	return Catalog.Say("copyTSV", nil)
 }
 
 // CopyTSV says "复制表格 TSV"
@@ -2560,7 +2558,7 @@ func (msgs Messages) CopyTSV() string {
 // CopyTSVTip says "复制 TSV，可直接 ⌘V 粘贴到 Excel 或飞书表格"
 // in the language the app shows.
 func CopyTSVTip() string {
-	return i18n.Say(func(l string) string { return In(l).CopyTSVTip() })
+	return Catalog.Say("copyTSVTip", nil)
 }
 
 // CopyTSVTip says "复制 TSV，可直接 ⌘V 粘贴到 Excel 或飞书表格"
@@ -2572,7 +2570,7 @@ func (msgs Messages) CopyTSVTip() string {
 // CopyTemplateTip says "复制套好模板的高清图到剪贴板 (⌘C)"
 // in the language the app shows.
 func CopyTemplateTip() string {
-	return i18n.Say(func(l string) string { return In(l).CopyTemplateTip() })
+	return Catalog.Say("copyTemplateTip", nil)
 }
 
 // CopyTemplateTip says "复制套好模板的高清图到剪贴板 (⌘C)"
@@ -2584,7 +2582,7 @@ func (msgs Messages) CopyTemplateTip() string {
 // CopyToClipboard says "复制到剪贴板"
 // in the language the app shows.
 func CopyToClipboard() string {
-	return i18n.Say(func(l string) string { return In(l).CopyToClipboard() })
+	return Catalog.Say("copyToClipboard", nil)
 }
 
 // CopyToClipboard says "复制到剪贴板"
@@ -2596,7 +2594,7 @@ func (msgs Messages) CopyToClipboard() string {
 // CropBadScale says "显示器缩放无效"
 // in the language the app shows.
 func CropBadScale() string {
-	return i18n.Say(func(l string) string { return In(l).CropBadScale() })
+	return Catalog.Say("cropBadScale", nil)
 }
 
 // CropBadScale says "显示器缩放无效"
@@ -2608,7 +2606,7 @@ func (msgs Messages) CropBadScale() string {
 // CropFrameSize says "画面是 {width}x{height} 像素，按缩放应为 {expectedWidth}x{expectedHeight}"
 // in the language the app shows.
 func CropFrameSize(width int, height int, expectedWidth int, expectedHeight int) string {
-	return i18n.Say(func(l string) string { return In(l).CropFrameSize(width, height, expectedWidth, expectedHeight) })
+	return Catalog.Say("cropFrameSize", map[string]any{"width": width, "height": height, "expectedWidth": expectedWidth, "expectedHeight": expectedHeight})
 }
 
 // CropFrameSize says "画面是 {width}x{height} 像素，按缩放应为 {expectedWidth}x{expectedHeight}"
@@ -2620,7 +2618,7 @@ func (msgs Messages) CropFrameSize(width int, height int, expectedWidth int, exp
 // CropNoFrame says "没有可裁剪的画面"
 // in the language the app shows.
 func CropNoFrame() string {
-	return i18n.Say(func(l string) string { return In(l).CropNoFrame() })
+	return Catalog.Say("cropNoFrame", nil)
 }
 
 // CropNoFrame says "没有可裁剪的画面"
@@ -2632,7 +2630,7 @@ func (msgs Messages) CropNoFrame() string {
 // CssVariables says "CSS 变量"
 // in the language the app shows.
 func CssVariables() string {
-	return i18n.Say(func(l string) string { return In(l).CssVariables() })
+	return Catalog.Say("cssVariables", nil)
 }
 
 // CssVariables says "CSS 变量"
@@ -2644,7 +2642,7 @@ func (msgs Messages) CssVariables() string {
 // CurrentVersion says "当前版本：{version}"
 // in the language the app shows.
 func CurrentVersion(version string) string {
-	return i18n.Say(func(l string) string { return In(l).CurrentVersion(version) })
+	return Catalog.Say("currentVersion", map[string]any{"version": version})
 }
 
 // CurrentVersion says "当前版本：{version}"
@@ -2656,7 +2654,7 @@ func (msgs Messages) CurrentVersion(version string) string {
 // Cutout says "抠图"
 // in the language the app shows.
 func Cutout() string {
-	return i18n.Say(func(l string) string { return In(l).Cutout() })
+	return Catalog.Say("cutout", nil)
 }
 
 // Cutout says "抠图"
@@ -2668,7 +2666,7 @@ func (msgs Messages) Cutout() string {
 // CutoutCopied says "已抠出透明主体并复制"
 // in the language the app shows.
 func CutoutCopied() string {
-	return i18n.Say(func(l string) string { return In(l).CutoutCopied() })
+	return Catalog.Say("cutoutCopied", nil)
 }
 
 // CutoutCopied says "已抠出透明主体并复制"
@@ -2680,7 +2678,7 @@ func (msgs Messages) CutoutCopied() string {
 // CutoutExtractedAndCopied says "已抠出并复制"
 // in the language the app shows.
 func CutoutExtractedAndCopied() string {
-	return i18n.Say(func(l string) string { return In(l).CutoutExtractedAndCopied() })
+	return Catalog.Say("cutoutExtractedAndCopied", nil)
 }
 
 // CutoutExtractedAndCopied says "已抠出并复制"
@@ -2692,7 +2690,7 @@ func (msgs Messages) CutoutExtractedAndCopied() string {
 // CutoutExtracting says "正在离线 AI 抠取主体…"
 // in the language the app shows.
 func CutoutExtracting() string {
-	return i18n.Say(func(l string) string { return In(l).CutoutExtracting() })
+	return Catalog.Say("cutoutExtracting", nil)
 }
 
 // CutoutExtracting says "正在离线 AI 抠取主体…"
@@ -2704,7 +2702,7 @@ func (msgs Messages) CutoutExtracting() string {
 // CutoutFailed says "抠图失败"
 // in the language the app shows.
 func CutoutFailed() string {
-	return i18n.Say(func(l string) string { return In(l).CutoutFailed() })
+	return Catalog.Say("cutoutFailed", nil)
 }
 
 // CutoutFailed says "抠图失败"
@@ -2716,7 +2714,7 @@ func (msgs Messages) CutoutFailed() string {
 // CutoutFailureDetail says "抠图失败: {detail}"
 // in the language the app shows.
 func CutoutFailureDetail(detail string) string {
-	return i18n.Say(func(l string) string { return In(l).CutoutFailureDetail(detail) })
+	return Catalog.Say("cutoutFailureDetail", map[string]any{"detail": detail})
 }
 
 // CutoutFailureDetail says "抠图失败: {detail}"
@@ -2728,7 +2726,7 @@ func (msgs Messages) CutoutFailureDetail(detail string) string {
 // CutoutNoClearSubject says "主体抠图未检测到清晰主体"
 // in the language the app shows.
 func CutoutNoClearSubject() string {
-	return i18n.Say(func(l string) string { return In(l).CutoutNoClearSubject() })
+	return Catalog.Say("cutoutNoClearSubject", nil)
 }
 
 // CutoutNoClearSubject says "主体抠图未检测到清晰主体"
@@ -2740,7 +2738,7 @@ func (msgs Messages) CutoutNoClearSubject() string {
 // CutoutPNGFailed says "抠图失败: 编码 PNG 出错"
 // in the language the app shows.
 func CutoutPNGFailed() string {
-	return i18n.Say(func(l string) string { return In(l).CutoutPNGFailed() })
+	return Catalog.Say("cutoutPNGFailed", nil)
 }
 
 // CutoutPNGFailed says "抠图失败: 编码 PNG 出错"
@@ -2752,7 +2750,7 @@ func (msgs Messages) CutoutPNGFailed() string {
 // CutoutPinned says "主体抠图已复制并贴为透明贴纸"
 // in the language the app shows.
 func CutoutPinned() string {
-	return i18n.Say(func(l string) string { return In(l).CutoutPinned() })
+	return Catalog.Say("cutoutPinned", nil)
 }
 
 // CutoutPinned says "主体抠图已复制并贴为透明贴纸"
@@ -2764,7 +2762,7 @@ func (msgs Messages) CutoutPinned() string {
 // CutoutToolTip says "离线 AI 主体抠图并贴为异形贴纸 (K)"
 // in the language the app shows.
 func CutoutToolTip() string {
-	return i18n.Say(func(l string) string { return In(l).CutoutToolTip() })
+	return Catalog.Say("cutoutToolTip", nil)
 }
 
 // CutoutToolTip says "离线 AI 主体抠图并贴为异形贴纸 (K)"
@@ -2776,7 +2774,7 @@ func (msgs Messages) CutoutToolTip() string {
 // CutoutWorking says "正在离线 AI 抠图…"
 // in the language the app shows.
 func CutoutWorking() string {
-	return i18n.Say(func(l string) string { return In(l).CutoutWorking() })
+	return Catalog.Say("cutoutWorking", nil)
 }
 
 // CutoutWorking says "正在离线 AI 抠图…"
@@ -2788,7 +2786,7 @@ func (msgs Messages) CutoutWorking() string {
 // DarkAppearance says "深色"
 // in the language the app shows.
 func DarkAppearance() string {
-	return i18n.Say(func(l string) string { return In(l).DarkAppearance() })
+	return Catalog.Say("darkAppearance", nil)
 }
 
 // DarkAppearance says "深色"
@@ -2800,7 +2798,7 @@ func (msgs Messages) DarkAppearance() string {
 // DefaultColorFormat says "默认取色格式："
 // in the language the app shows.
 func DefaultColorFormat() string {
-	return i18n.Say(func(l string) string { return In(l).DefaultColorFormat() })
+	return Catalog.Say("defaultColorFormat", nil)
 }
 
 // DefaultColorFormat says "默认取色格式："
@@ -2812,7 +2810,7 @@ func (msgs Messages) DefaultColorFormat() string {
 // DelayCountdown says "延时定格倒计时："
 // in the language the app shows.
 func DelayCountdown() string {
-	return i18n.Say(func(l string) string { return In(l).DelayCountdown() })
+	return Catalog.Say("delayCountdown", nil)
 }
 
 // DelayCountdown says "延时定格倒计时："
@@ -2824,7 +2822,7 @@ func (msgs Messages) DelayCountdown() string {
 // DelayedCapture says "延时定格截图"
 // in the language the app shows.
 func DelayedCapture() string {
-	return i18n.Say(func(l string) string { return In(l).DelayedCapture() })
+	return Catalog.Say("delayedCapture", nil)
 }
 
 // DelayedCapture says "延时定格截图"
@@ -2836,7 +2834,7 @@ func (msgs Messages) DelayedCapture() string {
 // DelayedCaptureMenu says "{seconds, plural, other {# 秒延时定格截图}}"
 // in the language the app shows.
 func DelayedCaptureMenu(seconds int) string {
-	return i18n.Say(func(l string) string { return In(l).DelayedCaptureMenu(seconds) })
+	return Catalog.Say("delayedCaptureMenu", map[string]any{"seconds": seconds})
 }
 
 // DelayedCaptureMenu says "{seconds, plural, other {# 秒延时定格截图}}"
@@ -2848,7 +2846,7 @@ func (msgs Messages) DelayedCaptureMenu(seconds int) string {
 // DeleteAnnotation says "删除标注"
 // in the language the app shows.
 func DeleteAnnotation() string {
-	return i18n.Say(func(l string) string { return In(l).DeleteAnnotation() })
+	return Catalog.Say("deleteAnnotation", nil)
 }
 
 // DeleteAnnotation says "删除标注"
@@ -2860,7 +2858,7 @@ func (msgs Messages) DeleteAnnotation() string {
 // DeleteAnnotationTip says "删除当前选中的标注 (⌫)"
 // in the language the app shows.
 func DeleteAnnotationTip() string {
-	return i18n.Say(func(l string) string { return In(l).DeleteAnnotationTip() })
+	return Catalog.Say("deleteAnnotationTip", nil)
 }
 
 // DeleteAnnotationTip says "删除当前选中的标注 (⌫)"
@@ -2872,7 +2870,7 @@ func (msgs Messages) DeleteAnnotationTip() string {
 // DeleteHistoryEntry says "删除此记录"
 // in the language the app shows.
 func DeleteHistoryEntry() string {
-	return i18n.Say(func(l string) string { return In(l).DeleteHistoryEntry() })
+	return Catalog.Say("deleteHistoryEntry", nil)
 }
 
 // DeleteHistoryEntry says "删除此记录"
@@ -2884,7 +2882,7 @@ func (msgs Messages) DeleteHistoryEntry() string {
 // DeleteHistoryEntryNumber says "删除历史 {index}"
 // in the language the app shows.
 func DeleteHistoryEntryNumber(index int) string {
-	return i18n.Say(func(l string) string { return In(l).DeleteHistoryEntryNumber(index) })
+	return Catalog.Say("deleteHistoryEntryNumber", map[string]any{"index": index})
 }
 
 // DeleteHistoryEntryNumber says "删除历史 {index}"
@@ -2896,7 +2894,7 @@ func (msgs Messages) DeleteHistoryEntryNumber(index int) string {
 // DeletePinAnnotation says "删除贴图标注"
 // in the language the app shows.
 func DeletePinAnnotation() string {
-	return i18n.Say(func(l string) string { return In(l).DeletePinAnnotation() })
+	return Catalog.Say("deletePinAnnotation", nil)
 }
 
 // DeletePinAnnotation says "删除贴图标注"
@@ -2908,7 +2906,7 @@ func (msgs Messages) DeletePinAnnotation() string {
 // Dimensions says "尺寸"
 // in the language the app shows.
 func Dimensions() string {
-	return i18n.Say(func(l string) string { return In(l).Dimensions() })
+	return Catalog.Say("dimensions", nil)
 }
 
 // Dimensions says "尺寸"
@@ -2920,7 +2918,7 @@ func (msgs Messages) Dimensions() string {
 // DirectoryUpdated says "✓ 目录已更新"
 // in the language the app shows.
 func DirectoryUpdated() string {
-	return i18n.Say(func(l string) string { return In(l).DirectoryUpdated() })
+	return Catalog.Say("directoryUpdated", nil)
 }
 
 // DirectoryUpdated says "✓ 目录已更新"
@@ -2932,7 +2930,7 @@ func (msgs Messages) DirectoryUpdated() string {
 // Discard says "放弃"
 // in the language the app shows.
 func Discard() string {
-	return i18n.Say(func(l string) string { return In(l).Discard() })
+	return Catalog.Say("discard", nil)
 }
 
 // Discard says "放弃"
@@ -2944,7 +2942,7 @@ func (msgs Messages) Discard() string {
 // DiscardAgain says "再点一次丢弃本次录制"
 // in the language the app shows.
 func DiscardAgain() string {
-	return i18n.Say(func(l string) string { return In(l).DiscardAgain() })
+	return Catalog.Say("discardAgain", nil)
 }
 
 // DiscardAgain says "再点一次丢弃本次录制"
@@ -2956,7 +2954,7 @@ func (msgs Messages) DiscardAgain() string {
 // DiscardRecording says "取消录制"
 // in the language the app shows.
 func DiscardRecording() string {
-	return i18n.Say(func(l string) string { return In(l).DiscardRecording() })
+	return Catalog.Say("discardRecording", nil)
 }
 
 // DiscardRecording says "取消录制"
@@ -2968,7 +2966,7 @@ func (msgs Messages) DiscardRecording() string {
 // DiscardRecordingTip says "丢弃录制（聚焦时 Esc）"
 // in the language the app shows.
 func DiscardRecordingTip() string {
-	return i18n.Say(func(l string) string { return In(l).DiscardRecordingTip() })
+	return Catalog.Say("discardRecordingTip", nil)
 }
 
 // DiscardRecordingTip says "丢弃录制（聚焦时 Esc）"
@@ -2980,7 +2978,7 @@ func (msgs Messages) DiscardRecordingTip() string {
 // DismissUpdateTip says "暂时关闭更新窗口"
 // in the language the app shows.
 func DismissUpdateTip() string {
-	return i18n.Say(func(l string) string { return In(l).DismissUpdateTip() })
+	return Catalog.Say("dismissUpdateTip", nil)
 }
 
 // DismissUpdateTip says "暂时关闭更新窗口"
@@ -2992,7 +2990,7 @@ func (msgs Messages) DismissUpdateTip() string {
 // Done says "完成"
 // in the language the app shows.
 func Done() string {
-	return i18n.Say(func(l string) string { return In(l).Done() })
+	return Catalog.Say("done", nil)
 }
 
 // Done says "完成"
@@ -3004,7 +3002,7 @@ func (msgs Messages) Done() string {
 // DragFile says "拖出文件"
 // in the language the app shows.
 func DragFile() string {
-	return i18n.Say(func(l string) string { return In(l).DragFile() })
+	return Catalog.Say("dragFile", nil)
 }
 
 // DragFile says "拖出文件"
@@ -3016,7 +3014,7 @@ func (msgs Messages) DragFile() string {
 // DragPNG says "拖出PNG"
 // in the language the app shows.
 func DragPNG() string {
-	return i18n.Say(func(l string) string { return In(l).DragPNG() })
+	return Catalog.Say("dragPNG", nil)
 }
 
 // DragPNG says "拖出PNG"
@@ -3028,7 +3026,7 @@ func (msgs Messages) DragPNG() string {
 // DragPNGVisible says "拖出 PNG"
 // in the language the app shows.
 func DragPNGVisible() string {
-	return i18n.Say(func(l string) string { return In(l).DragPNGVisible() })
+	return Catalog.Say("dragPNGVisible", nil)
 }
 
 // DragPNGVisible says "拖出 PNG"
@@ -3040,7 +3038,7 @@ func (msgs Messages) DragPNGVisible() string {
 // DragPinTip says "按住直接拖出为 PNG 文件（可拖入微信 / Slack / 浏览器）"
 // in the language the app shows.
 func DragPinTip() string {
-	return i18n.Say(func(l string) string { return In(l).DragPinTip() })
+	return Catalog.Say("dragPinTip", nil)
 }
 
 // DragPinTip says "按住直接拖出为 PNG 文件（可拖入微信 / Slack / 浏览器）"
@@ -3052,7 +3050,7 @@ func (msgs Messages) DragPinTip() string {
 // DragTemplateHint says "按住直接将套好模板的高清 PNG 拖入微信 / Slack / 浏览器 / Finder"
 // in the language the app shows.
 func DragTemplateHint() string {
-	return i18n.Say(func(l string) string { return In(l).DragTemplateHint() })
+	return Catalog.Say("dragTemplateHint", nil)
 }
 
 // DragTemplateHint says "按住直接将套好模板的高清 PNG 拖入微信 / Slack / 浏览器 / Finder"
@@ -3064,7 +3062,7 @@ func (msgs Messages) DragTemplateHint() string {
 // Duration says "{seconds, number, ::.0}s"
 // in the language the app shows.
 func Duration(seconds float64) string {
-	return i18n.Say(func(l string) string { return In(l).Duration(seconds) })
+	return Catalog.Say("duration", map[string]any{"seconds": seconds})
 }
 
 // Duration says "{seconds, number, ::.0}s"
@@ -3076,7 +3074,7 @@ func (msgs Messages) Duration(seconds float64) string {
 // EditAnnotations says "原地标注"
 // in the language the app shows.
 func EditAnnotations() string {
-	return i18n.Say(func(l string) string { return In(l).EditAnnotations() })
+	return Catalog.Say("editAnnotations", nil)
 }
 
 // EditAnnotations says "原地标注"
@@ -3088,7 +3086,7 @@ func (msgs Messages) EditAnnotations() string {
 // EditAnnotationsMenu says "原地编辑标注"
 // in the language the app shows.
 func EditAnnotationsMenu() string {
-	return i18n.Say(func(l string) string { return In(l).EditAnnotationsMenu() })
+	return Catalog.Say("editAnnotationsMenu", nil)
 }
 
 // EditAnnotationsMenu says "原地编辑标注"
@@ -3100,7 +3098,7 @@ func (msgs Messages) EditAnnotationsMenu() string {
 // EditAnnotationsTip says "原地编辑标注 (E)"
 // in the language the app shows.
 func EditAnnotationsTip() string {
-	return i18n.Say(func(l string) string { return In(l).EditAnnotationsTip() })
+	return Catalog.Say("editAnnotationsTip", nil)
 }
 
 // EditAnnotationsTip says "原地编辑标注 (E)"
@@ -3112,7 +3110,7 @@ func (msgs Messages) EditAnnotationsTip() string {
 // Ellipse says "椭圆"
 // in the language the app shows.
 func Ellipse() string {
-	return i18n.Say(func(l string) string { return In(l).Ellipse() })
+	return Catalog.Say("ellipse", nil)
 }
 
 // Ellipse says "椭圆"
@@ -3124,7 +3122,7 @@ func (msgs Messages) Ellipse() string {
 // EllipseShort says "圆"
 // in the language the app shows.
 func EllipseShort() string {
-	return i18n.Say(func(l string) string { return In(l).EllipseShort() })
+	return Catalog.Say("ellipseShort", nil)
 }
 
 // EllipseShort says "圆"
@@ -3136,7 +3134,7 @@ func (msgs Messages) EllipseShort() string {
 // EllipseShortcut says "椭圆 (2)"
 // in the language the app shows.
 func EllipseShortcut() string {
-	return i18n.Say(func(l string) string { return In(l).EllipseShortcut() })
+	return Catalog.Say("ellipseShortcut", nil)
 }
 
 // EllipseShortcut says "椭圆 (2)"
@@ -3148,7 +3146,7 @@ func (msgs Messages) EllipseShortcut() string {
 // EllipseTip says "椭圆框 (2)"
 // in the language the app shows.
 func EllipseTip() string {
-	return i18n.Say(func(l string) string { return In(l).EllipseTip() })
+	return Catalog.Say("ellipseTip", nil)
 }
 
 // EllipseTip says "椭圆框 (2)"
@@ -3160,7 +3158,7 @@ func (msgs Messages) EllipseTip() string {
 // EmptyScreenshot says "截图为空"
 // in the language the app shows.
 func EmptyScreenshot() string {
-	return i18n.Say(func(l string) string { return In(l).EmptyScreenshot() })
+	return Catalog.Say("emptyScreenshot", nil)
 }
 
 // EmptyScreenshot says "截图为空"
@@ -3172,7 +3170,7 @@ func (msgs Messages) EmptyScreenshot() string {
 // Erase says "擦除"
 // in the language the app shows.
 func Erase() string {
-	return i18n.Say(func(l string) string { return In(l).Erase() })
+	return Catalog.Say("erase", nil)
 }
 
 // Erase says "擦除"
@@ -3184,7 +3182,7 @@ func (msgs Messages) Erase() string {
 // EraseToolTip says "无痕擦除文字 (9)"
 // in the language the app shows.
 func EraseToolTip() string {
-	return i18n.Say(func(l string) string { return In(l).EraseToolTip() })
+	return Catalog.Say("eraseToolTip", nil)
 }
 
 // EraseToolTip says "无痕擦除文字 (9)"
@@ -3196,7 +3194,7 @@ func (msgs Messages) EraseToolTip() string {
 // Exit says "退出"
 // in the language the app shows.
 func Exit() string {
-	return i18n.Say(func(l string) string { return In(l).Exit() })
+	return Catalog.Say("exit", nil)
 }
 
 // Exit says "退出"
@@ -3208,7 +3206,7 @@ func (msgs Messages) Exit() string {
 // Expand says "展开"
 // in the language the app shows.
 func Expand() string {
-	return i18n.Say(func(l string) string { return In(l).Expand() })
+	return Catalog.Say("expand", nil)
 }
 
 // Expand says "展开"
@@ -3220,7 +3218,7 @@ func (msgs Messages) Expand() string {
 // ExportProgress says "导出进度"
 // in the language the app shows.
 func ExportProgress() string {
-	return i18n.Say(func(l string) string { return In(l).ExportProgress() })
+	return Catalog.Say("exportProgress", nil)
 }
 
 // ExportProgress says "导出进度"
@@ -3232,7 +3230,7 @@ func (msgs Messages) ExportProgress() string {
 // ExtractText says "识图提取文字"
 // in the language the app shows.
 func ExtractText() string {
-	return i18n.Say(func(l string) string { return In(l).ExtractText() })
+	return Catalog.Say("extractText", nil)
 }
 
 // ExtractText says "识图提取文字"
@@ -3244,7 +3242,7 @@ func (msgs Messages) ExtractText() string {
 // FilenameConflicts says "文件名冲突过多: {path}"
 // in the language the app shows.
 func FilenameConflicts(path string) string {
-	return i18n.Say(func(l string) string { return In(l).FilenameConflicts(path) })
+	return Catalog.Say("filenameConflicts", map[string]any{"path": path})
 }
 
 // FilenameConflicts says "文件名冲突过多: {path}"
@@ -3256,7 +3254,7 @@ func (msgs Messages) FilenameConflicts(path string) string {
 // FinishCopy says "完成复制"
 // in the language the app shows.
 func FinishCopy() string {
-	return i18n.Say(func(l string) string { return In(l).FinishCopy() })
+	return Catalog.Say("finishCopy", nil)
 }
 
 // FinishCopy says "完成复制"
@@ -3268,7 +3266,7 @@ func (msgs Messages) FinishCopy() string {
 // FinishCopyTip says "完成并复制到剪贴板 (Enter)"
 // in the language the app shows.
 func FinishCopyTip() string {
-	return i18n.Say(func(l string) string { return In(l).FinishCopyTip() })
+	return Catalog.Say("finishCopyTip", nil)
 }
 
 // FinishCopyTip says "完成并复制到剪贴板 (Enter)"
@@ -3280,7 +3278,7 @@ func (msgs Messages) FinishCopyTip() string {
 // FollowSystem says "跟随系统"
 // in the language the app shows.
 func FollowSystem() string {
-	return i18n.Say(func(l string) string { return In(l).FollowSystem() })
+	return Catalog.Say("followSystem", nil)
 }
 
 // FollowSystem says "跟随系统"
@@ -3292,7 +3290,7 @@ func (msgs Messages) FollowSystem() string {
 // Format says "格式"
 // in the language the app shows.
 func Format() string {
-	return i18n.Say(func(l string) string { return In(l).Format() })
+	return Catalog.Say("format", nil)
 }
 
 // Format says "格式"
@@ -3304,7 +3302,7 @@ func (msgs Messages) Format() string {
 // FormatSeparator says "{value} · {format}"
 // in the language the app shows.
 func FormatSeparator(value string, format string) string {
-	return i18n.Say(func(l string) string { return In(l).FormatSeparator(value, format) })
+	return Catalog.Say("formatSeparator", map[string]any{"value": value, "format": format})
 }
 
 // FormatSeparator says "{value} · {format}"
@@ -3316,7 +3314,7 @@ func (msgs Messages) FormatSeparator(value string, format string) string {
 // FrameRateFPS says "帧率 fps"
 // in the language the app shows.
 func FrameRateFPS() string {
-	return i18n.Say(func(l string) string { return In(l).FrameRateFPS() })
+	return Catalog.Say("frameRateFPS", nil)
 }
 
 // FrameRateFPS says "帧率 fps"
@@ -3328,7 +3326,7 @@ func (msgs Messages) FrameRateFPS() string {
 // FreezeCaptureRuler says "定格截图与标尺"
 // in the language the app shows.
 func FreezeCaptureRuler() string {
-	return i18n.Say(func(l string) string { return In(l).FreezeCaptureRuler() })
+	return Catalog.Say("freezeCaptureRuler", nil)
 }
 
 // FreezeCaptureRuler says "定格截图与标尺"
@@ -3340,7 +3338,7 @@ func (msgs Messages) FreezeCaptureRuler() string {
 // FreezeRulerShortcut says "定格与像素标尺"
 // in the language the app shows.
 func FreezeRulerShortcut() string {
-	return i18n.Say(func(l string) string { return In(l).FreezeRulerShortcut() })
+	return Catalog.Say("freezeRulerShortcut", nil)
 }
 
 // FreezeRulerShortcut says "定格与像素标尺"
@@ -3352,7 +3350,7 @@ func (msgs Messages) FreezeRulerShortcut() string {
 // General says "通用"
 // in the language the app shows.
 func General() string {
-	return i18n.Say(func(l string) string { return In(l).General() })
+	return Catalog.Say("general", nil)
 }
 
 // General says "通用"
@@ -3364,7 +3362,7 @@ func (msgs Messages) General() string {
 // GeneralAndUpdates says "通用与更新"
 // in the language the app shows.
 func GeneralAndUpdates() string {
-	return i18n.Say(func(l string) string { return In(l).GeneralAndUpdates() })
+	return Catalog.Say("generalAndUpdates", nil)
 }
 
 // GeneralAndUpdates says "通用与更新"
@@ -3376,7 +3374,7 @@ func (msgs Messages) GeneralAndUpdates() string {
 // GenerateBeforeDrag says "先生成后可拖出"
 // in the language the app shows.
 func GenerateBeforeDrag() string {
-	return i18n.Say(func(l string) string { return In(l).GenerateBeforeDrag() })
+	return Catalog.Say("generateBeforeDrag", nil)
 }
 
 // GenerateBeforeDrag says "先生成后可拖出"
@@ -3388,7 +3386,7 @@ func (msgs Messages) GenerateBeforeDrag() string {
 // GenerateEnterTip says "回车立即生成 (Enter)"
 // in the language the app shows.
 func GenerateEnterTip() string {
-	return i18n.Say(func(l string) string { return In(l).GenerateEnterTip() })
+	return Catalog.Say("generateEnterTip", nil)
 }
 
 // GenerateEnterTip says "回车立即生成 (Enter)"
@@ -3400,7 +3398,7 @@ func (msgs Messages) GenerateEnterTip() string {
 // GenerateGIF says "生成 GIF"
 // in the language the app shows.
 func GenerateGIF() string {
-	return i18n.Say(func(l string) string { return In(l).GenerateGIF() })
+	return Catalog.Say("generateGIF", nil)
 }
 
 // GenerateGIF says "生成 GIF"
@@ -3412,7 +3410,7 @@ func (msgs Messages) GenerateGIF() string {
 // GitHubReleases says "GitHub 发布页"
 // in the language the app shows.
 func GitHubReleases() string {
-	return i18n.Say(func(l string) string { return In(l).GitHubReleases() })
+	return Catalog.Say("gitHubReleases", nil)
 }
 
 // GitHubReleases says "GitHub 发布页"
@@ -3424,7 +3422,7 @@ func (msgs Messages) GitHubReleases() string {
 // GlassClear says "清透"
 // in the language the app shows.
 func GlassClear() string {
-	return i18n.Say(func(l string) string { return In(l).GlassClear() })
+	return Catalog.Say("glassClear", nil)
 }
 
 // GlassClear says "清透"
@@ -3436,7 +3434,7 @@ func (msgs Messages) GlassClear() string {
 // GlassFrosted says "浓磨砂"
 // in the language the app shows.
 func GlassFrosted() string {
-	return i18n.Say(func(l string) string { return In(l).GlassFrosted() })
+	return Catalog.Say("glassFrosted", nil)
 }
 
 // GlassFrosted says "浓磨砂"
@@ -3448,7 +3446,7 @@ func (msgs Messages) GlassFrosted() string {
 // GlobalShortcuts says "全局快捷键"
 // in the language the app shows.
 func GlobalShortcuts() string {
-	return i18n.Say(func(l string) string { return In(l).GlobalShortcuts() })
+	return Catalog.Say("globalShortcuts", nil)
 }
 
 // GlobalShortcuts says "全局快捷键"
@@ -3460,7 +3458,7 @@ func (msgs Messages) GlobalShortcuts() string {
 // HeatmapPercent says "热力图 · {percent, number, ::.00}%"
 // in the language the app shows.
 func HeatmapPercent(percent float64) string {
-	return i18n.Say(func(l string) string { return In(l).HeatmapPercent(percent) })
+	return Catalog.Say("heatmapPercent", map[string]any{"percent": percent})
 }
 
 // HeatmapPercent says "热力图 · {percent, number, ::.00}%"
@@ -3472,7 +3470,7 @@ func (msgs Messages) HeatmapPercent(percent float64) string {
 // HeatmapWait says "热力图仍在计算，请稍后再复制"
 // in the language the app shows.
 func HeatmapWait() string {
-	return i18n.Say(func(l string) string { return In(l).HeatmapWait() })
+	return Catalog.Say("heatmapWait", nil)
 }
 
 // HeatmapWait says "热力图仍在计算，请稍后再复制"
@@ -3484,7 +3482,7 @@ func (msgs Messages) HeatmapWait() string {
 // HeatmapWorking says "热力图 · 计算中…"
 // in the language the app shows.
 func HeatmapWorking() string {
-	return i18n.Say(func(l string) string { return In(l).HeatmapWorking() })
+	return Catalog.Say("heatmapWorking", nil)
 }
 
 // HeatmapWorking says "热力图 · 计算中…"
@@ -3496,7 +3494,7 @@ func (msgs Messages) HeatmapWorking() string {
 // HideExtraLinks says "收起多余链接"
 // in the language the app shows.
 func HideExtraLinks() string {
-	return i18n.Say(func(l string) string { return In(l).HideExtraLinks() })
+	return Catalog.Say("hideExtraLinks", nil)
 }
 
 // HideExtraLinks says "收起多余链接"
@@ -3508,7 +3506,7 @@ func (msgs Messages) HideExtraLinks() string {
 // HighlightShort says "荧光"
 // in the language the app shows.
 func HighlightShort() string {
-	return i18n.Say(func(l string) string { return In(l).HighlightShort() })
+	return Catalog.Say("highlightShort", nil)
 }
 
 // HighlightShort says "荧光"
@@ -3520,7 +3518,7 @@ func (msgs Messages) HighlightShort() string {
 // HighlightToolTip says "荧光马克笔 (4)"
 // in the language the app shows.
 func HighlightToolTip() string {
-	return i18n.Say(func(l string) string { return In(l).HighlightToolTip() })
+	return Catalog.Say("highlightToolTip", nil)
 }
 
 // HighlightToolTip says "荧光马克笔 (4)"
@@ -3532,7 +3530,7 @@ func (msgs Messages) HighlightToolTip() string {
 // Highlighter says "荧光笔"
 // in the language the app shows.
 func Highlighter() string {
-	return i18n.Say(func(l string) string { return In(l).Highlighter() })
+	return Catalog.Say("highlighter", nil)
 }
 
 // Highlighter says "荧光笔"
@@ -3544,7 +3542,7 @@ func (msgs Messages) Highlighter() string {
 // HighlighterShortcut says "荧光笔 (4)"
 // in the language the app shows.
 func HighlighterShortcut() string {
-	return i18n.Say(func(l string) string { return In(l).HighlighterShortcut() })
+	return Catalog.Say("highlighterShortcut", nil)
 }
 
 // HighlighterShortcut says "荧光笔 (4)"
@@ -3556,7 +3554,7 @@ func (msgs Messages) HighlighterShortcut() string {
 // HistoryCount says "最近截图历史（{count}）"
 // in the language the app shows.
 func HistoryCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryCount(count) })
+	return Catalog.Say("historyCount", map[string]any{"count": count})
 }
 
 // HistoryCount says "最近截图历史（{count}）"
@@ -3568,7 +3566,7 @@ func (msgs Messages) HistoryCount(count int) string {
 // HistoryEmpty says "暂无截图记录"
 // in the language the app shows.
 func HistoryEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryEmpty() })
+	return Catalog.Say("historyEmpty", nil)
 }
 
 // HistoryEmpty says "暂无截图记录"
@@ -3580,7 +3578,7 @@ func (msgs Messages) HistoryEmpty() string {
 // HistoryEmptyHint says "完成复制、贴图或保存后会自动归档到这里（最多保留 20 张）"
 // in the language the app shows.
 func HistoryEmptyHint() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryEmptyHint() })
+	return Catalog.Say("historyEmptyHint", nil)
 }
 
 // HistoryEmptyHint says "完成复制、贴图或保存后会自动归档到这里（最多保留 20 张）"
@@ -3592,7 +3590,7 @@ func (msgs Messages) HistoryEmptyHint() string {
 // HistoryEntry says "历史截图 {index}"
 // in the language the app shows.
 func HistoryEntry(index int) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryEntry(index) })
+	return Catalog.Say("historyEntry", map[string]any{"index": index})
 }
 
 // HistoryEntry says "历史截图 {index}"
@@ -3604,7 +3602,7 @@ func (msgs Messages) HistoryEntry(index int) string {
 // HistoryInstructions says "按住缩略图可拖出 PNG · 单击复制 · 双击贴图 · 按 1~9 快拷"
 // in the language the app shows.
 func HistoryInstructions() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryInstructions() })
+	return Catalog.Say("historyInstructions", nil)
 }
 
 // HistoryInstructions says "按住缩略图可拖出 PNG · 单击复制 · 双击贴图 · 按 1~9 快拷"
@@ -3616,7 +3614,7 @@ func (msgs Messages) HistoryInstructions() string {
 // HistoryThumbnailTip says "拖出 PNG · 单击复制 · 双击贴图"
 // in the language the app shows.
 func HistoryThumbnailTip() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryThumbnailTip() })
+	return Catalog.Say("historyThumbnailTip", nil)
 }
 
 // HistoryThumbnailTip says "拖出 PNG · 单击复制 · 双击贴图"
@@ -3628,7 +3626,7 @@ func (msgs Messages) HistoryThumbnailTip() string {
 // HistoryTime says "{stamp, time, short}"
 // in the language the app shows.
 func HistoryTime(stamp time.Time) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryTime(stamp) })
+	return Catalog.Say("historyTime", map[string]any{"stamp": stamp})
 }
 
 // HistoryTime says "{stamp, time, short}"
@@ -3640,7 +3638,7 @@ func (msgs Messages) HistoryTime(stamp time.Time) string {
 // HistoryWindowTitle says "SnipGo 截图历史"
 // in the language the app shows.
 func HistoryWindowTitle() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryWindowTitle() })
+	return Catalog.Say("historyWindowTitle", nil)
 }
 
 // HistoryWindowTitle says "SnipGo 截图历史"
@@ -3652,7 +3650,7 @@ func (msgs Messages) HistoryWindowTitle() string {
 // InPalette says "{value} 已在色板"
 // in the language the app shows.
 func InPalette(value string) string {
-	return i18n.Say(func(l string) string { return In(l).InPalette(value) })
+	return Catalog.Say("inPalette", map[string]any{"value": value})
 }
 
 // InPalette says "{value} 已在色板"
@@ -3664,7 +3662,7 @@ func (msgs Messages) InPalette(value string) string {
 // InstallCLI says "安装命令行工具"
 // in the language the app shows.
 func InstallCLI() string {
-	return i18n.Say(func(l string) string { return In(l).InstallCLI() })
+	return Catalog.Say("installCLI", nil)
 }
 
 // InstallCLI says "安装命令行工具"
@@ -3676,7 +3674,7 @@ func (msgs Messages) InstallCLI() string {
 // KeepStartupFrame says "保留启动画面"
 // in the language the app shows.
 func KeepStartupFrame() string {
-	return i18n.Say(func(l string) string { return In(l).KeepStartupFrame() })
+	return Catalog.Say("keepStartupFrame", nil)
 }
 
 // KeepStartupFrame says "保留启动画面"
@@ -3688,7 +3686,7 @@ func (msgs Messages) KeepStartupFrame() string {
 // KeepStartupFrameHint says "区域截图先显示启动画面，可在框选前后切回实时画面。"
 // in the language the app shows.
 func KeepStartupFrameHint() string {
-	return i18n.Say(func(l string) string { return In(l).KeepStartupFrameHint() })
+	return Catalog.Say("keepStartupFrameHint", nil)
 }
 
 // KeepStartupFrameHint says "区域截图先显示启动画面，可在框选前后切回实时画面。"
@@ -3700,7 +3698,7 @@ func (msgs Messages) KeepStartupFrameHint() string {
 // Language says "语言"
 // in the language the app shows.
 func Language() string {
-	return i18n.Say(func(l string) string { return In(l).Language() })
+	return Catalog.Say("language", nil)
 }
 
 // Language says "语言"
@@ -3712,7 +3710,7 @@ func (msgs Messages) Language() string {
 // LargeGIF says "GIF 就绪 · 超过 10 MB，建议调低宽度或帧率"
 // in the language the app shows.
 func LargeGIF() string {
-	return i18n.Say(func(l string) string { return In(l).LargeGIF() })
+	return Catalog.Say("largeGIF", nil)
 }
 
 // LargeGIF says "GIF 就绪 · 超过 10 MB，建议调低宽度或帧率"
@@ -3724,7 +3722,7 @@ func (msgs Messages) LargeGIF() string {
 // Later says "稍后"
 // in the language the app shows.
 func Later() string {
-	return i18n.Say(func(l string) string { return In(l).Later() })
+	return Catalog.Say("later", nil)
 }
 
 // Later says "稍后"
@@ -3736,7 +3734,7 @@ func (msgs Messages) Later() string {
 // LayoutOptions says "版式选项"
 // in the language the app shows.
 func LayoutOptions() string {
-	return i18n.Say(func(l string) string { return In(l).LayoutOptions() })
+	return Catalog.Say("layoutOptions", nil)
 }
 
 // LayoutOptions says "版式选项"
@@ -3748,7 +3746,7 @@ func (msgs Messages) LayoutOptions() string {
 // LightAppearance says "浅色"
 // in the language the app shows.
 func LightAppearance() string {
-	return i18n.Say(func(l string) string { return In(l).LightAppearance() })
+	return Catalog.Say("lightAppearance", nil)
 }
 
 // LightAppearance says "浅色"
@@ -3760,7 +3758,7 @@ func (msgs Messages) LightAppearance() string {
 // Link says "链接"
 // in the language the app shows.
 func Link() string {
-	return i18n.Say(func(l string) string { return In(l).Link() })
+	return Catalog.Say("link", nil)
 }
 
 // Link says "链接"
@@ -3772,7 +3770,7 @@ func (msgs Messages) Link() string {
 // LiquidGlass says "液态玻璃"
 // in the language the app shows.
 func LiquidGlass() string {
-	return i18n.Say(func(l string) string { return In(l).LiquidGlass() })
+	return Catalog.Say("liquidGlass", nil)
 }
 
 // LiquidGlass says "液态玻璃"
@@ -3784,7 +3782,7 @@ func (msgs Messages) LiquidGlass() string {
 // ListSeparator says "、"
 // in the language the app shows.
 func ListSeparator() string {
-	return i18n.Say(func(l string) string { return In(l).ListSeparator() })
+	return Catalog.Say("listSeparator", nil)
 }
 
 // ListSeparator says "、"
@@ -3796,7 +3794,7 @@ func (msgs Messages) ListSeparator() string {
 // LiveFrame says "实时画面"
 // in the language the app shows.
 func LiveFrame() string {
-	return i18n.Say(func(l string) string { return In(l).LiveFrame() })
+	return Catalog.Say("liveFrame", nil)
 }
 
 // LiveFrame says "实时画面"
@@ -3808,7 +3806,7 @@ func (msgs Messages) LiveFrame() string {
 // LongCapture says "长图"
 // in the language the app shows.
 func LongCapture() string {
-	return i18n.Say(func(l string) string { return In(l).LongCapture() })
+	return Catalog.Say("longCapture", nil)
 }
 
 // LongCapture says "长图"
@@ -3820,7 +3818,7 @@ func (msgs Messages) LongCapture() string {
 // LoupeHint says "({x}, {y}) · Tab 格式 · C/⇧C 复制 · P 色板"
 // in the language the app shows.
 func LoupeHint(x int, y int) string {
-	return i18n.Say(func(l string) string { return In(l).LoupeHint(x, y) })
+	return Catalog.Say("loupeHint", map[string]any{"x": x, "y": y})
 }
 
 // LoupeHint says "({x}, {y}) · Tab 格式 · C/⇧C 复制 · P 色板"
@@ -3832,7 +3830,7 @@ func (msgs Messages) LoupeHint(x int, y int) string {
 // Magnifier says "放大镜特写"
 // in the language the app shows.
 func Magnifier() string {
-	return i18n.Say(func(l string) string { return In(l).Magnifier() })
+	return Catalog.Say("magnifier", nil)
 }
 
 // Magnifier says "放大镜特写"
@@ -3844,7 +3842,7 @@ func (msgs Messages) Magnifier() string {
 // MagnifierShortcut says "放大镜特写 (0)"
 // in the language the app shows.
 func MagnifierShortcut() string {
-	return i18n.Say(func(l string) string { return In(l).MagnifierShortcut() })
+	return Catalog.Say("magnifierShortcut", nil)
 }
 
 // MagnifierShortcut says "放大镜特写 (0)"
@@ -3856,7 +3854,7 @@ func (msgs Messages) MagnifierShortcut() string {
 // Magnify says "放大"
 // in the language the app shows.
 func Magnify() string {
-	return i18n.Say(func(l string) string { return In(l).Magnify() })
+	return Catalog.Say("magnify", nil)
 }
 
 // Magnify says "放大"
@@ -3868,7 +3866,7 @@ func (msgs Messages) Magnify() string {
 // MagnifyToolTip says "局部放大镜特写 (0)"
 // in the language the app shows.
 func MagnifyToolTip() string {
-	return i18n.Say(func(l string) string { return In(l).MagnifyToolTip() })
+	return Catalog.Say("magnifyToolTip", nil)
 }
 
 // MagnifyToolTip says "局部放大镜特写 (0)"
@@ -3880,7 +3878,7 @@ func (msgs Messages) MagnifyToolTip() string {
 // ManualDownload says "手动下载"
 // in the language the app shows.
 func ManualDownload() string {
-	return i18n.Say(func(l string) string { return In(l).ManualDownload() })
+	return Catalog.Say("manualDownload", nil)
 }
 
 // ManualDownload says "手动下载"
@@ -3892,7 +3890,7 @@ func (msgs Messages) ManualDownload() string {
 // MicUnavailable says "麦克风未开启"
 // in the language the app shows.
 func MicUnavailable() string {
-	return i18n.Say(func(l string) string { return In(l).MicUnavailable() })
+	return Catalog.Say("micUnavailable", nil)
 }
 
 // MicUnavailable says "麦克风未开启"
@@ -3904,7 +3902,7 @@ func (msgs Messages) MicUnavailable() string {
 // Microphone says "麦克风"
 // in the language the app shows.
 func Microphone() string {
-	return i18n.Say(func(l string) string { return In(l).Microphone() })
+	return Catalog.Say("microphone", nil)
 }
 
 // Microphone says "麦克风"
@@ -3916,7 +3914,7 @@ func (msgs Messages) Microphone() string {
 // MissingSignedUpdateMetadata says "缺少签名更新元数据"
 // in the language the app shows.
 func MissingSignedUpdateMetadata() string {
-	return i18n.Say(func(l string) string { return In(l).MissingSignedUpdateMetadata() })
+	return Catalog.Say("missingSignedUpdateMetadata", nil)
 }
 
 // MissingSignedUpdateMetadata says "缺少签名更新元数据"
@@ -3928,7 +3926,7 @@ func (msgs Messages) MissingSignedUpdateMetadata() string {
 // MuteExport says "静音导出"
 // in the language the app shows.
 func MuteExport() string {
-	return i18n.Say(func(l string) string { return In(l).MuteExport() })
+	return Catalog.Say("muteExport", nil)
 }
 
 // MuteExport says "静音导出"
@@ -3940,7 +3938,7 @@ func (msgs Messages) MuteExport() string {
 // Muted says "静音"
 // in the language the app shows.
 func Muted() string {
-	return i18n.Say(func(l string) string { return In(l).Muted() })
+	return Catalog.Say("muted", nil)
 }
 
 // Muted says "静音"
@@ -3952,7 +3950,7 @@ func (msgs Messages) Muted() string {
 // MutedMicFailed says "静音 · 开麦失败"
 // in the language the app shows.
 func MutedMicFailed() string {
-	return i18n.Say(func(l string) string { return In(l).MutedMicFailed() })
+	return Catalog.Say("mutedMicFailed", nil)
 }
 
 // MutedMicFailed says "静音 · 开麦失败"
@@ -3964,7 +3962,7 @@ func (msgs Messages) MutedMicFailed() string {
 // New says "新"
 // in the language the app shows.
 func New() string {
-	return i18n.Say(func(l string) string { return In(l).New() })
+	return Catalog.Say("new", nil)
 }
 
 // New says "新"
@@ -3976,7 +3974,7 @@ func (msgs Messages) New() string {
 // NewVersionFound says "发现新版本"
 // in the language the app shows.
 func NewVersionFound() string {
-	return i18n.Say(func(l string) string { return In(l).NewVersionFound() })
+	return Catalog.Say("newVersionFound", nil)
 }
 
 // NewVersionFound says "发现新版本"
@@ -3988,7 +3986,7 @@ func (msgs Messages) NewVersionFound() string {
 // NewVersionMenu says "发现新版本 {version}…"
 // in the language the app shows.
 func NewVersionMenu(version string) string {
-	return i18n.Say(func(l string) string { return In(l).NewVersionMenu(version) })
+	return Catalog.Say("newVersionMenu", map[string]any{"version": version})
 }
 
 // NewVersionMenu says "发现新版本 {version}…"
@@ -4000,7 +3998,7 @@ func (msgs Messages) NewVersionMenu(version string) string {
 // Ocr says "识图"
 // in the language the app shows.
 func Ocr() string {
-	return i18n.Say(func(l string) string { return In(l).Ocr() })
+	return Catalog.Say("ocr", nil)
 }
 
 // Ocr says "识图"
@@ -4012,7 +4010,7 @@ func (msgs Messages) Ocr() string {
 // OcrCell says "单元格 {row}-{column}"
 // in the language the app shows.
 func OcrCell(row int, column int) string {
-	return i18n.Say(func(l string) string { return In(l).OcrCell(row, column) })
+	return Catalog.Say("ocrCell", map[string]any{"row": row, "column": column})
 }
 
 // OcrCell says "单元格 {row}-{column}"
@@ -4024,7 +4022,7 @@ func (msgs Messages) OcrCell(row int, column int) string {
 // OcrCellValue says "单元格 {row}-{column}：{value}"
 // in the language the app shows.
 func OcrCellValue(row int, column int, value string) string {
-	return i18n.Say(func(l string) string { return In(l).OcrCellValue(row, column, value) })
+	return Catalog.Say("ocrCellValue", map[string]any{"row": row, "column": column, "value": value})
 }
 
 // OcrCellValue says "单元格 {row}-{column}：{value}"
@@ -4036,7 +4034,7 @@ func (msgs Messages) OcrCellValue(row int, column int, value string) string {
 // OcrCopiedChars says "{count, plural, other {已复制 · # 字}}"
 // in the language the app shows.
 func OcrCopiedChars(count int) string {
-	return i18n.Say(func(l string) string { return In(l).OcrCopiedChars(count) })
+	return Catalog.Say("ocrCopiedChars", map[string]any{"count": count})
 }
 
 // OcrCopiedChars says "{count, plural, other {已复制 · # 字}}"
@@ -4048,7 +4046,7 @@ func (msgs Messages) OcrCopiedChars(count int) string {
 // OcrCopiedStatus says "{count, plural, other {识图已复制（# 字）}}"
 // in the language the app shows.
 func OcrCopiedStatus(count int) string {
-	return i18n.Say(func(l string) string { return In(l).OcrCopiedStatus(count) })
+	return Catalog.Say("ocrCopiedStatus", map[string]any{"count": count})
 }
 
 // OcrCopiedStatus says "{count, plural, other {识图已复制（# 字）}}"
@@ -4060,7 +4058,7 @@ func (msgs Messages) OcrCopiedStatus(count int) string {
 // OcrCopyCellHint says "点击单元格可单独复制"
 // in the language the app shows.
 func OcrCopyCellHint() string {
-	return i18n.Say(func(l string) string { return In(l).OcrCopyCellHint() })
+	return Catalog.Say("ocrCopyCellHint", nil)
 }
 
 // OcrCopyCellHint says "点击单元格可单独复制"
@@ -4072,7 +4070,7 @@ func (msgs Messages) OcrCopyCellHint() string {
 // OcrCopyLinkNumber says "复制链接 {index}"
 // in the language the app shows.
 func OcrCopyLinkNumber(index int) string {
-	return i18n.Say(func(l string) string { return In(l).OcrCopyLinkNumber(index) })
+	return Catalog.Say("ocrCopyLinkNumber", map[string]any{"index": index})
 }
 
 // OcrCopyLinkNumber says "复制链接 {index}"
@@ -4084,7 +4082,7 @@ func (msgs Messages) OcrCopyLinkNumber(index int) string {
 // OcrEditMarkdown says "编辑 Markdown 源码"
 // in the language the app shows.
 func OcrEditMarkdown() string {
-	return i18n.Say(func(l string) string { return In(l).OcrEditMarkdown() })
+	return Catalog.Say("ocrEditMarkdown", nil)
 }
 
 // OcrEditMarkdown says "编辑 Markdown 源码"
@@ -4096,7 +4094,7 @@ func (msgs Messages) OcrEditMarkdown() string {
 // OcrEditTSV says "编辑 TSV 源码"
 // in the language the app shows.
 func OcrEditTSV() string {
-	return i18n.Say(func(l string) string { return In(l).OcrEditTSV() })
+	return Catalog.Say("ocrEditTSV", nil)
 }
 
 // OcrEditTSV says "编辑 TSV 源码"
@@ -4108,7 +4106,7 @@ func (msgs Messages) OcrEditTSV() string {
 // OcrEditTextHint says "可直接编辑或局部选中复制"
 // in the language the app shows.
 func OcrEditTextHint() string {
-	return i18n.Say(func(l string) string { return In(l).OcrEditTextHint() })
+	return Catalog.Say("ocrEditTextHint", nil)
 }
 
 // OcrEditTextHint says "可直接编辑或局部选中复制"
@@ -4120,7 +4118,7 @@ func (msgs Messages) OcrEditTextHint() string {
 // OcrEmpty says "未在所选区域检测到可提取的文字或二维码"
 // in the language the app shows.
 func OcrEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).OcrEmpty() })
+	return Catalog.Say("ocrEmpty", nil)
 }
 
 // OcrEmpty says "未在所选区域检测到可提取的文字或二维码"
@@ -4132,7 +4130,7 @@ func (msgs Messages) OcrEmpty() string {
 // OcrEmptyHint says "试试框选更清晰的文字区域，或点击下方「重新识图」"
 // in the language the app shows.
 func OcrEmptyHint() string {
-	return i18n.Say(func(l string) string { return In(l).OcrEmptyHint() })
+	return Catalog.Say("ocrEmptyHint", nil)
 }
 
 // OcrEmptyHint says "试试框选更清晰的文字区域，或点击下方「重新识图」"
@@ -4144,7 +4142,7 @@ func (msgs Messages) OcrEmptyHint() string {
 // OcrFailed says "识别遇到问题"
 // in the language the app shows.
 func OcrFailed() string {
-	return i18n.Say(func(l string) string { return In(l).OcrFailed() })
+	return Catalog.Say("ocrFailed", nil)
 }
 
 // OcrFailed says "识别遇到问题"
@@ -4156,7 +4154,7 @@ func (msgs Messages) OcrFailed() string {
 // OcrHistoryEntry says "识图历史 {index}"
 // in the language the app shows.
 func OcrHistoryEntry(index int) string {
-	return i18n.Say(func(l string) string { return In(l).OcrHistoryEntry(index) })
+	return Catalog.Say("ocrHistoryEntry", map[string]any{"index": index})
 }
 
 // OcrHistoryEntry says "识图历史 {index}"
@@ -4168,7 +4166,7 @@ func (msgs Messages) OcrHistoryEntry(index int) string {
 // OcrLocalHint says "基于 macOS Vision 引擎，全程本地处理不联网"
 // in the language the app shows.
 func OcrLocalHint() string {
-	return i18n.Say(func(l string) string { return In(l).OcrLocalHint() })
+	return Catalog.Say("ocrLocalHint", nil)
 }
 
 // OcrLocalHint says "基于 macOS Vision 引擎，全程本地处理不联网"
@@ -4180,7 +4178,7 @@ func (msgs Messages) OcrLocalHint() string {
 // OcrMarkdownDimensions says "Markdown · {rows} 行 × {columns} 列"
 // in the language the app shows.
 func OcrMarkdownDimensions(rows int, columns int) string {
-	return i18n.Say(func(l string) string { return In(l).OcrMarkdownDimensions(rows, columns) })
+	return Catalog.Say("ocrMarkdownDimensions", map[string]any{"rows": rows, "columns": columns})
 }
 
 // OcrMarkdownDimensions says "Markdown · {rows} 行 × {columns} 列"
@@ -4192,7 +4190,7 @@ func (msgs Messages) OcrMarkdownDimensions(rows int, columns int) string {
 // OcrOpenLinkNumber says "打开链接 {index}"
 // in the language the app shows.
 func OcrOpenLinkNumber(index int) string {
-	return i18n.Say(func(l string) string { return In(l).OcrOpenLinkNumber(index) })
+	return Catalog.Say("ocrOpenLinkNumber", map[string]any{"index": index})
 }
 
 // OcrOpenLinkNumber says "打开链接 {index}"
@@ -4204,7 +4202,7 @@ func (msgs Messages) OcrOpenLinkNumber(index int) string {
 // OcrOverlayHint says "识图模式 · 拖拽框选或单击窗口松手即刻提取文字与二维码 · Esc 取消"
 // in the language the app shows.
 func OcrOverlayHint() string {
-	return i18n.Say(func(l string) string { return In(l).OcrOverlayHint() })
+	return Catalog.Say("ocrOverlayHint", nil)
 }
 
 // OcrOverlayHint says "识图模式 · 拖拽框选或单击窗口松手即刻提取文字与二维码 · Esc 取消"
@@ -4216,7 +4214,7 @@ func (msgs Messages) OcrOverlayHint() string {
 // OcrPinTip says "识图提取文字 (O)"
 // in the language the app shows.
 func OcrPinTip() string {
-	return i18n.Say(func(l string) string { return In(l).OcrPinTip() })
+	return Catalog.Say("ocrPinTip", nil)
 }
 
 // OcrPinTip says "识图提取文字 (O)"
@@ -4228,7 +4226,7 @@ func (msgs Messages) OcrPinTip() string {
 // OcrRecognizing says "正在识别…"
 // in the language the app shows.
 func OcrRecognizing() string {
-	return i18n.Say(func(l string) string { return In(l).OcrRecognizing() })
+	return Catalog.Say("ocrRecognizing", nil)
 }
 
 // OcrRecognizing says "正在识别…"
@@ -4240,7 +4238,7 @@ func (msgs Messages) OcrRecognizing() string {
 // OcrResults says "识图提取"
 // in the language the app shows.
 func OcrResults() string {
-	return i18n.Say(func(l string) string { return In(l).OcrResults() })
+	return Catalog.Say("ocrResults", nil)
 }
 
 // OcrResults says "识图提取"
@@ -4252,7 +4250,7 @@ func (msgs Messages) OcrResults() string {
 // OcrRetry says "重新识图"
 // in the language the app shows.
 func OcrRetry() string {
-	return i18n.Say(func(l string) string { return In(l).OcrRetry() })
+	return Catalog.Say("ocrRetry", nil)
 }
 
 // OcrRetry says "重新识图"
@@ -4264,7 +4262,7 @@ func (msgs Messages) OcrRetry() string {
 // OcrRetryTip says "框选新区域识图 (⌥⌘O)"
 // in the language the app shows.
 func OcrRetryTip() string {
-	return i18n.Say(func(l string) string { return In(l).OcrRetryTip() })
+	return Catalog.Say("ocrRetryTip", nil)
 }
 
 // OcrRetryTip says "框选新区域识图 (⌥⌘O)"
@@ -4276,7 +4274,7 @@ func (msgs Messages) OcrRetryTip() string {
 // OcrTSVDimensions says "TSV · 可直接 ⌘V 粘贴 · {rows} 行 × {columns} 列"
 // in the language the app shows.
 func OcrTSVDimensions(rows int, columns int) string {
-	return i18n.Say(func(l string) string { return In(l).OcrTSVDimensions(rows, columns) })
+	return Catalog.Say("ocrTSVDimensions", map[string]any{"rows": rows, "columns": columns})
 }
 
 // OcrTSVDimensions says "TSV · 可直接 ⌘V 粘贴 · {rows} 行 × {columns} 列"
@@ -4288,7 +4286,7 @@ func (msgs Messages) OcrTSVDimensions(rows int, columns int) string {
 // OcrText says "识图文本"
 // in the language the app shows.
 func OcrText() string {
-	return i18n.Say(func(l string) string { return In(l).OcrText() })
+	return Catalog.Say("ocrText", nil)
 }
 
 // OcrText says "识图文本"
@@ -4300,7 +4298,7 @@ func (msgs Messages) OcrText() string {
 // OcrTextCount says "{lines} 行 · {characters} 字"
 // in the language the app shows.
 func OcrTextCount(lines int, characters int) string {
-	return i18n.Say(func(l string) string { return In(l).OcrTextCount(lines, characters) })
+	return Catalog.Say("ocrTextCount", map[string]any{"lines": lines, "characters": characters})
 }
 
 // OcrTextCount says "{lines} 行 · {characters} 字"
@@ -4312,7 +4310,7 @@ func (msgs Messages) OcrTextCount(lines int, characters int) string {
 // OcrToolTip says "提取图中文字与二维码 (O)"
 // in the language the app shows.
 func OcrToolTip() string {
-	return i18n.Say(func(l string) string { return In(l).OcrToolTip() })
+	return Catalog.Say("ocrToolTip", nil)
 }
 
 // OcrToolTip says "提取图中文字与二维码 (O)"
@@ -4324,7 +4322,7 @@ func (msgs Messages) OcrToolTip() string {
 // OcrViewMarkdown says "视图: Markdown"
 // in the language the app shows.
 func OcrViewMarkdown() string {
-	return i18n.Say(func(l string) string { return In(l).OcrViewMarkdown() })
+	return Catalog.Say("ocrViewMarkdown", nil)
 }
 
 // OcrViewMarkdown says "视图: Markdown"
@@ -4336,7 +4334,7 @@ func (msgs Messages) OcrViewMarkdown() string {
 // OcrViewTSV says "视图: 表格 TSV"
 // in the language the app shows.
 func OcrViewTSV() string {
-	return i18n.Say(func(l string) string { return In(l).OcrViewTSV() })
+	return Catalog.Say("ocrViewTSV", nil)
 }
 
 // OcrViewTSV says "视图: 表格 TSV"
@@ -4348,7 +4346,7 @@ func (msgs Messages) OcrViewTSV() string {
 // OcrViewText says "视图: 纯文本"
 // in the language the app shows.
 func OcrViewText() string {
-	return i18n.Say(func(l string) string { return In(l).OcrViewText() })
+	return Catalog.Say("ocrViewText", nil)
 }
 
 // OcrViewText says "视图: 纯文本"
@@ -4360,7 +4358,7 @@ func (msgs Messages) OcrViewText() string {
 // OcrWindowTitle says "SnipGo 识图"
 // in the language the app shows.
 func OcrWindowTitle() string {
-	return i18n.Say(func(l string) string { return In(l).OcrWindowTitle() })
+	return Catalog.Say("ocrWindowTitle", nil)
 }
 
 // OcrWindowTitle says "SnipGo 识图"
@@ -4372,7 +4370,7 @@ func (msgs Messages) OcrWindowTitle() string {
 // OcrWorking says "正在离线识别文字与二维码…"
 // in the language the app shows.
 func OcrWorking() string {
-	return i18n.Say(func(l string) string { return In(l).OcrWorking() })
+	return Catalog.Say("ocrWorking", nil)
 }
 
 // OcrWorking says "正在离线识别文字与二维码…"
@@ -4384,7 +4382,7 @@ func (msgs Messages) OcrWorking() string {
 // Ok says "好"
 // in the language the app shows.
 func Ok() string {
-	return i18n.Say(func(l string) string { return In(l).Ok() })
+	return Catalog.Say("ok", nil)
 }
 
 // Ok says "好"
@@ -4396,7 +4394,7 @@ func (msgs Messages) Ok() string {
 // Opacity says "不透明度"
 // in the language the app shows.
 func Opacity() string {
-	return i18n.Say(func(l string) string { return In(l).Opacity() })
+	return Catalog.Say("opacity", nil)
 }
 
 // Opacity says "不透明度"
@@ -4408,7 +4406,7 @@ func (msgs Messages) Opacity() string {
 // OpacityPercent says "不透明度 {percent, number, percent}"
 // in the language the app shows.
 func OpacityPercent(percent float64) string {
-	return i18n.Say(func(l string) string { return In(l).OpacityPercent(percent) })
+	return Catalog.Say("opacityPercent", map[string]any{"percent": percent})
 }
 
 // OpacityPercent says "不透明度 {percent, number, percent}"
@@ -4420,7 +4418,7 @@ func (msgs Messages) OpacityPercent(percent float64) string {
 // Open says "打开"
 // in the language the app shows.
 func Open() string {
-	return i18n.Say(func(l string) string { return In(l).Open() })
+	return Catalog.Say("open", nil)
 }
 
 // Open says "打开"
@@ -4432,7 +4430,7 @@ func (msgs Messages) Open() string {
 // OpenAtLogin says "登录 macOS 时自动启动 SnipGo"
 // in the language the app shows.
 func OpenAtLogin() string {
-	return i18n.Say(func(l string) string { return In(l).OpenAtLogin() })
+	return Catalog.Say("openAtLogin", nil)
 }
 
 // OpenAtLogin says "登录 macOS 时自动启动 SnipGo"
@@ -4444,7 +4442,7 @@ func (msgs Messages) OpenAtLogin() string {
 // OpenDownload says "前往下载"
 // in the language the app shows.
 func OpenDownload() string {
-	return i18n.Say(func(l string) string { return In(l).OpenDownload() })
+	return Catalog.Say("openDownload", nil)
 }
 
 // OpenDownload says "前往下载"
@@ -4456,7 +4454,7 @@ func (msgs Messages) OpenDownload() string {
 // OpenReleasePageTip says "在浏览器打开 GitHub 发布页"
 // in the language the app shows.
 func OpenReleasePageTip() string {
-	return i18n.Say(func(l string) string { return In(l).OpenReleasePageTip() })
+	return Catalog.Say("openReleasePageTip", nil)
 }
 
 // OpenReleasePageTip says "在浏览器打开 GitHub 发布页"
@@ -4468,7 +4466,7 @@ func (msgs Messages) OpenReleasePageTip() string {
 // OpenSettings says "打开设置"
 // in the language the app shows.
 func OpenSettings() string {
-	return i18n.Say(func(l string) string { return In(l).OpenSettings() })
+	return Catalog.Say("openSettings", nil)
 }
 
 // OpenSettings says "打开设置"
@@ -4480,7 +4478,7 @@ func (msgs Messages) OpenSettings() string {
 // OptionalCaption says "配文（可选）"
 // in the language the app shows.
 func OptionalCaption() string {
-	return i18n.Say(func(l string) string { return In(l).OptionalCaption() })
+	return Catalog.Say("optionalCaption", nil)
 }
 
 // OptionalCaption says "配文（可选）"
@@ -4492,7 +4490,7 @@ func (msgs Messages) OptionalCaption() string {
 // OptionalTitle says "标题（可选）"
 // in the language the app shows.
 func OptionalTitle() string {
-	return i18n.Say(func(l string) string { return In(l).OptionalTitle() })
+	return Catalog.Say("optionalTitle", nil)
 }
 
 // OptionalTitle says "标题（可选）"
@@ -4504,7 +4502,7 @@ func (msgs Messages) OptionalTitle() string {
 // Original says "原始"
 // in the language the app shows.
 func Original() string {
-	return i18n.Say(func(l string) string { return In(l).Original() })
+	return Catalog.Say("original", nil)
 }
 
 // Original says "原始"
@@ -4516,7 +4514,7 @@ func (msgs Messages) Original() string {
 // Padding says "边距"
 // in the language the app shows.
 func Padding() string {
-	return i18n.Say(func(l string) string { return In(l).Padding() })
+	return Catalog.Say("padding", nil)
 }
 
 // Padding says "边距"
@@ -4528,7 +4526,7 @@ func (msgs Messages) Padding() string {
 // PaletteSize says "色板 ({count})"
 // in the language the app shows.
 func PaletteSize(count int) string {
-	return i18n.Say(func(l string) string { return In(l).PaletteSize(count) })
+	return Catalog.Say("paletteSize", map[string]any{"count": count})
 }
 
 // PaletteSize says "色板 ({count})"
@@ -4540,7 +4538,7 @@ func (msgs Messages) PaletteSize(count int) string {
 // PaletteSwatchTip says "{value} · 左键复制 / 右键移除"
 // in the language the app shows.
 func PaletteSwatchTip(value string) string {
-	return i18n.Say(func(l string) string { return In(l).PaletteSwatchTip(value) })
+	return Catalog.Say("paletteSwatchTip", map[string]any{"value": value})
 }
 
 // PaletteSwatchTip says "{value} · 左键复制 / 右键移除"
@@ -4552,7 +4550,7 @@ func (msgs Messages) PaletteSwatchTip(value string) string {
 // PaperStyle says "纸色风格"
 // in the language the app shows.
 func PaperStyle() string {
-	return i18n.Say(func(l string) string { return In(l).PaperStyle() })
+	return Catalog.Say("paperStyle", nil)
 }
 
 // PaperStyle says "纸色风格"
@@ -4564,7 +4562,7 @@ func (msgs Messages) PaperStyle() string {
 // Pause says "暂停"
 // in the language the app shows.
 func Pause() string {
-	return i18n.Say(func(l string) string { return In(l).Pause() })
+	return Catalog.Say("pause", nil)
 }
 
 // Pause says "暂停"
@@ -4576,7 +4574,7 @@ func (msgs Messages) Pause() string {
 // PauseRecording says "暂停录制"
 // in the language the app shows.
 func PauseRecording() string {
-	return i18n.Say(func(l string) string { return In(l).PauseRecording() })
+	return Catalog.Say("pauseRecording", nil)
 }
 
 // PauseRecording says "暂停录制"
@@ -4588,7 +4586,7 @@ func (msgs Messages) PauseRecording() string {
 // PauseRecordingTip says "暂停录制（聚焦时 Space）"
 // in the language the app shows.
 func PauseRecordingTip() string {
-	return i18n.Say(func(l string) string { return In(l).PauseRecordingTip() })
+	return Catalog.Say("pauseRecordingTip", nil)
 }
 
 // PauseRecordingTip says "暂停录制（聚焦时 Space）"
@@ -4600,7 +4598,7 @@ func (msgs Messages) PauseRecordingTip() string {
 // PauseStitching says "暂停拼接"
 // in the language the app shows.
 func PauseStitching() string {
-	return i18n.Say(func(l string) string { return In(l).PauseStitching() })
+	return Catalog.Say("pauseStitching", nil)
 }
 
 // PauseStitching says "暂停拼接"
@@ -4612,7 +4610,7 @@ func (msgs Messages) PauseStitching() string {
 // PauseStitchingTip says "暂停自动拼接 (Space)"
 // in the language the app shows.
 func PauseStitchingTip() string {
-	return i18n.Say(func(l string) string { return In(l).PauseStitchingTip() })
+	return Catalog.Say("pauseStitchingTip", nil)
 }
 
 // PauseStitchingTip says "暂停自动拼接 (Space)"
@@ -4624,7 +4622,7 @@ func (msgs Messages) PauseStitchingTip() string {
 // Paused says "已暂停"
 // in the language the app shows.
 func Paused() string {
-	return i18n.Say(func(l string) string { return In(l).Paused() })
+	return Catalog.Say("paused", nil)
 }
 
 // Paused says "已暂停"
@@ -4636,7 +4634,7 @@ func (msgs Messages) Paused() string {
 // PickerOverlayHint says "屏幕取色器 · 左键 / C 复制 · ⇧C 去前缀 · P / ⇧左键 采色 · Tab 切格式 · Esc 退出"
 // in the language the app shows.
 func PickerOverlayHint() string {
-	return i18n.Say(func(l string) string { return In(l).PickerOverlayHint() })
+	return Catalog.Say("pickerOverlayHint", nil)
 }
 
 // PickerOverlayHint says "屏幕取色器 · 左键 / C 复制 · ⇧C 去前缀 · P / ⇧左键 采色 · Tab 切格式 · Esc 退出"
@@ -4648,7 +4646,7 @@ func (msgs Messages) PickerOverlayHint() string {
 // Pin says "贴图"
 // in the language the app shows.
 func Pin() string {
-	return i18n.Say(func(l string) string { return In(l).Pin() })
+	return Catalog.Say("pin", nil)
 }
 
 // Pin says "贴图"
@@ -4660,7 +4658,7 @@ func (msgs Messages) Pin() string {
 // PinAnnotationToolbar says "贴图标注栏"
 // in the language the app shows.
 func PinAnnotationToolbar() string {
-	return i18n.Say(func(l string) string { return In(l).PinAnnotationToolbar() })
+	return Catalog.Say("pinAnnotationToolbar", nil)
 }
 
 // PinAnnotationToolbar says "贴图标注栏"
@@ -4672,7 +4670,7 @@ func (msgs Messages) PinAnnotationToolbar() string {
 // PinApplyTemplateTip says "套模板（便签 / 拍立得 / 浏览器…）(B)"
 // in the language the app shows.
 func PinApplyTemplateTip() string {
-	return i18n.Say(func(l string) string { return In(l).PinApplyTemplateTip() })
+	return Catalog.Say("pinApplyTemplateTip", nil)
 }
 
 // PinApplyTemplateTip says "套模板（便签 / 拍立得 / 浏览器…）(B)"
@@ -4684,7 +4682,7 @@ func (msgs Messages) PinApplyTemplateTip() string {
 // PinAsFloating says "转为悬浮贴图"
 // in the language the app shows.
 func PinAsFloating() string {
-	return i18n.Say(func(l string) string { return In(l).PinAsFloating() })
+	return Catalog.Say("pinAsFloating", nil)
 }
 
 // PinAsFloating says "转为悬浮贴图"
@@ -4696,7 +4694,7 @@ func (msgs Messages) PinAsFloating() string {
 // PinClipboardFailed says "剪贴板贴图失败"
 // in the language the app shows.
 func PinClipboardFailed() string {
-	return i18n.Say(func(l string) string { return In(l).PinClipboardFailed() })
+	return Catalog.Say("pinClipboardFailed", nil)
 }
 
 // PinClipboardFailed says "剪贴板贴图失败"
@@ -4708,7 +4706,7 @@ func (msgs Messages) PinClipboardFailed() string {
 // PinCompareMenu says "与相邻贴图拉帘对比 / 像素 Diff"
 // in the language the app shows.
 func PinCompareMenu() string {
-	return i18n.Say(func(l string) string { return In(l).PinCompareMenu() })
+	return Catalog.Say("pinCompareMenu", nil)
 }
 
 // PinCompareMenu says "与相邻贴图拉帘对比 / 像素 Diff"
@@ -4720,7 +4718,7 @@ func (msgs Messages) PinCompareMenu() string {
 // PinCompareToolbar says "贴图对比栏"
 // in the language the app shows.
 func PinCompareToolbar() string {
-	return i18n.Say(func(l string) string { return In(l).PinCompareToolbar() })
+	return Catalog.Say("pinCompareToolbar", nil)
 }
 
 // PinCompareToolbar says "贴图对比栏"
@@ -4732,7 +4730,7 @@ func (msgs Messages) PinCompareToolbar() string {
 // PinCutoutCopied says "贴图已抠出透明主体并复制"
 // in the language the app shows.
 func PinCutoutCopied() string {
-	return i18n.Say(func(l string) string { return In(l).PinCutoutCopied() })
+	return Catalog.Say("pinCutoutCopied", nil)
 }
 
 // PinCutoutCopied says "贴图已抠出透明主体并复制"
@@ -4744,7 +4742,7 @@ func (msgs Messages) PinCutoutCopied() string {
 // PinCutoutExtracting says "正在抠取贴图主体…"
 // in the language the app shows.
 func PinCutoutExtracting() string {
-	return i18n.Say(func(l string) string { return In(l).PinCutoutExtracting() })
+	return Catalog.Say("pinCutoutExtracting", nil)
 }
 
 // PinCutoutExtracting says "正在抠取贴图主体…"
@@ -4756,7 +4754,7 @@ func (msgs Messages) PinCutoutExtracting() string {
 // PinCutoutMenu says "离线 AI 主体抠图（去背景）"
 // in the language the app shows.
 func PinCutoutMenu() string {
-	return i18n.Say(func(l string) string { return In(l).PinCutoutMenu() })
+	return Catalog.Say("pinCutoutMenu", nil)
 }
 
 // PinCutoutMenu says "离线 AI 主体抠图（去背景）"
@@ -4768,7 +4766,7 @@ func (msgs Messages) PinCutoutMenu() string {
 // PinCutoutTip says "离线 AI 主体抠图去背景 (K)"
 // in the language the app shows.
 func PinCutoutTip() string {
-	return i18n.Say(func(l string) string { return In(l).PinCutoutTip() })
+	return Catalog.Say("pinCutoutTip", nil)
 }
 
 // PinCutoutTip says "离线 AI 主体抠图去背景 (K)"
@@ -4780,7 +4778,7 @@ func (msgs Messages) PinCutoutTip() string {
 // PinCutoutWorking says "正在抠图…"
 // in the language the app shows.
 func PinCutoutWorking() string {
-	return i18n.Say(func(l string) string { return In(l).PinCutoutWorking() })
+	return Catalog.Say("pinCutoutWorking", nil)
 }
 
 // PinCutoutWorking says "正在抠图…"
@@ -4792,7 +4790,7 @@ func (msgs Messages) PinCutoutWorking() string {
 // PinDimensions says "贴图 {width}×{height}"
 // in the language the app shows.
 func PinDimensions(width int, height int) string {
-	return i18n.Say(func(l string) string { return In(l).PinDimensions(width, height) })
+	return Catalog.Say("pinDimensions", map[string]any{"width": width, "height": height})
 }
 
 // PinDimensions says "贴图 {width}×{height}"
@@ -4804,7 +4802,7 @@ func (msgs Messages) PinDimensions(width int, height int) string {
 // PinFromClipboard says "从剪贴板贴图"
 // in the language the app shows.
 func PinFromClipboard() string {
-	return i18n.Say(func(l string) string { return In(l).PinFromClipboard() })
+	return Catalog.Say("pinFromClipboard", nil)
 }
 
 // PinFromClipboard says "从剪贴板贴图"
@@ -4816,7 +4814,7 @@ func (msgs Messages) PinFromClipboard() string {
 // PinHistoryEntry says "贴图历史 {index}"
 // in the language the app shows.
 func PinHistoryEntry(index int) string {
-	return i18n.Say(func(l string) string { return In(l).PinHistoryEntry(index) })
+	return Catalog.Say("pinHistoryEntry", map[string]any{"index": index})
 }
 
 // PinHistoryEntry says "贴图历史 {index}"
@@ -4828,7 +4826,7 @@ func (msgs Messages) PinHistoryEntry(index int) string {
 // PinImageTooLarge says "图片尺寸过大（{width}×{height}），已拒绝贴图"
 // in the language the app shows.
 func PinImageTooLarge(width int, height int) string {
-	return i18n.Say(func(l string) string { return In(l).PinImageTooLarge(width, height) })
+	return Catalog.Say("pinImageTooLarge", map[string]any{"width": width, "height": height})
 }
 
 // PinImageTooLarge says "图片尺寸过大（{width}×{height}），已拒绝贴图"
@@ -4840,7 +4838,7 @@ func (msgs Messages) PinImageTooLarge(width int, height int) string {
 // PinNote says "贴为便签"
 // in the language the app shows.
 func PinNote() string {
-	return i18n.Say(func(l string) string { return In(l).PinNote() })
+	return Catalog.Say("pinNote", nil)
 }
 
 // PinNote says "贴为便签"
@@ -4852,7 +4850,7 @@ func (msgs Messages) PinNote() string {
 // PinNoteTip says "将提取的文字钉在桌面上"
 // in the language the app shows.
 func PinNoteTip() string {
-	return i18n.Say(func(l string) string { return In(l).PinNoteTip() })
+	return Catalog.Say("pinNoteTip", nil)
 }
 
 // PinNoteTip says "将提取的文字钉在桌面上"
@@ -4864,7 +4862,7 @@ func (msgs Messages) PinNoteTip() string {
 // PinPaletteShortcut says "贴色卡 (⇧P)"
 // in the language the app shows.
 func PinPaletteShortcut() string {
-	return i18n.Say(func(l string) string { return In(l).PinPaletteShortcut() })
+	return Catalog.Say("pinPaletteShortcut", nil)
 }
 
 // PinPaletteShortcut says "贴色卡 (⇧P)"
@@ -4876,7 +4874,7 @@ func (msgs Messages) PinPaletteShortcut() string {
 // PinPaletteTip says "贴出多色卡"
 // in the language the app shows.
 func PinPaletteTip() string {
-	return i18n.Say(func(l string) string { return In(l).PinPaletteTip() })
+	return Catalog.Say("pinPaletteTip", nil)
 }
 
 // PinPaletteTip says "贴出多色卡"
@@ -4888,7 +4886,7 @@ func (msgs Messages) PinPaletteTip() string {
 // PinScrollCapture says "长图贴图"
 // in the language the app shows.
 func PinScrollCapture() string {
-	return i18n.Say(func(l string) string { return In(l).PinScrollCapture() })
+	return Catalog.Say("pinScrollCapture", nil)
 }
 
 // PinScrollCapture says "长图贴图"
@@ -4900,7 +4898,7 @@ func (msgs Messages) PinScrollCapture() string {
 // PinScrollCaptureTip says "转为桌面贴图 (T)"
 // in the language the app shows.
 func PinScrollCaptureTip() string {
-	return i18n.Say(func(l string) string { return In(l).PinScrollCaptureTip() })
+	return Catalog.Say("pinScrollCaptureTip", nil)
 }
 
 // PinScrollCaptureTip says "转为桌面贴图 (T)"
@@ -4912,7 +4910,7 @@ func (msgs Messages) PinScrollCaptureTip() string {
 // PinStyleToolbar says "贴图样式栏"
 // in the language the app shows.
 func PinStyleToolbar() string {
-	return i18n.Say(func(l string) string { return In(l).PinStyleToolbar() })
+	return Catalog.Say("pinStyleToolbar", nil)
 }
 
 // PinStyleToolbar says "贴图样式栏"
@@ -4924,7 +4922,7 @@ func (msgs Messages) PinStyleToolbar() string {
 // PinTemplateTip says "钉到桌面作为悬浮贴图 (T)"
 // in the language the app shows.
 func PinTemplateTip() string {
-	return i18n.Say(func(l string) string { return In(l).PinTemplateTip() })
+	return Catalog.Say("pinTemplateTip", nil)
 }
 
 // PinTemplateTip says "钉到桌面作为悬浮贴图 (T)"
@@ -4936,7 +4934,7 @@ func (msgs Messages) PinTemplateTip() string {
 // PinTitle says "贴图"
 // in the language the app shows.
 func PinTitle() string {
-	return i18n.Say(func(l string) string { return In(l).PinTitle() })
+	return Catalog.Say("pinTitle", nil)
 }
 
 // PinTitle says "贴图"
@@ -4948,7 +4946,7 @@ func (msgs Messages) PinTitle() string {
 // PinToolTip says "钉在桌面悬浮贴图 (T)"
 // in the language the app shows.
 func PinToolTip() string {
-	return i18n.Say(func(l string) string { return In(l).PinToolTip() })
+	return Catalog.Say("pinToolTip", nil)
 }
 
 // PinToolTip says "钉在桌面悬浮贴图 (T)"
@@ -4960,7 +4958,7 @@ func (msgs Messages) PinToolTip() string {
 // PinToolbar says "贴图工具栏"
 // in the language the app shows.
 func PinToolbar() string {
-	return i18n.Say(func(l string) string { return In(l).PinToolbar() })
+	return Catalog.Say("pinToolbar", nil)
 }
 
 // PinToolbar says "贴图工具栏"
@@ -4972,7 +4970,7 @@ func (msgs Messages) PinToolbar() string {
 // PinnedAsFloating says "已转为悬浮贴图"
 // in the language the app shows.
 func PinnedAsFloating() string {
-	return i18n.Say(func(l string) string { return In(l).PinnedAsFloating() })
+	return Catalog.Say("pinnedAsFloating", nil)
 }
 
 // PinnedAsFloating says "已转为悬浮贴图"
@@ -4984,7 +4982,7 @@ func (msgs Messages) PinnedAsFloating() string {
 // PixelRuler says "像素测量尺"
 // in the language the app shows.
 func PixelRuler() string {
-	return i18n.Say(func(l string) string { return In(l).PixelRuler() })
+	return Catalog.Say("pixelRuler", nil)
 }
 
 // PixelRuler says "像素测量尺"
@@ -4996,7 +4994,7 @@ func (msgs Messages) PixelRuler() string {
 // Pixelate says "马赛克"
 // in the language the app shows.
 func Pixelate() string {
-	return i18n.Say(func(l string) string { return In(l).Pixelate() })
+	return Catalog.Say("pixelate", nil)
 }
 
 // Pixelate says "马赛克"
@@ -5008,7 +5006,7 @@ func (msgs Messages) Pixelate() string {
 // PixelateShort says "打码"
 // in the language the app shows.
 func PixelateShort() string {
-	return i18n.Say(func(l string) string { return In(l).PixelateShort() })
+	return Catalog.Say("pixelateShort", nil)
 }
 
 // PixelateShort says "打码"
@@ -5020,7 +5018,7 @@ func (msgs Messages) PixelateShort() string {
 // PixelateShortcut says "马赛克 (6)"
 // in the language the app shows.
 func PixelateShortcut() string {
-	return i18n.Say(func(l string) string { return In(l).PixelateShortcut() })
+	return Catalog.Say("pixelateShortcut", nil)
 }
 
 // PixelateShortcut says "马赛克 (6)"
@@ -5032,7 +5030,7 @@ func (msgs Messages) PixelateShortcut() string {
 // PixelateToolTip says "像素马赛克 (6)"
 // in the language the app shows.
 func PixelateToolTip() string {
-	return i18n.Say(func(l string) string { return In(l).PixelateToolTip() })
+	return Catalog.Say("pixelateToolTip", nil)
 }
 
 // PixelateToolTip says "像素马赛克 (6)"
@@ -5044,7 +5042,7 @@ func (msgs Messages) PixelateToolTip() string {
 // PlainText says "纯文本"
 // in the language the app shows.
 func PlainText() string {
-	return i18n.Say(func(l string) string { return In(l).PlainText() })
+	return Catalog.Say("plainText", nil)
 }
 
 // PlainText says "纯文本"
@@ -5056,7 +5054,7 @@ func (msgs Messages) PlainText() string {
 // PlayPause says "播放 / 暂停"
 // in the language the app shows.
 func PlayPause() string {
-	return i18n.Say(func(l string) string { return In(l).PlayPause() })
+	return Catalog.Say("playPause", nil)
 }
 
 // PlayPause says "播放 / 暂停"
@@ -5068,7 +5066,7 @@ func (msgs Messages) PlayPause() string {
 // PlayPauseTip says "播放或暂停预览 (Space)"
 // in the language the app shows.
 func PlayPauseTip() string {
-	return i18n.Say(func(l string) string { return In(l).PlayPauseTip() })
+	return Catalog.Say("playPauseTip", nil)
 }
 
 // PlayPauseTip says "播放或暂停预览 (Space)"
@@ -5080,7 +5078,7 @@ func (msgs Messages) PlayPauseTip() string {
 // PlayerTime says "{position, number, ::.0} / {duration, number, ::.0}s"
 // in the language the app shows.
 func PlayerTime(position float64, duration float64) string {
-	return i18n.Say(func(l string) string { return In(l).PlayerTime(position, duration) })
+	return Catalog.Say("playerTime", map[string]any{"position": position, "duration": duration})
 }
 
 // PlayerTime says "{position, number, ::.0} / {duration, number, ::.0}s"
@@ -5092,7 +5090,7 @@ func (msgs Messages) PlayerTime(position float64, duration float64) string {
 // PngImage says "PNG 图像"
 // in the language the app shows.
 func PngImage() string {
-	return i18n.Say(func(l string) string { return In(l).PngImage() })
+	return Catalog.Say("pngImage", nil)
 }
 
 // PngImage says "PNG 图像"
@@ -5104,7 +5102,7 @@ func (msgs Messages) PngImage() string {
 // PreferencesMenu says "偏好设置..."
 // in the language the app shows.
 func PreferencesMenu() string {
-	return i18n.Say(func(l string) string { return In(l).PreferencesMenu() })
+	return Catalog.Say("preferencesMenu", nil)
 }
 
 // PreferencesMenu says "偏好设置..."
@@ -5116,7 +5114,7 @@ func (msgs Messages) PreferencesMenu() string {
 // PreparingCapture says "准备采集中…"
 // in the language the app shows.
 func PreparingCapture() string {
-	return i18n.Say(func(l string) string { return In(l).PreparingCapture() })
+	return Catalog.Say("preparingCapture", nil)
 }
 
 // PreparingCapture says "准备采集中…"
@@ -5128,7 +5126,7 @@ func (msgs Messages) PreparingCapture() string {
 // PrereleaseUpdatesSwitch says "接收测试预览版（Beta / Pre-release）"
 // in the language the app shows.
 func PrereleaseUpdatesSwitch() string {
-	return i18n.Say(func(l string) string { return In(l).PrereleaseUpdatesSwitch() })
+	return Catalog.Say("prereleaseUpdatesSwitch", nil)
 }
 
 // PrereleaseUpdatesSwitch says "接收测试预览版（Beta / Pre-release）"
@@ -5140,7 +5138,7 @@ func (msgs Messages) PrereleaseUpdatesSwitch() string {
 // PressShortcut says "按下组合键… (Esc 取消)"
 // in the language the app shows.
 func PressShortcut() string {
-	return i18n.Say(func(l string) string { return In(l).PressShortcut() })
+	return Catalog.Say("pressShortcut", nil)
 }
 
 // PressShortcut says "按下组合键… (Esc 取消)"
@@ -5152,7 +5150,7 @@ func (msgs Messages) PressShortcut() string {
 // QrCode says "二维码"
 // in the language the app shows.
 func QrCode() string {
-	return i18n.Say(func(l string) string { return In(l).QrCode() })
+	return Catalog.Say("qrCode", nil)
 }
 
 // QrCode says "二维码"
@@ -5164,7 +5162,7 @@ func (msgs Messages) QrCode() string {
 // QuickSaveAndWorkflow says "快存与通用工作流"
 // in the language the app shows.
 func QuickSaveAndWorkflow() string {
-	return i18n.Say(func(l string) string { return In(l).QuickSaveAndWorkflow() })
+	return Catalog.Say("quickSaveAndWorkflow", nil)
 }
 
 // QuickSaveAndWorkflow says "快存与通用工作流"
@@ -5176,7 +5174,7 @@ func (msgs Messages) QuickSaveAndWorkflow() string {
 // QuickSaveSwitch says "按 ⌘S 免弹窗一键快存到默认文件夹（⇧⌘S 另存为）"
 // in the language the app shows.
 func QuickSaveSwitch() string {
-	return i18n.Say(func(l string) string { return In(l).QuickSaveSwitch() })
+	return Catalog.Say("quickSaveSwitch", nil)
 }
 
 // QuickSaveSwitch says "按 ⌘S 免弹窗一键快存到默认文件夹（⇧⌘S 另存为）"
@@ -5188,7 +5186,7 @@ func (msgs Messages) QuickSaveSwitch() string {
 // QuickSavedStatus says "已快存: {path}"
 // in the language the app shows.
 func QuickSavedStatus(path string) string {
-	return i18n.Say(func(l string) string { return In(l).QuickSavedStatus(path) })
+	return Catalog.Say("quickSavedStatus", map[string]any{"path": path})
 }
 
 // QuickSavedStatus says "已快存: {path}"
@@ -5200,7 +5198,7 @@ func (msgs Messages) QuickSavedStatus(path string) string {
 // QuickSavedToast says "已快存 {path}"
 // in the language the app shows.
 func QuickSavedToast(path string) string {
-	return i18n.Say(func(l string) string { return In(l).QuickSavedToast(path) })
+	return Catalog.Say("quickSavedToast", map[string]any{"path": path})
 }
 
 // QuickSavedToast says "已快存 {path}"
@@ -5212,7 +5210,7 @@ func (msgs Messages) QuickSavedToast(path string) string {
 // Quit says "退出"
 // in the language the app shows.
 func Quit() string {
-	return i18n.Say(func(l string) string { return In(l).Quit() })
+	return Catalog.Say("quit", nil)
 }
 
 // Quit says "退出"
@@ -5224,7 +5222,7 @@ func (msgs Messages) Quit() string {
 // Ready says "就绪"
 // in the language the app shows.
 func Ready() string {
-	return i18n.Say(func(l string) string { return In(l).Ready() })
+	return Catalog.Say("ready", nil)
 }
 
 // Ready says "就绪"
@@ -5236,7 +5234,7 @@ func (msgs Messages) Ready() string {
 // RecentHistory says "最近截图历史"
 // in the language the app shows.
 func RecentHistory() string {
-	return i18n.Say(func(l string) string { return In(l).RecentHistory() })
+	return Catalog.Say("recentHistory", nil)
 }
 
 // RecentHistory says "最近截图历史"
@@ -5248,7 +5246,7 @@ func (msgs Messages) RecentHistory() string {
 // Record says "录屏"
 // in the language the app shows.
 func Record() string {
-	return i18n.Say(func(l string) string { return In(l).Record() })
+	return Catalog.Say("record", nil)
 }
 
 // Record says "录屏"
@@ -5260,7 +5258,7 @@ func (msgs Messages) Record() string {
 // RecordControlFailed says "无法更改录屏控制：{detail}"
 // in the language the app shows.
 func RecordControlFailed(detail string) string {
-	return i18n.Say(func(l string) string { return In(l).RecordControlFailed(detail) })
+	return Catalog.Say("recordControlFailed", map[string]any{"detail": detail})
 }
 
 // RecordControlFailed says "无法更改录屏控制：{detail}"
@@ -5272,7 +5270,7 @@ func (msgs Messages) RecordControlFailed(detail string) string {
 // RecordControlTitle says "SnipGo 录制控制"
 // in the language the app shows.
 func RecordControlTitle() string {
-	return i18n.Say(func(l string) string { return In(l).RecordControlTitle() })
+	return Catalog.Say("recordControlTitle", nil)
 }
 
 // RecordControlTitle says "SnipGo 录制控制"
@@ -5284,7 +5282,7 @@ func (msgs Messages) RecordControlTitle() string {
 // RecordControls says "录制控制"
 // in the language the app shows.
 func RecordControls() string {
-	return i18n.Say(func(l string) string { return In(l).RecordControls() })
+	return Catalog.Say("recordControls", nil)
 }
 
 // RecordControls says "录制控制"
@@ -5296,7 +5294,7 @@ func (msgs Messages) RecordControls() string {
 // RecordCountdown says "{seconds, plural, other {# 秒后开始录屏}}"
 // in the language the app shows.
 func RecordCountdown(seconds int) string {
-	return i18n.Say(func(l string) string { return In(l).RecordCountdown(seconds) })
+	return Catalog.Say("recordCountdown", map[string]any{"seconds": seconds})
 }
 
 // RecordCountdown says "{seconds, plural, other {# 秒后开始录屏}}"
@@ -5308,7 +5306,7 @@ func (msgs Messages) RecordCountdown(seconds int) string {
 // RecordCountdownLive says "{seconds, plural, other {# 秒后开始录屏 · 已切回实时}}"
 // in the language the app shows.
 func RecordCountdownLive(seconds int) string {
-	return i18n.Say(func(l string) string { return In(l).RecordCountdownLive(seconds) })
+	return Catalog.Say("recordCountdownLive", map[string]any{"seconds": seconds})
 }
 
 // RecordCountdownLive says "{seconds, plural, other {# 秒后开始录屏 · 已切回实时}}"
@@ -5320,7 +5318,7 @@ func (msgs Messages) RecordCountdownLive(seconds int) string {
 // RecordCountdownSwitch says "录屏前 3 秒倒计时"
 // in the language the app shows.
 func RecordCountdownSwitch() string {
-	return i18n.Say(func(l string) string { return In(l).RecordCountdownSwitch() })
+	return Catalog.Say("recordCountdownSwitch", nil)
 }
 
 // RecordCountdownSwitch says "录屏前 3 秒倒计时"
@@ -5332,7 +5330,7 @@ func (msgs Messages) RecordCountdownSwitch() string {
 // RecordDragFormat says "拖出 {format}"
 // in the language the app shows.
 func RecordDragFormat(format string) string {
-	return i18n.Say(func(l string) string { return In(l).RecordDragFormat(format) })
+	return Catalog.Say("recordDragFormat", map[string]any{"format": format})
 }
 
 // RecordDragFormat says "拖出 {format}"
@@ -5344,7 +5342,7 @@ func (msgs Messages) RecordDragFormat(format string) string {
 // RecordExportFailed says "无法导出录屏：{detail}"
 // in the language the app shows.
 func RecordExportFailed(detail string) string {
-	return i18n.Say(func(l string) string { return In(l).RecordExportFailed(detail) })
+	return Catalog.Say("recordExportFailed", map[string]any{"detail": detail})
 }
 
 // RecordExportFailed says "无法导出录屏：{detail}"
@@ -5356,7 +5354,7 @@ func (msgs Messages) RecordExportFailed(detail string) string {
 // RecordFinishFailed says "无法完成录屏：{detail}"
 // in the language the app shows.
 func RecordFinishFailed(detail string) string {
-	return i18n.Say(func(l string) string { return In(l).RecordFinishFailed(detail) })
+	return Catalog.Say("recordFinishFailed", map[string]any{"detail": detail})
 }
 
 // RecordFinishFailed says "无法完成录屏：{detail}"
@@ -5368,7 +5366,7 @@ func (msgs Messages) RecordFinishFailed(detail string) string {
 // RecordFrameSizeMismatch says "视频帧尺寸不一致"
 // in the language the app shows.
 func RecordFrameSizeMismatch() string {
-	return i18n.Say(func(l string) string { return In(l).RecordFrameSizeMismatch() })
+	return Catalog.Say("recordFrameSizeMismatch", nil)
 }
 
 // RecordFrameSizeMismatch says "视频帧尺寸不一致"
@@ -5380,7 +5378,7 @@ func (msgs Messages) RecordFrameSizeMismatch() string {
 // RecordGenerating says "正在生成 {format} · {progress, number, percent}"
 // in the language the app shows.
 func RecordGenerating(format string, progress float64) string {
-	return i18n.Say(func(l string) string { return In(l).RecordGenerating(format, progress) })
+	return Catalog.Say("recordGenerating", map[string]any{"format": format, "progress": progress})
 }
 
 // RecordGenerating says "正在生成 {format} · {progress, number, percent}"
@@ -5392,7 +5390,7 @@ func (msgs Messages) RecordGenerating(format string, progress float64) string {
 // RecordInterrupted says "屏幕变化，已自动保存已录片段"
 // in the language the app shows.
 func RecordInterrupted() string {
-	return i18n.Say(func(l string) string { return In(l).RecordInterrupted() })
+	return Catalog.Say("recordInterrupted", nil)
 }
 
 // RecordInterrupted says "屏幕变化，已自动保存已录片段"
@@ -5404,7 +5402,7 @@ func (msgs Messages) RecordInterrupted() string {
 // RecordLoadingPreview says "正在加载预览…"
 // in the language the app shows.
 func RecordLoadingPreview() string {
-	return i18n.Say(func(l string) string { return In(l).RecordLoadingPreview() })
+	return Catalog.Say("recordLoadingPreview", nil)
 }
 
 // RecordLoadingPreview says "正在加载预览…"
@@ -5416,7 +5414,7 @@ func (msgs Messages) RecordLoadingPreview() string {
 // RecordMediaSummary says "{summary} · {duration, number, ::.0}s · {size, number, ::.0} MB"
 // in the language the app shows.
 func RecordMediaSummary(summary string, duration float64, size float64) string {
-	return i18n.Say(func(l string) string { return In(l).RecordMediaSummary(summary, duration, size) })
+	return Catalog.Say("recordMediaSummary", map[string]any{"summary": summary, "duration": duration, "size": size})
 }
 
 // RecordMediaSummary says "{summary} · {duration, number, ::.0}s · {size, number, ::.0} MB"
@@ -5428,7 +5426,7 @@ func (msgs Messages) RecordMediaSummary(summary string, duration float64, size f
 // RecordNoFrames says "无可导出的画面"
 // in the language the app shows.
 func RecordNoFrames() string {
-	return i18n.Say(func(l string) string { return In(l).RecordNoFrames() })
+	return Catalog.Say("recordNoFrames", nil)
 }
 
 // RecordNoFrames says "无可导出的画面"
@@ -5440,7 +5438,7 @@ func (msgs Messages) RecordNoFrames() string {
 // RecordPending says "待生成 {format}"
 // in the language the app shows.
 func RecordPending(format string) string {
-	return i18n.Say(func(l string) string { return In(l).RecordPending(format) })
+	return Catalog.Say("recordPending", map[string]any{"format": format})
 }
 
 // RecordPending says "待生成 {format}"
@@ -5452,7 +5450,7 @@ func (msgs Messages) RecordPending(format string) string {
 // RecordPreviewFailed says "无法加载录屏预览：{detail}"
 // in the language the app shows.
 func RecordPreviewFailed(detail string) string {
-	return i18n.Say(func(l string) string { return In(l).RecordPreviewFailed(detail) })
+	return Catalog.Say("recordPreviewFailed", map[string]any{"detail": detail})
 }
 
 // RecordPreviewFailed says "无法加载录屏预览：{detail}"
@@ -5464,7 +5462,7 @@ func (msgs Messages) RecordPreviewFailed(detail string) string {
 // RecordPreviewUnavailable says "预览不可用"
 // in the language the app shows.
 func RecordPreviewUnavailable() string {
-	return i18n.Say(func(l string) string { return In(l).RecordPreviewUnavailable() })
+	return Catalog.Say("recordPreviewUnavailable", nil)
 }
 
 // RecordPreviewUnavailable says "预览不可用"
@@ -5476,7 +5474,7 @@ func (msgs Messages) RecordPreviewUnavailable() string {
 // RecordReady says "{format} 就绪 · 可直接拖出"
 // in the language the app shows.
 func RecordReady(format string) string {
-	return i18n.Say(func(l string) string { return In(l).RecordReady(format) })
+	return Catalog.Say("recordReady", map[string]any{"format": format})
 }
 
 // RecordReady says "{format} 就绪 · 可直接拖出"
@@ -5488,7 +5486,7 @@ func (msgs Messages) RecordReady(format string) string {
 // RecordReadyDimensions says "{format} 就绪 · 可直接拖出 · {width}×{height}"
 // in the language the app shows.
 func RecordReadyDimensions(format string, width int, height int) string {
-	return i18n.Say(func(l string) string { return In(l).RecordReadyDimensions(format, width, height) })
+	return Catalog.Say("recordReadyDimensions", map[string]any{"format": format, "width": width, "height": height})
 }
 
 // RecordReadyDimensions says "{format} 就绪 · 可直接拖出 · {width}×{height}"
@@ -5500,7 +5498,7 @@ func (msgs Messages) RecordReadyDimensions(format string, width int, height int)
 // RecordRegionTip says "录制当前选区为 MP4 / GIF (R)"
 // in the language the app shows.
 func RecordRegionTip() string {
-	return i18n.Say(func(l string) string { return In(l).RecordRegionTip() })
+	return Catalog.Say("recordRegionTip", nil)
 }
 
 // RecordRegionTip says "录制当前选区为 MP4 / GIF (R)"
@@ -5512,7 +5510,7 @@ func (msgs Messages) RecordRegionTip() string {
 // RecordSaved says "已保存 {name}"
 // in the language the app shows.
 func RecordSaved(name string) string {
-	return i18n.Say(func(l string) string { return In(l).RecordSaved(name) })
+	return Catalog.Say("recordSaved", map[string]any{"name": name})
 }
 
 // RecordSaved says "已保存 {name}"
@@ -5524,7 +5522,7 @@ func (msgs Messages) RecordSaved(name string) string {
 // RecordShortcutIdle says "录制{action}"
 // in the language the app shows.
 func RecordShortcutIdle(action string) string {
-	return i18n.Say(func(l string) string { return In(l).RecordShortcutIdle(action) })
+	return Catalog.Say("recordShortcutIdle", map[string]any{"action": action})
 }
 
 // RecordShortcutIdle says "录制{action}"
@@ -5536,7 +5534,7 @@ func (msgs Messages) RecordShortcutIdle(action string) string {
 // RecordShortcutLabel says "录制{action}快捷键"
 // in the language the app shows.
 func RecordShortcutLabel(action string) string {
-	return i18n.Say(func(l string) string { return In(l).RecordShortcutLabel(action) })
+	return Catalog.Say("recordShortcutLabel", map[string]any{"action": action})
 }
 
 // RecordShortcutLabel says "录制{action}快捷键"
@@ -5548,7 +5546,7 @@ func (msgs Messages) RecordShortcutLabel(action string) string {
 // RecordStartFailed says "无法开始录屏：{detail}"
 // in the language the app shows.
 func RecordStartFailed(detail string) string {
-	return i18n.Say(func(l string) string { return In(l).RecordStartFailed(detail) })
+	return Catalog.Say("recordStartFailed", map[string]any{"detail": detail})
 }
 
 // RecordStartFailed says "无法开始录屏：{detail}"
@@ -5560,7 +5558,7 @@ func (msgs Messages) RecordStartFailed(detail string) string {
 // RecordWindowTitle says "SnipGo 录屏"
 // in the language the app shows.
 func RecordWindowTitle() string {
-	return i18n.Say(func(l string) string { return In(l).RecordWindowTitle() })
+	return Catalog.Say("recordWindowTitle", nil)
 }
 
 // RecordWindowTitle says "SnipGo 录屏"
@@ -5572,7 +5570,7 @@ func (msgs Messages) RecordWindowTitle() string {
 // RecordingDisplayChoice says "将录制选区覆盖面积最大的显示器"
 // in the language the app shows.
 func RecordingDisplayChoice() string {
-	return i18n.Say(func(l string) string { return In(l).RecordingDisplayChoice() })
+	return Catalog.Say("recordingDisplayChoice", nil)
 }
 
 // RecordingDisplayChoice says "将录制选区覆盖面积最大的显示器"
@@ -5584,7 +5582,7 @@ func (msgs Messages) RecordingDisplayChoice() string {
 // RecordingDisplayDisconnected says "选区所在显示器已断开"
 // in the language the app shows.
 func RecordingDisplayDisconnected() string {
-	return i18n.Say(func(l string) string { return In(l).RecordingDisplayDisconnected() })
+	return Catalog.Say("recordingDisplayDisconnected", nil)
 }
 
 // RecordingDisplayDisconnected says "选区所在显示器已断开"
@@ -5596,7 +5594,7 @@ func (msgs Messages) RecordingDisplayDisconnected() string {
 // RecordingHelperMissing says "找不到录屏助手"
 // in the language the app shows.
 func RecordingHelperMissing() string {
-	return i18n.Say(func(l string) string { return In(l).RecordingHelperMissing() })
+	return Catalog.Say("recordingHelperMissing", nil)
 }
 
 // RecordingHelperMissing says "找不到录屏助手"
@@ -5608,7 +5606,7 @@ func (msgs Messages) RecordingHelperMissing() string {
 // RecordingRequiresMacOS says "录屏需要 macOS"
 // in the language the app shows.
 func RecordingRequiresMacOS() string {
-	return i18n.Say(func(l string) string { return In(l).RecordingRequiresMacOS() })
+	return Catalog.Say("recordingRequiresMacOS", nil)
 }
 
 // RecordingRequiresMacOS says "录屏需要 macOS"
@@ -5620,7 +5618,7 @@ func (msgs Messages) RecordingRequiresMacOS() string {
 // RecordingSelectionTooSmall says "选区过小，至少 64×48"
 // in the language the app shows.
 func RecordingSelectionTooSmall() string {
-	return i18n.Say(func(l string) string { return In(l).RecordingSelectionTooSmall() })
+	return Catalog.Say("recordingSelectionTooSmall", nil)
 }
 
 // RecordingSelectionTooSmall says "选区过小，至少 64×48"
@@ -5632,7 +5630,7 @@ func (msgs Messages) RecordingSelectionTooSmall() string {
 // Rectangle says "矩形"
 // in the language the app shows.
 func Rectangle() string {
-	return i18n.Say(func(l string) string { return In(l).Rectangle() })
+	return Catalog.Say("rectangle", nil)
 }
 
 // Rectangle says "矩形"
@@ -5644,7 +5642,7 @@ func (msgs Messages) Rectangle() string {
 // RectangleShort says "框"
 // in the language the app shows.
 func RectangleShort() string {
-	return i18n.Say(func(l string) string { return In(l).RectangleShort() })
+	return Catalog.Say("rectangleShort", nil)
 }
 
 // RectangleShort says "框"
@@ -5656,7 +5654,7 @@ func (msgs Messages) RectangleShort() string {
 // RectangleShortcut says "矩形 (1)"
 // in the language the app shows.
 func RectangleShortcut() string {
-	return i18n.Say(func(l string) string { return In(l).RectangleShortcut() })
+	return Catalog.Say("rectangleShortcut", nil)
 }
 
 // RectangleShortcut says "矩形 (1)"
@@ -5668,7 +5666,7 @@ func (msgs Messages) RectangleShortcut() string {
 // RectangleTip says "矩形框 (1)"
 // in the language the app shows.
 func RectangleTip() string {
-	return i18n.Say(func(l string) string { return In(l).RectangleTip() })
+	return Catalog.Say("rectangleTip", nil)
 }
 
 // RectangleTip says "矩形框 (1)"
@@ -5680,7 +5678,7 @@ func (msgs Messages) RectangleTip() string {
 // Redact says "脱敏"
 // in the language the app shows.
 func Redact() string {
-	return i18n.Say(func(l string) string { return In(l).Redact() })
+	return Catalog.Say("redact", nil)
 }
 
 // Redact says "脱敏"
@@ -5692,7 +5690,7 @@ func (msgs Messages) Redact() string {
 // RedactTip says "自动识别并遮盖 API Key / 手机 / 邮箱 / IP (X)"
 // in the language the app shows.
 func RedactTip() string {
-	return i18n.Say(func(l string) string { return In(l).RedactTip() })
+	return Catalog.Say("redactTip", nil)
 }
 
 // RedactTip says "自动识别并遮盖 API Key / 手机 / 邮箱 / IP (X)"
@@ -5704,7 +5702,7 @@ func (msgs Messages) RedactTip() string {
 // RedactedCount says "{count, plural, other {已自动脱敏 # 处敏感信息}}"
 // in the language the app shows.
 func RedactedCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).RedactedCount(count) })
+	return Catalog.Say("redactedCount", map[string]any{"count": count})
 }
 
 // RedactedCount says "{count, plural, other {已自动脱敏 # 处敏感信息}}"
@@ -5716,7 +5714,7 @@ func (msgs Messages) RedactedCount(count int) string {
 // RegionCapture says "区域截图"
 // in the language the app shows.
 func RegionCapture() string {
-	return i18n.Say(func(l string) string { return In(l).RegionCapture() })
+	return Catalog.Say("regionCapture", nil)
 }
 
 // RegionCapture says "区域截图"
@@ -5728,7 +5726,7 @@ func (msgs Messages) RegionCapture() string {
 // ReleaseNotes says "更新日志"
 // in the language the app shows.
 func ReleaseNotes() string {
-	return i18n.Say(func(l string) string { return In(l).ReleaseNotes() })
+	return Catalog.Say("releaseNotes", nil)
 }
 
 // ReleaseNotes says "更新日志"
@@ -5740,7 +5738,7 @@ func (msgs Messages) ReleaseNotes() string {
 // ReleasePage says "发布页"
 // in the language the app shows.
 func ReleasePage() string {
-	return i18n.Say(func(l string) string { return In(l).ReleasePage() })
+	return Catalog.Say("releasePage", nil)
 }
 
 // ReleasePage says "发布页"
@@ -5752,7 +5750,7 @@ func (msgs Messages) ReleasePage() string {
 // ReleasePageTip says "在浏览器中查看发布详情"
 // in the language the app shows.
 func ReleasePageTip() string {
-	return i18n.Say(func(l string) string { return In(l).ReleasePageTip() })
+	return Catalog.Say("releasePageTip", nil)
 }
 
 // ReleasePageTip says "在浏览器中查看发布详情"
@@ -5764,7 +5762,7 @@ func (msgs Messages) ReleasePageTip() string {
 // RequestScreenPermissionMenu says "重新授权屏幕录制..."
 // in the language the app shows.
 func RequestScreenPermissionMenu() string {
-	return i18n.Say(func(l string) string { return In(l).RequestScreenPermissionMenu() })
+	return Catalog.Say("requestScreenPermissionMenu", nil)
 }
 
 // RequestScreenPermissionMenu says "重新授权屏幕录制..."
@@ -5776,7 +5774,7 @@ func (msgs Messages) RequestScreenPermissionMenu() string {
 // Reset says "重置"
 // in the language the app shows.
 func Reset() string {
-	return i18n.Say(func(l string) string { return In(l).Reset() })
+	return Catalog.Say("reset", nil)
 }
 
 // Reset says "重置"
@@ -5788,7 +5786,7 @@ func (msgs Messages) Reset() string {
 // ResetShortcutLabel says "重置{action}快捷键"
 // in the language the app shows.
 func ResetShortcutLabel(action string) string {
-	return i18n.Say(func(l string) string { return In(l).ResetShortcutLabel(action) })
+	return Catalog.Say("resetShortcutLabel", map[string]any{"action": action})
 }
 
 // ResetShortcutLabel says "重置{action}快捷键"
@@ -5800,7 +5798,7 @@ func (msgs Messages) ResetShortcutLabel(action string) string {
 // RestartAndUpdate says "重启并更新至 {version}…"
 // in the language the app shows.
 func RestartAndUpdate(version string) string {
-	return i18n.Say(func(l string) string { return In(l).RestartAndUpdate(version) })
+	return Catalog.Say("restartAndUpdate", map[string]any{"version": version})
 }
 
 // RestartAndUpdate says "重启并更新至 {version}…"
@@ -5812,7 +5810,7 @@ func (msgs Messages) RestartAndUpdate(version string) string {
 // RestartNow says "立即重启应用"
 // in the language the app shows.
 func RestartNow() string {
-	return i18n.Say(func(l string) string { return In(l).RestartNow() })
+	return Catalog.Say("restartNow", nil)
 }
 
 // RestartNow says "立即重启应用"
@@ -5824,7 +5822,7 @@ func (msgs Messages) RestartNow() string {
 // RestartNowTip says "退出并原子替换到新版本后自动重开"
 // in the language the app shows.
 func RestartNowTip() string {
-	return i18n.Say(func(l string) string { return In(l).RestartNowTip() })
+	return Catalog.Say("restartNowTip", nil)
 }
 
 // RestartNowTip says "退出并原子替换到新版本后自动重开"
@@ -5836,7 +5834,7 @@ func (msgs Messages) RestartNowTip() string {
 // RestartSnipGo says "重启 SnipGo"
 // in the language the app shows.
 func RestartSnipGo() string {
-	return i18n.Say(func(l string) string { return In(l).RestartSnipGo() })
+	return Catalog.Say("restartSnipGo", nil)
 }
 
 // RestartSnipGo says "重启 SnipGo"
@@ -5848,7 +5846,7 @@ func (msgs Messages) RestartSnipGo() string {
 // RestoreAbortedWithCount says "{count, plural, other {恢复未完成的截图（# 个标注）}}"
 // in the language the app shows.
 func RestoreAbortedWithCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).RestoreAbortedWithCount(count) })
+	return Catalog.Say("restoreAbortedWithCount", map[string]any{"count": count})
 }
 
 // RestoreAbortedWithCount says "{count, plural, other {恢复未完成的截图（# 个标注）}}"
@@ -5860,7 +5858,7 @@ func (msgs Messages) RestoreAbortedWithCount(count int) string {
 // RestoreCaptureRetry says "恢复截图并重试"
 // in the language the app shows.
 func RestoreCaptureRetry() string {
-	return i18n.Say(func(l string) string { return In(l).RestoreCaptureRetry() })
+	return Catalog.Say("restoreCaptureRetry", nil)
 }
 
 // RestoreCaptureRetry says "恢复截图并重试"
@@ -5872,7 +5870,7 @@ func (msgs Messages) RestoreCaptureRetry() string {
 // RestoreClosedPin says "恢复刚关闭的贴图"
 // in the language the app shows.
 func RestoreClosedPin() string {
-	return i18n.Say(func(l string) string { return In(l).RestoreClosedPin() })
+	return Catalog.Say("restoreClosedPin", nil)
 }
 
 // RestoreClosedPin says "恢复刚关闭的贴图"
@@ -5884,7 +5882,7 @@ func (msgs Messages) RestoreClosedPin() string {
 // RestoreDefaults says "恢复默认"
 // in the language the app shows.
 func RestoreDefaults() string {
-	return i18n.Say(func(l string) string { return In(l).RestoreDefaults() })
+	return Catalog.Say("restoreDefaults", nil)
 }
 
 // RestoreDefaults says "恢复默认"
@@ -5896,7 +5894,7 @@ func (msgs Messages) RestoreDefaults() string {
 // RestoreDefaultsTip says "恢复所有默认快捷键、主题和通用设置"
 // in the language the app shows.
 func RestoreDefaultsTip() string {
-	return i18n.Say(func(l string) string { return In(l).RestoreDefaultsTip() })
+	return Catalog.Say("restoreDefaultsTip", nil)
 }
 
 // RestoreDefaultsTip says "恢复所有默认快捷键、主题和通用设置"
@@ -5908,7 +5906,7 @@ func (msgs Messages) RestoreDefaultsTip() string {
 // RestoreOriginalSize says "恢复原始尺寸 (100%)"
 // in the language the app shows.
 func RestoreOriginalSize() string {
-	return i18n.Say(func(l string) string { return In(l).RestoreOriginalSize() })
+	return Catalog.Say("restoreOriginalSize", nil)
 }
 
 // RestoreOriginalSize says "恢复原始尺寸 (100%)"
@@ -5920,7 +5918,7 @@ func (msgs Messages) RestoreOriginalSize() string {
 // RestorePinInteraction says "恢复穿透贴图交互"
 // in the language the app shows.
 func RestorePinInteraction() string {
-	return i18n.Say(func(l string) string { return In(l).RestorePinInteraction() })
+	return Catalog.Say("restorePinInteraction", nil)
 }
 
 // RestorePinInteraction says "恢复穿透贴图交互"
@@ -5932,7 +5930,7 @@ func (msgs Messages) RestorePinInteraction() string {
 // RestoreSelectionFailed says "无法恢复选区"
 // in the language the app shows.
 func RestoreSelectionFailed() string {
-	return i18n.Say(func(l string) string { return In(l).RestoreSelectionFailed() })
+	return Catalog.Say("restoreSelectionFailed", nil)
 }
 
 // RestoreSelectionFailed says "无法恢复选区"
@@ -5944,7 +5942,7 @@ func (msgs Messages) RestoreSelectionFailed() string {
 // RestoredDefaults says "✓ 已恢复默认"
 // in the language the app shows.
 func RestoredDefaults() string {
-	return i18n.Say(func(l string) string { return In(l).RestoredDefaults() })
+	return Catalog.Say("restoredDefaults", nil)
 }
 
 // RestoredDefaults says "✓ 已恢复默认"
@@ -5956,7 +5954,7 @@ func (msgs Messages) RestoredDefaults() string {
 // Resume says "继续"
 // in the language the app shows.
 func Resume() string {
-	return i18n.Say(func(l string) string { return In(l).Resume() })
+	return Catalog.Say("resume", nil)
 }
 
 // Resume says "继续"
@@ -5968,7 +5966,7 @@ func (msgs Messages) Resume() string {
 // ResumeRecording says "继续录制"
 // in the language the app shows.
 func ResumeRecording() string {
-	return i18n.Say(func(l string) string { return In(l).ResumeRecording() })
+	return Catalog.Say("resumeRecording", nil)
 }
 
 // ResumeRecording says "继续录制"
@@ -5980,7 +5978,7 @@ func (msgs Messages) ResumeRecording() string {
 // ResumeRecordingTip says "继续录制（聚焦时 Space）"
 // in the language the app shows.
 func ResumeRecordingTip() string {
-	return i18n.Say(func(l string) string { return In(l).ResumeRecordingTip() })
+	return Catalog.Say("resumeRecordingTip", nil)
 }
 
 // ResumeRecordingTip says "继续录制（聚焦时 Space）"
@@ -5992,7 +5990,7 @@ func (msgs Messages) ResumeRecordingTip() string {
 // ResumeStitching says "继续拼接"
 // in the language the app shows.
 func ResumeStitching() string {
-	return i18n.Say(func(l string) string { return In(l).ResumeStitching() })
+	return Catalog.Say("resumeStitching", nil)
 }
 
 // ResumeStitching says "继续拼接"
@@ -6004,7 +6002,7 @@ func (msgs Messages) ResumeStitching() string {
 // ResumeStitchingTip says "继续自动拼接 (Space)"
 // in the language the app shows.
 func ResumeStitchingTip() string {
-	return i18n.Say(func(l string) string { return In(l).ResumeStitchingTip() })
+	return Catalog.Say("resumeStitchingTip", nil)
 }
 
 // ResumeStitchingTip says "继续自动拼接 (Space)"
@@ -6016,7 +6014,7 @@ func (msgs Messages) ResumeStitchingTip() string {
 // Ruler says "标尺"
 // in the language the app shows.
 func Ruler() string {
-	return i18n.Say(func(l string) string { return In(l).Ruler() })
+	return Catalog.Say("ruler", nil)
 }
 
 // Ruler says "标尺"
@@ -6028,7 +6026,7 @@ func (msgs Messages) Ruler() string {
 // RulerMeasurements says "↔ {xPixels} px ({xPoints})  ↕ {yPixels} px ({yPoints}) · 单击复制"
 // in the language the app shows.
 func RulerMeasurements(xPixels int, xPoints int, yPixels int, yPoints int) string {
-	return i18n.Say(func(l string) string { return In(l).RulerMeasurements(xPixels, xPoints, yPixels, yPoints) })
+	return Catalog.Say("rulerMeasurements", map[string]any{"xPixels": xPixels, "xPoints": xPoints, "yPixels": yPixels, "yPoints": yPoints})
 }
 
 // RulerMeasurements says "↔ {xPixels} px ({xPoints})  ↕ {yPixels} px ({yPoints}) · 单击复制"
@@ -6040,7 +6038,7 @@ func (msgs Messages) RulerMeasurements(xPixels int, xPoints int, yPixels int, yP
 // RulerToolTip says "像素间距测量尺"
 // in the language the app shows.
 func RulerToolTip() string {
-	return i18n.Say(func(l string) string { return In(l).RulerToolTip() })
+	return Catalog.Say("rulerToolTip", nil)
 }
 
 // RulerToolTip says "像素间距测量尺"
@@ -6052,7 +6050,7 @@ func (msgs Messages) RulerToolTip() string {
 // Save says "保存"
 // in the language the app shows.
 func Save() string {
-	return i18n.Say(func(l string) string { return In(l).Save() })
+	return Catalog.Say("save", nil)
 }
 
 // Save says "保存"
@@ -6064,7 +6062,7 @@ func (msgs Messages) Save() string {
 // SaveAsPNG says "保存为 PNG"
 // in the language the app shows.
 func SaveAsPNG() string {
-	return i18n.Say(func(l string) string { return In(l).SaveAsPNG() })
+	return Catalog.Say("saveAsPNG", nil)
 }
 
 // SaveAsPNG says "保存为 PNG"
@@ -6076,7 +6074,7 @@ func (msgs Messages) SaveAsPNG() string {
 // SaveCanceled says "已取消保存"
 // in the language the app shows.
 func SaveCanceled() string {
-	return i18n.Say(func(l string) string { return In(l).SaveCanceled() })
+	return Catalog.Say("saveCanceled", nil)
 }
 
 // SaveCanceled says "已取消保存"
@@ -6088,7 +6086,7 @@ func (msgs Messages) SaveCanceled() string {
 // SaveCloseSettingsTip says "保存并关闭设置 (⌘W / Esc)"
 // in the language the app shows.
 func SaveCloseSettingsTip() string {
-	return i18n.Say(func(l string) string { return In(l).SaveCloseSettingsTip() })
+	return Catalog.Say("saveCloseSettingsTip", nil)
 }
 
 // SaveCloseSettingsTip says "保存并关闭设置 (⌘W / Esc)"
@@ -6100,7 +6098,7 @@ func (msgs Messages) SaveCloseSettingsTip() string {
 // SaveFailedDetail says "保存失败: {detail}"
 // in the language the app shows.
 func SaveFailedDetail(detail string) string {
-	return i18n.Say(func(l string) string { return In(l).SaveFailedDetail(detail) })
+	return Catalog.Say("saveFailedDetail", map[string]any{"detail": detail})
 }
 
 // SaveFailedDetail says "保存失败: {detail}"
@@ -6112,7 +6110,7 @@ func (msgs Messages) SaveFailedDetail(detail string) string {
 // SaveHistoryEntry says "保存历史 {index}"
 // in the language the app shows.
 func SaveHistoryEntry(index int) string {
-	return i18n.Say(func(l string) string { return In(l).SaveHistoryEntry(index) })
+	return Catalog.Say("saveHistoryEntry", map[string]any{"index": index})
 }
 
 // SaveHistoryEntry says "保存历史 {index}"
@@ -6124,7 +6122,7 @@ func (msgs Messages) SaveHistoryEntry(index int) string {
 // SaveHistorySwitch says "保存最近截图历史（关闭后不再记录新的截图）"
 // in the language the app shows.
 func SaveHistorySwitch() string {
-	return i18n.Say(func(l string) string { return In(l).SaveHistorySwitch() })
+	return Catalog.Say("saveHistorySwitch", nil)
 }
 
 // SaveHistorySwitch says "保存最近截图历史（关闭后不再记录新的截图）"
@@ -6136,7 +6134,7 @@ func (msgs Messages) SaveHistorySwitch() string {
 // SavePNG says "保存 PNG"
 // in the language the app shows.
 func SavePNG() string {
-	return i18n.Say(func(l string) string { return In(l).SavePNG() })
+	return Catalog.Say("savePNG", nil)
 }
 
 // SavePNG says "保存 PNG"
@@ -6148,7 +6146,7 @@ func (msgs Messages) SavePNG() string {
 // SavePNGMenu says "保存为 PNG..."
 // in the language the app shows.
 func SavePNGMenu() string {
-	return i18n.Say(func(l string) string { return In(l).SavePNGMenu() })
+	return Catalog.Say("savePNGMenu", nil)
 }
 
 // SavePNGMenu says "保存为 PNG..."
@@ -6160,7 +6158,7 @@ func (msgs Messages) SavePNGMenu() string {
 // SavePNGTip says "保存为 PNG (⌘S)"
 // in the language the app shows.
 func SavePNGTip() string {
-	return i18n.Say(func(l string) string { return In(l).SavePNGTip() })
+	return Catalog.Say("savePNGTip", nil)
 }
 
 // SavePNGTip says "保存为 PNG (⌘S)"
@@ -6172,7 +6170,7 @@ func (msgs Messages) SavePNGTip() string {
 // SaveRecording says "保存录屏"
 // in the language the app shows.
 func SaveRecording() string {
-	return i18n.Say(func(l string) string { return In(l).SaveRecording() })
+	return Catalog.Say("saveRecording", nil)
 }
 
 // SaveRecording says "保存录屏"
@@ -6184,7 +6182,7 @@ func (msgs Messages) SaveRecording() string {
 // SaveRecordingTip says "保存 (⌘S) / 另存为 (⇧⌘S)"
 // in the language the app shows.
 func SaveRecordingTip() string {
-	return i18n.Say(func(l string) string { return In(l).SaveRecordingTip() })
+	return Catalog.Say("saveRecordingTip", nil)
 }
 
 // SaveRecordingTip says "保存 (⌘S) / 另存为 (⇧⌘S)"
@@ -6196,7 +6194,7 @@ func (msgs Messages) SaveRecordingTip() string {
 // SaveScreenshot says "保存截图"
 // in the language the app shows.
 func SaveScreenshot() string {
-	return i18n.Say(func(l string) string { return In(l).SaveScreenshot() })
+	return Catalog.Say("saveScreenshot", nil)
 }
 
 // SaveScreenshot says "保存截图"
@@ -6208,7 +6206,7 @@ func (msgs Messages) SaveScreenshot() string {
 // SaveScrollCapture says "保存长图"
 // in the language the app shows.
 func SaveScrollCapture() string {
-	return i18n.Say(func(l string) string { return In(l).SaveScrollCapture() })
+	return Catalog.Say("saveScrollCapture", nil)
 }
 
 // SaveScrollCapture says "保存长图"
@@ -6220,7 +6218,7 @@ func (msgs Messages) SaveScrollCapture() string {
 // SaveScrollCaptureTip says "保存长图 PNG (⌘S / ⇧⌘S)"
 // in the language the app shows.
 func SaveScrollCaptureTip() string {
-	return i18n.Say(func(l string) string { return In(l).SaveScrollCaptureTip() })
+	return Catalog.Say("saveScrollCaptureTip", nil)
 }
 
 // SaveScrollCaptureTip says "保存长图 PNG (⌘S / ⇧⌘S)"
@@ -6232,7 +6230,7 @@ func (msgs Messages) SaveScrollCaptureTip() string {
 // SaveTemplateTip says "保存为 PNG (⌘S 快存 / ⇧⌘S 另存为)"
 // in the language the app shows.
 func SaveTemplateTip() string {
-	return i18n.Say(func(l string) string { return In(l).SaveTemplateTip() })
+	return Catalog.Say("saveTemplateTip", nil)
 }
 
 // SaveTemplateTip says "保存为 PNG (⌘S 快存 / ⇧⌘S 另存为)"
@@ -6244,7 +6242,7 @@ func (msgs Messages) SaveTemplateTip() string {
 // SavedPNG says "已保存 PNG"
 // in the language the app shows.
 func SavedPNG() string {
-	return i18n.Say(func(l string) string { return In(l).SavedPNG() })
+	return Catalog.Say("savedPNG", nil)
 }
 
 // SavedPNG says "已保存 PNG"
@@ -6256,7 +6254,7 @@ func (msgs Messages) SavedPNG() string {
 // SavingPNG says "正在保存 PNG…"
 // in the language the app shows.
 func SavingPNG() string {
-	return i18n.Say(func(l string) string { return In(l).SavingPNG() })
+	return Catalog.Say("savingPNG", nil)
 }
 
 // SavingPNG says "正在保存 PNG…"
@@ -6268,7 +6266,7 @@ func (msgs Messages) SavingPNG() string {
 // ScreenColorPicker says "屏幕取色器"
 // in the language the app shows.
 func ScreenColorPicker() string {
-	return i18n.Say(func(l string) string { return In(l).ScreenColorPicker() })
+	return Catalog.Say("screenColorPicker", nil)
 }
 
 // ScreenColorPicker says "屏幕取色器"
@@ -6280,7 +6278,7 @@ func (msgs Messages) ScreenColorPicker() string {
 // ScreenPermissionDetail says "如果从未授权：在系统设置「隐私与安全性 → 录屏与系统录音」中打开 SnipGo …"
 // in the language the app shows.
 func ScreenPermissionDetail() string {
-	return i18n.Say(func(l string) string { return In(l).ScreenPermissionDetail() })
+	return Catalog.Say("screenPermissionDetail", nil)
 }
 
 // ScreenPermissionDetail says "如果从未授权：在系统设置「隐私与安全性 → 录屏与系统录音」中打开 SnipGo …"
@@ -6292,7 +6290,7 @@ func (msgs Messages) ScreenPermissionDetail() string {
 // ScreenPermissionEnableHint says "请在系统弹窗点「允许」或在系统设置「录屏与系统录音」中打开新的 SnipGo …"
 // in the language the app shows.
 func ScreenPermissionEnableHint() string {
-	return i18n.Say(func(l string) string { return In(l).ScreenPermissionEnableHint() })
+	return Catalog.Say("screenPermissionEnableHint", nil)
 }
 
 // ScreenPermissionEnableHint says "请在系统弹窗点「允许」或在系统设置「录屏与系统录音」中打开新的 SnipGo …"
@@ -6304,7 +6302,7 @@ func (msgs Messages) ScreenPermissionEnableHint() string {
 // ScreenPermissionMessage says "SnipGo 当前没有可用的屏幕录制授权，无法截图与贴图。"
 // in the language the app shows.
 func ScreenPermissionMessage() string {
-	return i18n.Say(func(l string) string { return In(l).ScreenPermissionMessage() })
+	return Catalog.Say("screenPermissionMessage", nil)
 }
 
 // ScreenPermissionMessage says "SnipGo 当前没有可用的屏幕录制授权，无法截图与贴图。"
@@ -6316,7 +6314,7 @@ func (msgs Messages) ScreenPermissionMessage() string {
 // ScreenPermissionRelaunch says "已开启，重启 SnipGo"
 // in the language the app shows.
 func ScreenPermissionRelaunch() string {
-	return i18n.Say(func(l string) string { return In(l).ScreenPermissionRelaunch() })
+	return Catalog.Say("screenPermissionRelaunch", nil)
 }
 
 // ScreenPermissionRelaunch says "已开启，重启 SnipGo"
@@ -6328,7 +6326,7 @@ func (msgs Messages) ScreenPermissionRelaunch() string {
 // ScreenPermissionReset says "重置旧记录并重新授权"
 // in the language the app shows.
 func ScreenPermissionReset() string {
-	return i18n.Say(func(l string) string { return In(l).ScreenPermissionReset() })
+	return Catalog.Say("screenPermissionReset", nil)
 }
 
 // ScreenPermissionReset says "重置旧记录并重新授权"
@@ -6340,7 +6338,7 @@ func (msgs Messages) ScreenPermissionReset() string {
 // ScreenPermissionResetDone says "已清除旧签名记录并发起新授权请求。"
 // in the language the app shows.
 func ScreenPermissionResetDone() string {
-	return i18n.Say(func(l string) string { return In(l).ScreenPermissionResetDone() })
+	return Catalog.Say("screenPermissionResetDone", nil)
 }
 
 // ScreenPermissionResetDone says "已清除旧签名记录并发起新授权请求。"
@@ -6352,7 +6350,7 @@ func (msgs Messages) ScreenPermissionResetDone() string {
 // ScreenPermissionRestartTitle says "请开启开关后重启 SnipGo"
 // in the language the app shows.
 func ScreenPermissionRestartTitle() string {
-	return i18n.Say(func(l string) string { return In(l).ScreenPermissionRestartTitle() })
+	return Catalog.Say("screenPermissionRestartTitle", nil)
 }
 
 // ScreenPermissionRestartTitle says "请开启开关后重启 SnipGo"
@@ -6364,7 +6362,7 @@ func (msgs Messages) ScreenPermissionRestartTitle() string {
 // ScreenPermissionTitle says "需要屏幕录制权限"
 // in the language the app shows.
 func ScreenPermissionTitle() string {
-	return i18n.Say(func(l string) string { return In(l).ScreenPermissionTitle() })
+	return Catalog.Say("screenPermissionTitle", nil)
 }
 
 // ScreenPermissionTitle says "需要屏幕录制权限"
@@ -6376,7 +6374,7 @@ func (msgs Messages) ScreenPermissionTitle() string {
 // ScreenshotOCR says "截图识图 (OCR)"
 // in the language the app shows.
 func ScreenshotOCR() string {
-	return i18n.Say(func(l string) string { return In(l).ScreenshotOCR() })
+	return Catalog.Say("screenshotOCR", nil)
 }
 
 // ScreenshotOCR says "截图识图 (OCR)"
@@ -6388,7 +6386,7 @@ func (msgs Messages) ScreenshotOCR() string {
 // ScrollCaptureTip says "滚动长截图 (L)"
 // in the language the app shows.
 func ScrollCaptureTip() string {
-	return i18n.Say(func(l string) string { return In(l).ScrollCaptureTip() })
+	return Catalog.Say("scrollCaptureTip", nil)
 }
 
 // ScrollCaptureTip says "滚动长截图 (L)"
@@ -6400,7 +6398,7 @@ func (msgs Messages) ScrollCaptureTip() string {
 // ScrollCopied says "长截图已复制（{width}×{height} px）"
 // in the language the app shows.
 func ScrollCopied(width int, height int) string {
-	return i18n.Say(func(l string) string { return In(l).ScrollCopied(width, height) })
+	return Catalog.Say("scrollCopied", map[string]any{"width": width, "height": height})
 }
 
 // ScrollCopied says "长截图已复制（{width}×{height} px）"
@@ -6412,7 +6410,7 @@ func (msgs Messages) ScrollCopied(width int, height int) string {
 // ScrollInsideSelection says "请在绿框内缓慢向下滚动鼠标"
 // in the language the app shows.
 func ScrollInsideSelection() string {
-	return i18n.Say(func(l string) string { return In(l).ScrollInsideSelection() })
+	return Catalog.Say("scrollInsideSelection", nil)
 }
 
 // ScrollInsideSelection says "请在绿框内缓慢向下滚动鼠标"
@@ -6424,7 +6422,7 @@ func (msgs Messages) ScrollInsideSelection() string {
 // ScrollLengthLimit says "已达长度上限（{pixels} px）"
 // in the language the app shows.
 func ScrollLengthLimit(pixels int) string {
-	return i18n.Say(func(l string) string { return In(l).ScrollLengthLimit(pixels) })
+	return Catalog.Say("scrollLengthLimit", map[string]any{"pixels": pixels})
 }
 
 // ScrollLengthLimit says "已达长度上限（{pixels} px）"
@@ -6436,7 +6434,7 @@ func (msgs Messages) ScrollLengthLimit(pixels int) string {
 // ScrollStartHint says "{width} × {height} px · 向下滚轮开始拼接"
 // in the language the app shows.
 func ScrollStartHint(width int, height int) string {
-	return i18n.Say(func(l string) string { return In(l).ScrollStartHint(width, height) })
+	return Catalog.Say("scrollStartHint", map[string]any{"width": width, "height": height})
 }
 
 // ScrollStartHint says "{width} × {height} px · 向下滚轮开始拼接"
@@ -6448,7 +6446,7 @@ func (msgs Messages) ScrollStartHint(width int, height int) string {
 // ScrollStitched says "{width} × {height} px · {frames, plural, other {已拼接 # 帧}}"
 // in the language the app shows.
 func ScrollStitched(width int, height int, frames int) string {
-	return i18n.Say(func(l string) string { return In(l).ScrollStitched(width, height, frames) })
+	return Catalog.Say("scrollStitched", map[string]any{"width": width, "height": height, "frames": frames})
 }
 
 // ScrollStitched says "{width} × {height} px · {frames, plural, other {已拼接 # 帧}}"
@@ -6460,7 +6458,7 @@ func (msgs Messages) ScrollStitched(width int, height int, frames int) string {
 // ScrollingCapture says "滚动长截图"
 // in the language the app shows.
 func ScrollingCapture() string {
-	return i18n.Say(func(l string) string { return In(l).ScrollingCapture() })
+	return Catalog.Say("scrollingCapture", nil)
 }
 
 // ScrollingCapture says "滚动长截图"
@@ -6472,7 +6470,7 @@ func (msgs Messages) ScrollingCapture() string {
 // SeamlessErase says "无痕擦除"
 // in the language the app shows.
 func SeamlessErase() string {
-	return i18n.Say(func(l string) string { return In(l).SeamlessErase() })
+	return Catalog.Say("seamlessErase", nil)
 }
 
 // SeamlessErase says "无痕擦除"
@@ -6484,7 +6482,7 @@ func (msgs Messages) SeamlessErase() string {
 // SeamlessEraseShortcut says "无痕擦除 (9)"
 // in the language the app shows.
 func SeamlessEraseShortcut() string {
-	return i18n.Say(func(l string) string { return In(l).SeamlessEraseShortcut() })
+	return Catalog.Say("seamlessEraseShortcut", nil)
 }
 
 // SeamlessEraseShortcut says "无痕擦除 (9)"
@@ -6496,7 +6494,7 @@ func (msgs Messages) SeamlessEraseShortcut() string {
 // Seconds says "{seconds, plural, other {# 秒}}"
 // in the language the app shows.
 func Seconds(seconds int) string {
-	return i18n.Say(func(l string) string { return In(l).Seconds(seconds) })
+	return Catalog.Say("seconds", map[string]any{"seconds": seconds})
 }
 
 // Seconds says "{seconds, plural, other {# 秒}}"
@@ -6508,7 +6506,7 @@ func (msgs Messages) Seconds(seconds int) string {
 // SettingsRecovered says "设置文件损坏，已备份并恢复默认"
 // in the language the app shows.
 func SettingsRecovered() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsRecovered() })
+	return Catalog.Say("settingsRecovered", nil)
 }
 
 // SettingsRecovered says "设置文件损坏，已备份并恢复默认"
@@ -6520,7 +6518,7 @@ func (msgs Messages) SettingsRecovered() string {
 // SettingsSaveFailed says "⚠ 设置保存失败"
 // in the language the app shows.
 func SettingsSaveFailed() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSaveFailed() })
+	return Catalog.Say("settingsSaveFailed", nil)
 }
 
 // SettingsSaveFailed says "⚠ 设置保存失败"
@@ -6532,7 +6530,7 @@ func (msgs Messages) SettingsSaveFailed() string {
 // SettingsSaved says "✓ 已保存"
 // in the language the app shows.
 func SettingsSaved() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSaved() })
+	return Catalog.Say("settingsSaved", nil)
 }
 
 // SettingsSaved says "✓ 已保存"
@@ -6544,7 +6542,7 @@ func (msgs Messages) SettingsSaved() string {
 // SettingsWindowTitle says "SnipGo 偏好设置"
 // in the language the app shows.
 func SettingsWindowTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsWindowTitle() })
+	return Catalog.Say("settingsWindowTitle", nil)
 }
 
 // SettingsWindowTitle says "SnipGo 偏好设置"
@@ -6556,7 +6554,7 @@ func (msgs Messages) SettingsWindowTitle() string {
 // ShortcutActive says "✓ 快捷键已生效"
 // in the language the app shows.
 func ShortcutActive() string {
-	return i18n.Say(func(l string) string { return In(l).ShortcutActive() })
+	return Catalog.Say("shortcutActive", nil)
 }
 
 // ShortcutActive says "✓ 快捷键已生效"
@@ -6568,7 +6566,7 @@ func (msgs Messages) ShortcutActive() string {
 // ShortcutConflict says "快捷键冲突"
 // in the language the app shows.
 func ShortcutConflict() string {
-	return i18n.Say(func(l string) string { return In(l).ShortcutConflict() })
+	return Catalog.Say("shortcutConflict", nil)
 }
 
 // ShortcutConflict says "快捷键冲突"
@@ -6580,7 +6578,7 @@ func (msgs Messages) ShortcutConflict() string {
 // ShortcutConflicts says "快捷键被占用：{names}"
 // in the language the app shows.
 func ShortcutConflicts(names string) string {
-	return i18n.Say(func(l string) string { return In(l).ShortcutConflicts(names) })
+	return Catalog.Say("shortcutConflicts", map[string]any{"names": names})
 }
 
 // ShortcutConflicts says "快捷键被占用：{names}"
@@ -6592,7 +6590,7 @@ func (msgs Messages) ShortcutConflicts(names string) string {
 // ShortcutDefaultTip says "恢复默认：{shortcut}"
 // in the language the app shows.
 func ShortcutDefaultTip(shortcut string) string {
-	return i18n.Say(func(l string) string { return In(l).ShortcutDefaultTip(shortcut) })
+	return Catalog.Say("shortcutDefaultTip", map[string]any{"shortcut": shortcut})
 }
 
 // ShortcutDefaultTip says "恢复默认：{shortcut}"
@@ -6604,7 +6602,7 @@ func (msgs Messages) ShortcutDefaultTip(shortcut string) string {
 // ShortcutDuplicate says "与「{action}」冲突，请换一组"
 // in the language the app shows.
 func ShortcutDuplicate(action string) string {
-	return i18n.Say(func(l string) string { return In(l).ShortcutDuplicate(action) })
+	return Catalog.Say("shortcutDuplicate", map[string]any{"action": action})
 }
 
 // ShortcutDuplicate says "与「{action}」冲突，请换一组"
@@ -6616,7 +6614,7 @@ func (msgs Messages) ShortcutDuplicate(action string) string {
 // ShortcutIdleTip says "点击后直接按下新组合键"
 // in the language the app shows.
 func ShortcutIdleTip() string {
-	return i18n.Say(func(l string) string { return In(l).ShortcutIdleTip() })
+	return Catalog.Say("shortcutIdleTip", nil)
 }
 
 // ShortcutIdleTip says "点击后直接按下新组合键"
@@ -6628,7 +6626,7 @@ func (msgs Messages) ShortcutIdleTip() string {
 // ShortcutInstructions says "点击右侧按键后直接按下新组合键即可保存 · 按 Esc 取消录制"
 // in the language the app shows.
 func ShortcutInstructions() string {
-	return i18n.Say(func(l string) string { return In(l).ShortcutInstructions() })
+	return Catalog.Say("shortcutInstructions", nil)
 }
 
 // ShortcutInstructions says "点击右侧按键后直接按下新组合键即可保存 · 按 Esc 取消录制"
@@ -6640,7 +6638,7 @@ func (msgs Messages) ShortcutInstructions() string {
 // ShortcutModifierRequired says "请搭配 ⌘ / ⌃ / ⌥ 修饰键或使用 F1–F12"
 // in the language the app shows.
 func ShortcutModifierRequired() string {
-	return i18n.Say(func(l string) string { return In(l).ShortcutModifierRequired() })
+	return Catalog.Say("shortcutModifierRequired", nil)
 }
 
 // ShortcutModifierRequired says "请搭配 ⌘ / ⌃ / ⌥ 修饰键或使用 F1–F12"
@@ -6652,7 +6650,7 @@ func (msgs Messages) ShortcutModifierRequired() string {
 // ShortcutOccupied says "占用"
 // in the language the app shows.
 func ShortcutOccupied() string {
-	return i18n.Say(func(l string) string { return In(l).ShortcutOccupied() })
+	return Catalog.Say("shortcutOccupied", nil)
 }
 
 // ShortcutOccupied says "占用"
@@ -6664,7 +6662,7 @@ func (msgs Messages) ShortcutOccupied() string {
 // ShortcutPossiblyInUse says "快捷键 {shortcut} 可能已被系统或其他应用占用，请换一组"
 // in the language the app shows.
 func ShortcutPossiblyInUse(shortcut string) string {
-	return i18n.Say(func(l string) string { return In(l).ShortcutPossiblyInUse(shortcut) })
+	return Catalog.Say("shortcutPossiblyInUse", map[string]any{"shortcut": shortcut})
 }
 
 // ShortcutPossiblyInUse says "快捷键 {shortcut} 可能已被系统或其他应用占用，请换一组"
@@ -6676,7 +6674,7 @@ func (msgs Messages) ShortcutPossiblyInUse(shortcut string) string {
 // ShortcutRecordingTip says "按下新组合键，按 Esc 取消，点击退出录制"
 // in the language the app shows.
 func ShortcutRecordingTip() string {
-	return i18n.Say(func(l string) string { return In(l).ShortcutRecordingTip() })
+	return Catalog.Say("shortcutRecordingTip", nil)
 }
 
 // ShortcutRecordingTip says "按下新组合键，按 Esc 取消，点击退出录制"
@@ -6688,7 +6686,7 @@ func (msgs Messages) ShortcutRecordingTip() string {
 // ShortcutResetDone says "✓ 已恢复默认快捷键"
 // in the language the app shows.
 func ShortcutResetDone() string {
-	return i18n.Say(func(l string) string { return In(l).ShortcutResetDone() })
+	return Catalog.Say("shortcutResetDone", nil)
 }
 
 // ShortcutResetDone says "✓ 已恢复默认快捷键"
@@ -6700,7 +6698,7 @@ func (msgs Messages) ShortcutResetDone() string {
 // Shortcuts says "快捷键"
 // in the language the app shows.
 func Shortcuts() string {
-	return i18n.Say(func(l string) string { return In(l).Shortcuts() })
+	return Catalog.Say("shortcuts", nil)
 }
 
 // Shortcuts says "快捷键"
@@ -6712,7 +6710,7 @@ func (msgs Messages) Shortcuts() string {
 // ShowAllLinks says "展开全部链接"
 // in the language the app shows.
 func ShowAllLinks() string {
-	return i18n.Say(func(l string) string { return In(l).ShowAllLinks() })
+	return Catalog.Say("showAllLinks", nil)
 }
 
 // ShowAllLinks says "展开全部链接"
@@ -6724,7 +6722,7 @@ func (msgs Messages) ShowAllLinks() string {
 // ShowDateWatermark says "显示日期水印"
 // in the language the app shows.
 func ShowDateWatermark() string {
-	return i18n.Say(func(l string) string { return In(l).ShowDateWatermark() })
+	return Catalog.Say("showDateWatermark", nil)
 }
 
 // ShowDateWatermark says "显示日期水印"
@@ -6736,7 +6734,7 @@ func (msgs Messages) ShowDateWatermark() string {
 // ShowLinksCount says "{count, plural, other {展开全部 # 条}}"
 // in the language the app shows.
 func ShowLinksCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ShowLinksCount(count) })
+	return Catalog.Say("showLinksCount", map[string]any{"count": count})
 }
 
 // ShowLinksCount says "{count, plural, other {展开全部 # 条}}"
@@ -6748,7 +6746,7 @@ func (msgs Messages) ShowLinksCount(count int) string {
 // SingleWindow says "单窗"
 // in the language the app shows.
 func SingleWindow() string {
-	return i18n.Say(func(l string) string { return In(l).SingleWindow() })
+	return Catalog.Say("singleWindow", nil)
 }
 
 // SingleWindow says "单窗"
@@ -6760,7 +6758,7 @@ func (msgs Messages) SingleWindow() string {
 // SingleWindowSize says "{dimensions} · 独立单窗"
 // in the language the app shows.
 func SingleWindowSize(dimensions string) string {
-	return i18n.Say(func(l string) string { return In(l).SingleWindowSize(dimensions) })
+	return Catalog.Say("singleWindowSize", map[string]any{"dimensions": dimensions})
 }
 
 // SingleWindowSize says "{dimensions} · 独立单窗"
@@ -6772,7 +6770,7 @@ func (msgs Messages) SingleWindowSize(dimensions string) string {
 // SingleWindowToolTip says "纯净单窗抠图（去壁纸遮挡）(W)"
 // in the language the app shows.
 func SingleWindowToolTip() string {
-	return i18n.Say(func(l string) string { return In(l).SingleWindowToolTip() })
+	return Catalog.Say("singleWindowToolTip", nil)
 }
 
 // SingleWindowToolTip says "纯净单窗抠图（去壁纸遮挡）(W)"
@@ -6784,7 +6782,7 @@ func (msgs Messages) SingleWindowToolTip() string {
 // Skip says "跳过"
 // in the language the app shows.
 func Skip() string {
-	return i18n.Say(func(l string) string { return In(l).Skip() })
+	return Catalog.Say("skip", nil)
 }
 
 // Skip says "跳过"
@@ -6796,7 +6794,7 @@ func (msgs Messages) Skip() string {
 // SkipVersionTip says "跳过此版本，以后不再自动弹窗提示"
 // in the language the app shows.
 func SkipVersionTip() string {
-	return i18n.Say(func(l string) string { return In(l).SkipVersionTip() })
+	return Catalog.Say("skipVersionTip", nil)
 }
 
 // SkipVersionTip says "跳过此版本，以后不再自动弹窗提示"
@@ -6808,7 +6806,7 @@ func (msgs Messages) SkipVersionTip() string {
 // SkippedVersion says "已跳过版本：{version}"
 // in the language the app shows.
 func SkippedVersion(version string) string {
-	return i18n.Say(func(l string) string { return In(l).SkippedVersion(version) })
+	return Catalog.Say("skippedVersion", map[string]any{"version": version})
 }
 
 // SkippedVersion says "已跳过版本：{version}"
@@ -6820,7 +6818,7 @@ func (msgs Messages) SkippedVersion(version string) string {
 // SnipGoUpToDate says "SnipGo 已是最新版本"
 // in the language the app shows.
 func SnipGoUpToDate() string {
-	return i18n.Say(func(l string) string { return In(l).SnipGoUpToDate() })
+	return Catalog.Say("snipGoUpToDate", nil)
 }
 
 // SnipGoUpToDate says "SnipGo 已是最新版本"
@@ -6832,7 +6830,7 @@ func (msgs Messages) SnipGoUpToDate() string {
 // SoftwareUpdates says "软件更新"
 // in the language the app shows.
 func SoftwareUpdates() string {
-	return i18n.Say(func(l string) string { return In(l).SoftwareUpdates() })
+	return Catalog.Say("softwareUpdates", nil)
 }
 
 // SoftwareUpdates says "软件更新"
@@ -6844,7 +6842,7 @@ func (msgs Messages) SoftwareUpdates() string {
 // SourceText says "源码"
 // in the language the app shows.
 func SourceText() string {
-	return i18n.Say(func(l string) string { return In(l).SourceText() })
+	return Catalog.Say("sourceText", nil)
 }
 
 // SourceText says "源码"
@@ -6856,7 +6854,7 @@ func (msgs Messages) SourceText() string {
 // Spotlight says "聚光"
 // in the language the app shows.
 func Spotlight() string {
-	return i18n.Say(func(l string) string { return In(l).Spotlight() })
+	return Catalog.Say("spotlight", nil)
 }
 
 // Spotlight says "聚光"
@@ -6868,7 +6866,7 @@ func (msgs Messages) Spotlight() string {
 // SpotlightToolTip says "聚光灯高亮 (8)"
 // in the language the app shows.
 func SpotlightToolTip() string {
-	return i18n.Say(func(l string) string { return In(l).SpotlightToolTip() })
+	return Catalog.Say("spotlightToolTip", nil)
 }
 
 // SpotlightToolTip says "聚光灯高亮 (8)"
@@ -6880,7 +6878,7 @@ func (msgs Messages) SpotlightToolTip() string {
 // StageUpdate says "正在解包并准备原子替换…"
 // in the language the app shows.
 func StageUpdate() string {
-	return i18n.Say(func(l string) string { return In(l).StageUpdate() })
+	return Catalog.Say("stageUpdate", nil)
 }
 
 // StageUpdate says "正在解包并准备原子替换…"
@@ -6892,7 +6890,7 @@ func (msgs Messages) StageUpdate() string {
 // StageUpdateDetail says "准备就绪后可一键平滑重启"
 // in the language the app shows.
 func StageUpdateDetail() string {
-	return i18n.Say(func(l string) string { return In(l).StageUpdateDetail() })
+	return Catalog.Say("stageUpdateDetail", nil)
 }
 
 // StageUpdateDetail says "准备就绪后可一键平滑重启"
@@ -6904,7 +6902,7 @@ func (msgs Messages) StageUpdateDetail() string {
 // Standard says "标准"
 // in the language the app shows.
 func Standard() string {
-	return i18n.Say(func(l string) string { return In(l).Standard() })
+	return Catalog.Say("standard", nil)
 }
 
 // Standard says "标准"
@@ -6916,7 +6914,7 @@ func (msgs Messages) Standard() string {
 // StartNow says "立即开始"
 // in the language the app shows.
 func StartNow() string {
-	return i18n.Say(func(l string) string { return In(l).StartNow() })
+	return Catalog.Say("startNow", nil)
 }
 
 // StartNow says "立即开始"
@@ -6928,7 +6926,7 @@ func (msgs Messages) StartNow() string {
 // StartRecordingNow says "立即开始录屏"
 // in the language the app shows.
 func StartRecordingNow() string {
-	return i18n.Say(func(l string) string { return In(l).StartRecordingNow() })
+	return Catalog.Say("startRecordingNow", nil)
 }
 
 // StartRecordingNow says "立即开始录屏"
@@ -6940,7 +6938,7 @@ func (msgs Messages) StartRecordingNow() string {
 // StartupFrame says "启动画面"
 // in the language the app shows.
 func StartupFrame() string {
-	return i18n.Say(func(l string) string { return In(l).StartupFrame() })
+	return Catalog.Say("startupFrame", nil)
 }
 
 // StartupFrame says "启动画面"
@@ -6952,7 +6950,7 @@ func (msgs Messages) StartupFrame() string {
 // StartupFrameUnavailable says "未能保留启动画面，已继续实时截图"
 // in the language the app shows.
 func StartupFrameUnavailable() string {
-	return i18n.Say(func(l string) string { return In(l).StartupFrameUnavailable() })
+	return Catalog.Say("startupFrameUnavailable", nil)
 }
 
 // StartupFrameUnavailable says "未能保留启动画面，已继续实时截图"
@@ -6964,7 +6962,7 @@ func (msgs Messages) StartupFrameUnavailable() string {
 // StepNumber says "序号"
 // in the language the app shows.
 func StepNumber() string {
-	return i18n.Say(func(l string) string { return In(l).StepNumber() })
+	return Catalog.Say("stepNumber", nil)
 }
 
 // StepNumber says "序号"
@@ -6976,7 +6974,7 @@ func (msgs Messages) StepNumber() string {
 // StepNumberShortcut says "序号 (5)"
 // in the language the app shows.
 func StepNumberShortcut() string {
-	return i18n.Say(func(l string) string { return In(l).StepNumberShortcut() })
+	return Catalog.Say("stepNumberShortcut", nil)
 }
 
 // StepNumberShortcut says "序号 (5)"
@@ -6988,7 +6986,7 @@ func (msgs Messages) StepNumberShortcut() string {
 // StepNumberToolTip says "自动步骤序号 (5)"
 // in the language the app shows.
 func StepNumberToolTip() string {
-	return i18n.Say(func(l string) string { return In(l).StepNumberToolTip() })
+	return Catalog.Say("stepNumberToolTip", nil)
 }
 
 // StepNumberToolTip says "自动步骤序号 (5)"
@@ -7000,7 +6998,7 @@ func (msgs Messages) StepNumberToolTip() string {
 // StitchPinsHorizontal says "横向拼接所有贴图为一张图"
 // in the language the app shows.
 func StitchPinsHorizontal() string {
-	return i18n.Say(func(l string) string { return In(l).StitchPinsHorizontal() })
+	return Catalog.Say("stitchPinsHorizontal", nil)
 }
 
 // StitchPinsHorizontal says "横向拼接所有贴图为一张图"
@@ -7012,7 +7010,7 @@ func (msgs Messages) StitchPinsHorizontal() string {
 // StitchPinsVertical says "纵向拼接所有贴图为一张图"
 // in the language the app shows.
 func StitchPinsVertical() string {
-	return i18n.Say(func(l string) string { return In(l).StitchPinsVertical() })
+	return Catalog.Say("stitchPinsVertical", nil)
 }
 
 // StitchPinsVertical says "纵向拼接所有贴图为一张图"
@@ -7024,7 +7022,7 @@ func (msgs Messages) StitchPinsVertical() string {
 // StitchedPins says "{count, plural, other {已拼接 # 张贴图并复制到剪贴板}}"
 // in the language the app shows.
 func StitchedPins(count int) string {
-	return i18n.Say(func(l string) string { return In(l).StitchedPins(count) })
+	return Catalog.Say("stitchedPins", map[string]any{"count": count})
 }
 
 // StitchedPins says "{count, plural, other {已拼接 # 张贴图并复制到剪贴板}}"
@@ -7036,7 +7034,7 @@ func (msgs Messages) StitchedPins(count int) string {
 // Stitching says "拼接中"
 // in the language the app shows.
 func Stitching() string {
-	return i18n.Say(func(l string) string { return In(l).Stitching() })
+	return Catalog.Say("stitching", nil)
 }
 
 // Stitching says "拼接中"
@@ -7048,7 +7046,7 @@ func (msgs Messages) Stitching() string {
 // StitchingPins says "正在拼接贴图…"
 // in the language the app shows.
 func StitchingPins() string {
-	return i18n.Say(func(l string) string { return In(l).StitchingPins() })
+	return Catalog.Say("stitchingPins", nil)
 }
 
 // StitchingPins says "正在拼接贴图…"
@@ -7060,7 +7058,7 @@ func (msgs Messages) StitchingPins() string {
 // Stop says "停止"
 // in the language the app shows.
 func Stop() string {
-	return i18n.Say(func(l string) string { return In(l).Stop() })
+	return Catalog.Say("stop", nil)
 }
 
 // Stop says "停止"
@@ -7072,7 +7070,7 @@ func (msgs Messages) Stop() string {
 // StopAgentRecording says "停止 Agent 录制"
 // in the language the app shows.
 func StopAgentRecording() string {
-	return i18n.Say(func(l string) string { return In(l).StopAgentRecording() })
+	return Catalog.Say("stopAgentRecording", nil)
 }
 
 // StopAgentRecording says "停止 Agent 录制"
@@ -7084,7 +7082,7 @@ func (msgs Messages) StopAgentRecording() string {
 // StopRecordingClock says "停止录制（{time}）"
 // in the language the app shows.
 func StopRecordingClock(time_ string) string {
-	return i18n.Say(func(l string) string { return In(l).StopRecordingClock(time_) })
+	return Catalog.Say("stopRecordingClock", map[string]any{"time": time_})
 }
 
 // StopRecordingClock says "停止录制（{time}）"
@@ -7096,7 +7094,7 @@ func (msgs Messages) StopRecordingClock(time_ string) string {
 // StopRecordingGlobalTip says "停止录制（全局 {shortcut} / 聚焦时 Enter）"
 // in the language the app shows.
 func StopRecordingGlobalTip(shortcut string) string {
-	return i18n.Say(func(l string) string { return In(l).StopRecordingGlobalTip(shortcut) })
+	return Catalog.Say("stopRecordingGlobalTip", map[string]any{"shortcut": shortcut})
 }
 
 // StopRecordingGlobalTip says "停止录制（全局 {shortcut} / 聚焦时 Enter）"
@@ -7108,7 +7106,7 @@ func (msgs Messages) StopRecordingGlobalTip(shortcut string) string {
 // StopRecordingTip says "停止录制（聚焦时 Enter）"
 // in the language the app shows.
 func StopRecordingTip() string {
-	return i18n.Say(func(l string) string { return In(l).StopRecordingTip() })
+	return Catalog.Say("stopRecordingTip", nil)
 }
 
 // StopRecordingTip says "停止录制（聚焦时 Enter）"
@@ -7120,7 +7118,7 @@ func (msgs Messages) StopRecordingTip() string {
 // StrokeFine says "细"
 // in the language the app shows.
 func StrokeFine() string {
-	return i18n.Say(func(l string) string { return In(l).StrokeFine() })
+	return Catalog.Say("strokeFine", nil)
 }
 
 // StrokeFine says "细"
@@ -7132,7 +7130,7 @@ func (msgs Messages) StrokeFine() string {
 // StrokeFineTip says "细笔画"
 // in the language the app shows.
 func StrokeFineTip() string {
-	return i18n.Say(func(l string) string { return In(l).StrokeFineTip() })
+	return Catalog.Say("strokeFineTip", nil)
 }
 
 // StrokeFineTip says "细笔画"
@@ -7144,7 +7142,7 @@ func (msgs Messages) StrokeFineTip() string {
 // StrokeMedium says "中"
 // in the language the app shows.
 func StrokeMedium() string {
-	return i18n.Say(func(l string) string { return In(l).StrokeMedium() })
+	return Catalog.Say("strokeMedium", nil)
 }
 
 // StrokeMedium says "中"
@@ -7156,7 +7154,7 @@ func (msgs Messages) StrokeMedium() string {
 // StrokeMediumTip says "中笔画"
 // in the language the app shows.
 func StrokeMediumTip() string {
-	return i18n.Say(func(l string) string { return In(l).StrokeMediumTip() })
+	return Catalog.Say("strokeMediumTip", nil)
 }
 
 // StrokeMediumTip says "中笔画"
@@ -7168,7 +7166,7 @@ func (msgs Messages) StrokeMediumTip() string {
 // StrokeThick says "粗"
 // in the language the app shows.
 func StrokeThick() string {
-	return i18n.Say(func(l string) string { return In(l).StrokeThick() })
+	return Catalog.Say("strokeThick", nil)
 }
 
 // StrokeThick says "粗"
@@ -7180,7 +7178,7 @@ func (msgs Messages) StrokeThick() string {
 // StrokeThickTip says "粗笔画"
 // in the language the app shows.
 func StrokeThickTip() string {
-	return i18n.Say(func(l string) string { return In(l).StrokeThickTip() })
+	return Catalog.Say("strokeThickTip", nil)
 }
 
 // StrokeThickTip says "粗笔画"
@@ -7192,7 +7190,7 @@ func (msgs Messages) StrokeThickTip() string {
 // SubjectCutout says "主体抠图"
 // in the language the app shows.
 func SubjectCutout() string {
-	return i18n.Say(func(l string) string { return In(l).SubjectCutout() })
+	return Catalog.Say("subjectCutout", nil)
 }
 
 // SubjectCutout says "主体抠图"
@@ -7204,7 +7202,7 @@ func (msgs Messages) SubjectCutout() string {
 // SubjectCutoutFailed says "主体抠图失败"
 // in the language the app shows.
 func SubjectCutoutFailed() string {
-	return i18n.Say(func(l string) string { return In(l).SubjectCutoutFailed() })
+	return Catalog.Say("subjectCutoutFailed", nil)
 }
 
 // SubjectCutoutFailed says "主体抠图失败"
@@ -7216,7 +7214,7 @@ func (msgs Messages) SubjectCutoutFailed() string {
 // SwitchColorFormat says "切换取色格式"
 // in the language the app shows.
 func SwitchColorFormat() string {
-	return i18n.Say(func(l string) string { return In(l).SwitchColorFormat() })
+	return Catalog.Say("switchColorFormat", nil)
 }
 
 // SwitchColorFormat says "切换取色格式"
@@ -7228,7 +7226,7 @@ func (msgs Messages) SwitchColorFormat() string {
 // SwitchMic says "切换麦克风…"
 // in the language the app shows.
 func SwitchMic() string {
-	return i18n.Say(func(l string) string { return In(l).SwitchMic() })
+	return Catalog.Say("switchMic", nil)
 }
 
 // SwitchMic says "切换麦克风…"
@@ -7240,7 +7238,7 @@ func (msgs Messages) SwitchMic() string {
 // SwitchSystemAudio says "切换系统音…"
 // in the language the app shows.
 func SwitchSystemAudio() string {
-	return i18n.Say(func(l string) string { return In(l).SwitchSystemAudio() })
+	return Catalog.Say("switchSystemAudio", nil)
 }
 
 // SwitchSystemAudio says "切换系统音…"
@@ -7252,7 +7250,7 @@ func (msgs Messages) SwitchSystemAudio() string {
 // SystemAudio says "系统音"
 // in the language the app shows.
 func SystemAudio() string {
-	return i18n.Say(func(l string) string { return In(l).SystemAudio() })
+	return Catalog.Say("systemAudio", nil)
 }
 
 // SystemAudio says "系统音"
@@ -7264,7 +7262,7 @@ func (msgs Messages) SystemAudio() string {
 // SystemAudioAndMic says "系统音 + 麦克风"
 // in the language the app shows.
 func SystemAudioAndMic() string {
-	return i18n.Say(func(l string) string { return In(l).SystemAudioAndMic() })
+	return Catalog.Say("systemAudioAndMic", nil)
 }
 
 // SystemAudioAndMic says "系统音 + 麦克风"
@@ -7276,7 +7274,7 @@ func (msgs Messages) SystemAudioAndMic() string {
 // SystemAudioMicFailed says "系统音 · 开麦失败"
 // in the language the app shows.
 func SystemAudioMicFailed() string {
-	return i18n.Say(func(l string) string { return In(l).SystemAudioMicFailed() })
+	return Catalog.Say("systemAudioMicFailed", nil)
 }
 
 // SystemAudioMicFailed says "系统音 · 开麦失败"
@@ -7288,7 +7286,7 @@ func (msgs Messages) SystemAudioMicFailed() string {
 // Table says "表格"
 // in the language the app shows.
 func Table() string {
-	return i18n.Say(func(l string) string { return In(l).Table() })
+	return Catalog.Say("table", nil)
 }
 
 // Table says "表格"
@@ -7300,7 +7298,7 @@ func (msgs Messages) Table() string {
 // TableTSV says "表格 TSV"
 // in the language the app shows.
 func TableTSV() string {
-	return i18n.Say(func(l string) string { return In(l).TableTSV() })
+	return Catalog.Say("tableTSV", nil)
 }
 
 // TableTSV says "表格 TSV"
@@ -7312,7 +7310,7 @@ func (msgs Messages) TableTSV() string {
 // Template says "模板"
 // in the language the app shows.
 func Template() string {
-	return i18n.Say(func(l string) string { return In(l).Template() })
+	return Catalog.Say("template", nil)
 }
 
 // Template says "模板"
@@ -7324,7 +7322,7 @@ func (msgs Messages) Template() string {
 // TemplateBackdrop says "光影画布"
 // in the language the app shows.
 func TemplateBackdrop() string {
-	return i18n.Say(func(l string) string { return In(l).TemplateBackdrop() })
+	return Catalog.Say("templateBackdrop", nil)
 }
 
 // TemplateBackdrop says "光影画布"
@@ -7336,7 +7334,7 @@ func (msgs Messages) TemplateBackdrop() string {
 // TemplateBackdropDescription says "渐变画布 · 玻璃画框"
 // in the language the app shows.
 func TemplateBackdropDescription() string {
-	return i18n.Say(func(l string) string { return In(l).TemplateBackdropDescription() })
+	return Catalog.Say("templateBackdropDescription", nil)
 }
 
 // TemplateBackdropDescription says "渐变画布 · 玻璃画框"
@@ -7348,7 +7346,7 @@ func (msgs Messages) TemplateBackdropDescription() string {
 // TemplateCopied says "模板成图已复制到剪贴板"
 // in the language the app shows.
 func TemplateCopied() string {
-	return i18n.Say(func(l string) string { return In(l).TemplateCopied() })
+	return Catalog.Say("templateCopied", nil)
 }
 
 // TemplateCopied says "模板成图已复制到剪贴板"
@@ -7360,7 +7358,7 @@ func (msgs Messages) TemplateCopied() string {
 // TemplateEditorial says "刊物卡片"
 // in the language the app shows.
 func TemplateEditorial() string {
-	return i18n.Say(func(l string) string { return In(l).TemplateEditorial() })
+	return Catalog.Say("templateEditorial", nil)
 }
 
 // TemplateEditorial says "刊物卡片"
@@ -7372,7 +7370,7 @@ func (msgs Messages) TemplateEditorial() string {
 // TemplateEditorialDescription says "刊物标题 · 引用配文"
 // in the language the app shows.
 func TemplateEditorialDescription() string {
-	return i18n.Say(func(l string) string { return In(l).TemplateEditorialDescription() })
+	return Catalog.Say("templateEditorialDescription", nil)
 }
 
 // TemplateEditorialDescription says "刊物标题 · 引用配文"
@@ -7384,7 +7382,7 @@ func (msgs Messages) TemplateEditorialDescription() string {
 // TemplateExportFailed says "无法导出模板图像"
 // in the language the app shows.
 func TemplateExportFailed() string {
-	return i18n.Say(func(l string) string { return In(l).TemplateExportFailed() })
+	return Catalog.Say("templateExportFailed", nil)
 }
 
 // TemplateExportFailed says "无法导出模板图像"
@@ -7396,7 +7394,7 @@ func (msgs Messages) TemplateExportFailed() string {
 // TemplateExporting says "正在导出…"
 // in the language the app shows.
 func TemplateExporting() string {
-	return i18n.Say(func(l string) string { return In(l).TemplateExporting() })
+	return Catalog.Say("templateExporting", nil)
 }
 
 // TemplateExporting says "正在导出…"
@@ -7408,7 +7406,7 @@ func (msgs Messages) TemplateExporting() string {
 // TemplateHistoryEntry says "套模板历史 {index}"
 // in the language the app shows.
 func TemplateHistoryEntry(index int) string {
-	return i18n.Say(func(l string) string { return In(l).TemplateHistoryEntry(index) })
+	return Catalog.Say("templateHistoryEntry", map[string]any{"index": index})
 }
 
 // TemplateHistoryEntry says "套模板历史 {index}"
@@ -7420,7 +7418,7 @@ func (msgs Messages) TemplateHistoryEntry(index int) string {
 // TemplateImageCopiedSize says "✓ 已复制 · {width}×{height} px"
 // in the language the app shows.
 func TemplateImageCopiedSize(width int, height int) string {
-	return i18n.Say(func(l string) string { return In(l).TemplateImageCopiedSize(width, height) })
+	return Catalog.Say("templateImageCopiedSize", map[string]any{"width": width, "height": height})
 }
 
 // TemplateImageCopiedSize says "✓ 已复制 · {width}×{height} px"
@@ -7432,7 +7430,7 @@ func (msgs Messages) TemplateImageCopiedSize(width int, height int) string {
 // TemplatePinned says "✓ 已钉为悬浮贴图"
 // in the language the app shows.
 func TemplatePinned() string {
-	return i18n.Say(func(l string) string { return In(l).TemplatePinned() })
+	return Catalog.Say("templatePinned", nil)
 }
 
 // TemplatePinned says "✓ 已钉为悬浮贴图"
@@ -7444,7 +7442,7 @@ func (msgs Messages) TemplatePinned() string {
 // TemplatePreviewDimensions says "{info} · 约 {width}×{height} px"
 // in the language the app shows.
 func TemplatePreviewDimensions(info string, width int, height int) string {
-	return i18n.Say(func(l string) string { return In(l).TemplatePreviewDimensions(info, width, height) })
+	return Catalog.Say("templatePreviewDimensions", map[string]any{"info": info, "width": width, "height": height})
 }
 
 // TemplatePreviewDimensions says "{info} · 约 {width}×{height} px"
@@ -7456,7 +7454,7 @@ func (msgs Messages) TemplatePreviewDimensions(info string, width int, height in
 // TemplateReview says "评审工单"
 // in the language the app shows.
 func TemplateReview() string {
-	return i18n.Say(func(l string) string { return In(l).TemplateReview() })
+	return Catalog.Say("templateReview", nil)
 }
 
 // TemplateReview says "评审工单"
@@ -7468,7 +7466,7 @@ func (msgs Messages) TemplateReview() string {
 // TemplateReviewDescription says "状态标记 · 评审意见"
 // in the language the app shows.
 func TemplateReviewDescription() string {
-	return i18n.Say(func(l string) string { return In(l).TemplateReviewDescription() })
+	return Catalog.Say("templateReviewDescription", nil)
 }
 
 // TemplateReviewDescription says "状态标记 · 评审意见"
@@ -7480,7 +7478,7 @@ func (msgs Messages) TemplateReviewDescription() string {
 // TemplateSaving says "✓ 已触发保存"
 // in the language the app shows.
 func TemplateSaving() string {
-	return i18n.Say(func(l string) string { return In(l).TemplateSaving() })
+	return Catalog.Say("templateSaving", nil)
 }
 
 // TemplateSaving says "✓ 已触发保存"
@@ -7492,7 +7490,7 @@ func (msgs Messages) TemplateSaving() string {
 // TemplateSpotlight says "发布分栏"
 // in the language the app shows.
 func TemplateSpotlight() string {
-	return i18n.Say(func(l string) string { return In(l).TemplateSpotlight() })
+	return Catalog.Say("templateSpotlight", nil)
 }
 
 // TemplateSpotlight says "发布分栏"
@@ -7504,7 +7502,7 @@ func (msgs Messages) TemplateSpotlight() string {
 // TemplateSpotlightDescription says "发布标题 · 双栏展示"
 // in the language the app shows.
 func TemplateSpotlightDescription() string {
-	return i18n.Say(func(l string) string { return In(l).TemplateSpotlightDescription() })
+	return Catalog.Say("templateSpotlightDescription", nil)
 }
 
 // TemplateSpotlightDescription says "发布标题 · 双栏展示"
@@ -7516,7 +7514,7 @@ func (msgs Messages) TemplateSpotlightDescription() string {
 // TemplateStyle says "模板样式"
 // in the language the app shows.
 func TemplateStyle() string {
-	return i18n.Say(func(l string) string { return In(l).TemplateStyle() })
+	return Catalog.Say("templateStyle", nil)
 }
 
 // TemplateStyle says "模板样式"
@@ -7528,7 +7526,7 @@ func (msgs Messages) TemplateStyle() string {
 // TemplateTerminal says "终端展台"
 // in the language the app shows.
 func TemplateTerminal() string {
-	return i18n.Say(func(l string) string { return In(l).TemplateTerminal() })
+	return Catalog.Say("templateTerminal", nil)
 }
 
 // TemplateTerminal says "终端展台"
@@ -7540,7 +7538,7 @@ func (msgs Messages) TemplateTerminal() string {
 // TemplateTerminalDescription says "终端窗口 · 状态栏"
 // in the language the app shows.
 func TemplateTerminalDescription() string {
-	return i18n.Say(func(l string) string { return In(l).TemplateTerminalDescription() })
+	return Catalog.Say("templateTerminalDescription", nil)
 }
 
 // TemplateTerminalDescription says "终端窗口 · 状态栏"
@@ -7552,7 +7550,7 @@ func (msgs Messages) TemplateTerminalDescription() string {
 // TemplateToolTip says "套用便签 / 拍立得 / 浏览器 / 分享卡等模板 (B)"
 // in the language the app shows.
 func TemplateToolTip() string {
-	return i18n.Say(func(l string) string { return In(l).TemplateToolTip() })
+	return Catalog.Say("templateToolTip", nil)
 }
 
 // TemplateToolTip says "套用便签 / 拍立得 / 浏览器 / 分享卡等模板 (B)"
@@ -7564,7 +7562,7 @@ func (msgs Messages) TemplateToolTip() string {
 // TemplateWindow says "原生窗口"
 // in the language the app shows.
 func TemplateWindow() string {
-	return i18n.Say(func(l string) string { return In(l).TemplateWindow() })
+	return Catalog.Say("templateWindow", nil)
 }
 
 // TemplateWindow says "原生窗口"
@@ -7576,7 +7574,7 @@ func (msgs Messages) TemplateWindow() string {
 // TemplateWindowDescription says "窗口顶栏 · 独立注脚"
 // in the language the app shows.
 func TemplateWindowDescription() string {
-	return i18n.Say(func(l string) string { return In(l).TemplateWindowDescription() })
+	return Catalog.Say("templateWindowDescription", nil)
 }
 
 // TemplateWindowDescription says "窗口顶栏 · 独立注脚"
@@ -7588,7 +7586,7 @@ func (msgs Messages) TemplateWindowDescription() string {
 // TemplateWindowTitle says "SnipGo 套模板"
 // in the language the app shows.
 func TemplateWindowTitle() string {
-	return i18n.Say(func(l string) string { return In(l).TemplateWindowTitle() })
+	return Catalog.Say("templateWindowTitle", nil)
 }
 
 // TemplateWindowTitle says "SnipGo 套模板"
@@ -7600,7 +7598,7 @@ func (msgs Messages) TemplateWindowTitle() string {
 // Text says "文字"
 // in the language the app shows.
 func Text() string {
-	return i18n.Say(func(l string) string { return In(l).Text() })
+	return Catalog.Say("text", nil)
 }
 
 // Text says "文字"
@@ -7612,7 +7610,7 @@ func (msgs Messages) Text() string {
 // TextToolTip says "文字批注 (7)"
 // in the language the app shows.
 func TextToolTip() string {
-	return i18n.Say(func(l string) string { return In(l).TextToolTip() })
+	return Catalog.Say("textToolTip", nil)
 }
 
 // TextToolTip says "文字批注 (7)"
@@ -7624,7 +7622,7 @@ func (msgs Messages) TextToolTip() string {
 // ThemeBlueWindow says "极光深窗"
 // in the language the app shows.
 func ThemeBlueWindow() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeBlueWindow() })
+	return Catalog.Say("themeBlueWindow", nil)
 }
 
 // ThemeBlueWindow says "极光深窗"
@@ -7636,7 +7634,7 @@ func (msgs Messages) ThemeBlueWindow() string {
 // ThemeDuskBlue says "极光暮蓝"
 // in the language the app shows.
 func ThemeDuskBlue() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeDuskBlue() })
+	return Catalog.Say("themeDuskBlue", nil)
 }
 
 // ThemeDuskBlue says "极光暮蓝"
@@ -7648,7 +7646,7 @@ func (msgs Messages) ThemeDuskBlue() string {
 // ThemeEmerald says "翡翠极客"
 // in the language the app shows.
 func ThemeEmerald() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeEmerald() })
+	return Catalog.Say("themeEmerald", nil)
 }
 
 // ThemeEmerald says "翡翠极客"
@@ -7660,7 +7658,7 @@ func (msgs Messages) ThemeEmerald() string {
 // ThemeFixed says "已修复"
 // in the language the app shows.
 func ThemeFixed() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeFixed() })
+	return Catalog.Say("themeFixed", nil)
 }
 
 // ThemeFixed says "已修复"
@@ -7672,7 +7670,7 @@ func (msgs Messages) ThemeFixed() string {
 // ThemeForReview says "待评审"
 // in the language the app shows.
 func ThemeForReview() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeForReview() })
+	return Catalog.Say("themeForReview", nil)
 }
 
 // ThemeForReview says "待评审"
@@ -7684,7 +7682,7 @@ func (msgs Messages) ThemeForReview() string {
 // ThemeFrostedNight says "暗夜磨砂"
 // in the language the app shows.
 func ThemeFrostedNight() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeFrostedNight() })
+	return Catalog.Say("themeFrostedNight", nil)
 }
 
 // ThemeFrostedNight says "暗夜磨砂"
@@ -7696,7 +7694,7 @@ func (msgs Messages) ThemeFrostedNight() string {
 // ThemeGlacier says "冰川雾青"
 // in the language the app shows.
 func ThemeGlacier() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeGlacier() })
+	return Catalog.Say("themeGlacier", nil)
 }
 
 // ThemeGlacier says "冰川雾青"
@@ -7708,7 +7706,7 @@ func (msgs Messages) ThemeGlacier() string {
 // ThemeGraphite says "石墨极简"
 // in the language the app shows.
 func ThemeGraphite() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeGraphite() })
+	return Catalog.Say("themeGraphite", nil)
 }
 
 // ThemeGraphite says "石墨极简"
@@ -7720,7 +7718,7 @@ func (msgs Messages) ThemeGraphite() string {
 // ThemeIssue says "问题"
 // in the language the app shows.
 func ThemeIssue() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeIssue() })
+	return Catalog.Say("themeIssue", nil)
 }
 
 // ThemeIssue says "问题"
@@ -7732,7 +7730,7 @@ func (msgs Messages) ThemeIssue() string {
 // ThemeIvory says "象牙刊物"
 // in the language the app shows.
 func ThemeIvory() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeIvory() })
+	return Catalog.Say("themeIvory", nil)
 }
 
 // ThemeIvory says "象牙刊物"
@@ -7744,7 +7742,7 @@ func (msgs Messages) ThemeIvory() string {
 // ThemeMidnightGraphite says "暗夜石墨"
 // in the language the app shows.
 func ThemeMidnightGraphite() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeMidnightGraphite() })
+	return Catalog.Say("themeMidnightGraphite", nil)
 }
 
 // ThemeMidnightGraphite says "暗夜石墨"
@@ -7756,7 +7754,7 @@ func (msgs Messages) ThemeMidnightGraphite() string {
 // ThemeMinimalWhite says "极简纯净"
 // in the language the app shows.
 func ThemeMinimalWhite() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeMinimalWhite() })
+	return Catalog.Say("themeMinimalWhite", nil)
 }
 
 // ThemeMinimalWhite says "极简纯净"
@@ -7768,7 +7766,7 @@ func (msgs Messages) ThemeMinimalWhite() string {
 // ThemeNightPurple says "Ray暗夜紫"
 // in the language the app shows.
 func ThemeNightPurple() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeNightPurple() })
+	return Catalog.Say("themeNightPurple", nil)
 }
 
 // ThemeNightPurple says "Ray暗夜紫"
@@ -7780,7 +7778,7 @@ func (msgs Messages) ThemeNightPurple() string {
 // ThemeNote says "说明"
 // in the language the app shows.
 func ThemeNote() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeNote() })
+	return Catalog.Say("themeNote", nil)
 }
 
 // ThemeNote says "说明"
@@ -7792,7 +7790,7 @@ func (msgs Messages) ThemeNote() string {
 // ThemeObsidian says "曜石特辑"
 // in the language the app shows.
 func ThemeObsidian() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeObsidian() })
+	return Catalog.Say("themeObsidian", nil)
 }
 
 // ThemeObsidian says "曜石特辑"
@@ -7804,7 +7802,7 @@ func (msgs Messages) ThemeObsidian() string {
 // ThemeOceanAurora says "深海极光"
 // in the language the app shows.
 func ThemeOceanAurora() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeOceanAurora() })
+	return Catalog.Say("themeOceanAurora", nil)
 }
 
 // ThemeOceanAurora says "深海极光"
@@ -7816,7 +7814,7 @@ func (msgs Messages) ThemeOceanAurora() string {
 // ThemePaleGray says "清透浅灰"
 // in the language the app shows.
 func ThemePaleGray() string {
-	return i18n.Say(func(l string) string { return In(l).ThemePaleGray() })
+	return Catalog.Say("themePaleGray", nil)
 }
 
 // ThemePaleGray says "清透浅灰"
@@ -7828,7 +7826,7 @@ func (msgs Messages) ThemePaleGray() string {
 // ThemeSage says "鼠尾草绿"
 // in the language the app shows.
 func ThemeSage() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeSage() })
+	return Catalog.Say("themeSage", nil)
 }
 
 // ThemeSage says "鼠尾草绿"
@@ -7840,7 +7838,7 @@ func (msgs Messages) ThemeSage() string {
 // ThemeSandGallery says "暖砂画廊"
 // in the language the app shows.
 func ThemeSandGallery() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeSandGallery() })
+	return Catalog.Say("themeSandGallery", nil)
 }
 
 // ThemeSandGallery says "暖砂画廊"
@@ -7852,7 +7850,7 @@ func (msgs Messages) ThemeSandGallery() string {
 // ThemeSunset says "落日余晖"
 // in the language the app shows.
 func ThemeSunset() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeSunset() })
+	return Catalog.Say("themeSunset", nil)
 }
 
 // ThemeSunset says "落日余晖"
@@ -7864,7 +7862,7 @@ func (msgs Messages) ThemeSunset() string {
 // ThemeSwissWhite says "瑞士白纸"
 // in the language the app shows.
 func ThemeSwissWhite() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeSwissWhite() })
+	return Catalog.Say("themeSwissWhite", nil)
 }
 
 // ThemeSwissWhite says "瑞士白纸"
@@ -7876,7 +7874,7 @@ func (msgs Messages) ThemeSwissWhite() string {
 // ThemeWarmApricot says "晨曦暖杏"
 // in the language the app shows.
 func ThemeWarmApricot() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeWarmApricot() })
+	return Catalog.Say("themeWarmApricot", nil)
 }
 
 // ThemeWarmApricot says "晨曦暖杏"
@@ -7888,7 +7886,7 @@ func (msgs Messages) ThemeWarmApricot() string {
 // ThemeWarmObsidian says "暖岩黑曜"
 // in the language the app shows.
 func ThemeWarmObsidian() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeWarmObsidian() })
+	return Catalog.Say("themeWarmObsidian", nil)
 }
 
 // ThemeWarmObsidian says "暖岩黑曜"
@@ -7900,7 +7898,7 @@ func (msgs Messages) ThemeWarmObsidian() string {
 // ThemeWhiteWindow says "明净白窗"
 // in the language the app shows.
 func ThemeWhiteWindow() string {
-	return i18n.Say(func(l string) string { return In(l).ThemeWhiteWindow() })
+	return Catalog.Say("themeWhiteWindow", nil)
 }
 
 // ThemeWhiteWindow says "明净白窗"
@@ -7912,7 +7910,7 @@ func (msgs Messages) ThemeWhiteWindow() string {
 // Title says "标题"
 // in the language the app shows.
 func Title() string {
-	return i18n.Say(func(l string) string { return In(l).Title() })
+	return Catalog.Say("title", nil)
 }
 
 // Title says "标题"
@@ -7924,7 +7922,7 @@ func (msgs Messages) Title() string {
 // ToggleMicrophoneTip says "{status} · 切换麦克风（聚焦时 M）"
 // in the language the app shows.
 func ToggleMicrophoneTip(status string) string {
-	return i18n.Say(func(l string) string { return In(l).ToggleMicrophoneTip(status) })
+	return Catalog.Say("toggleMicrophoneTip", map[string]any{"status": status})
 }
 
 // ToggleMicrophoneTip says "{status} · 切换麦克风（聚焦时 M）"
@@ -7936,7 +7934,7 @@ func (msgs Messages) ToggleMicrophoneTip(status string) string {
 // ToggleSystemAudioTip says "{status} · 切换系统音（聚焦时 A）"
 // in the language the app shows.
 func ToggleSystemAudioTip(status string) string {
-	return i18n.Say(func(l string) string { return In(l).ToggleSystemAudioTip(status) })
+	return Catalog.Say("toggleSystemAudioTip", map[string]any{"status": status})
 }
 
 // ToggleSystemAudioTip says "{status} · 切换系统音（聚焦时 A）"
@@ -7948,7 +7946,7 @@ func (msgs Messages) ToggleSystemAudioTip(status string) string {
 // ToolsAndZoom says "工具与缩放"
 // in the language the app shows.
 func ToolsAndZoom() string {
-	return i18n.Say(func(l string) string { return In(l).ToolsAndZoom() })
+	return Catalog.Say("toolsAndZoom", nil)
 }
 
 // ToolsAndZoom says "工具与缩放"
@@ -7960,7 +7958,7 @@ func (msgs Messages) ToolsAndZoom() string {
 // TrimRange says "裁切区间"
 // in the language the app shows.
 func TrimRange() string {
-	return i18n.Say(func(l string) string { return In(l).TrimRange() })
+	return Catalog.Say("trimRange", nil)
 }
 
 // TrimRange says "裁切区间"
@@ -7972,7 +7970,7 @@ func (msgs Messages) TrimRange() string {
 // TrimTimes says "{start, number, ::.0}–{end, number, ::.0}s"
 // in the language the app shows.
 func TrimTimes(start float64, end float64) string {
-	return i18n.Say(func(l string) string { return In(l).TrimTimes(start, end) })
+	return Catalog.Say("trimTimes", map[string]any{"start": start, "end": end})
 }
 
 // TrimTimes says "{start, number, ::.0}–{end, number, ::.0}s"
@@ -7984,7 +7982,7 @@ func (msgs Messages) TrimTimes(start float64, end float64) string {
 // Undo says "撤销"
 // in the language the app shows.
 func Undo() string {
-	return i18n.Say(func(l string) string { return In(l).Undo() })
+	return Catalog.Say("undo", nil)
 }
 
 // Undo says "撤销"
@@ -7996,7 +7994,7 @@ func (msgs Messages) Undo() string {
 // UndoAnnotationTip says "撤销上一笔 (⌘Z)"
 // in the language the app shows.
 func UndoAnnotationTip() string {
-	return i18n.Say(func(l string) string { return In(l).UndoAnnotationTip() })
+	return Catalog.Say("undoAnnotationTip", nil)
 }
 
 // UndoAnnotationTip says "撤销上一笔 (⌘Z)"
@@ -8008,7 +8006,7 @@ func (msgs Messages) UndoAnnotationTip() string {
 // UndoPinAnnotation says "撤销贴图标注"
 // in the language the app shows.
 func UndoPinAnnotation() string {
-	return i18n.Say(func(l string) string { return In(l).UndoPinAnnotation() })
+	return Catalog.Say("undoPinAnnotation", nil)
 }
 
 // UndoPinAnnotation says "撤销贴图标注"
@@ -8020,7 +8018,7 @@ func (msgs Messages) UndoPinAnnotation() string {
 // UndoShortcut says "撤销 (⌘Z)"
 // in the language the app shows.
 func UndoShortcut() string {
-	return i18n.Say(func(l string) string { return In(l).UndoShortcut() })
+	return Catalog.Say("undoShortcut", nil)
 }
 
 // UndoShortcut says "撤销 (⌘Z)"
@@ -8032,7 +8030,7 @@ func (msgs Messages) UndoShortcut() string {
 // UpToDate says "已是最新"
 // in the language the app shows.
 func UpToDate() string {
-	return i18n.Say(func(l string) string { return In(l).UpToDate() })
+	return Catalog.Say("upToDate", nil)
 }
 
 // UpToDate says "已是最新"
@@ -8044,7 +8042,7 @@ func (msgs Messages) UpToDate() string {
 // UpdateAvailableHeadline says "SnipGo {version} 现已可用"
 // in the language the app shows.
 func UpdateAvailableHeadline(version string) string {
-	return i18n.Say(func(l string) string { return In(l).UpdateAvailableHeadline(version) })
+	return Catalog.Say("updateAvailableHeadline", map[string]any{"version": version})
 }
 
 // UpdateAvailableHeadline says "SnipGo {version} 现已可用"
@@ -8056,7 +8054,7 @@ func (msgs Messages) UpdateAvailableHeadline(version string) string {
 // UpdateCheckOrDownloadFailed says "检查或下载更新失败"
 // in the language the app shows.
 func UpdateCheckOrDownloadFailed() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateCheckOrDownloadFailed() })
+	return Catalog.Say("updateCheckOrDownloadFailed", nil)
 }
 
 // UpdateCheckOrDownloadFailed says "检查或下载更新失败"
@@ -8068,7 +8066,7 @@ func (msgs Messages) UpdateCheckOrDownloadFailed() string {
 // UpdateChecking says "正在检查 SnipGo 更新…"
 // in the language the app shows.
 func UpdateChecking() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateChecking() })
+	return Catalog.Say("updateChecking", nil)
 }
 
 // UpdateChecking says "正在检查 SnipGo 更新…"
@@ -8080,7 +8078,7 @@ func (msgs Messages) UpdateChecking() string {
 // UpdateConnecting says "正在连接更新下载通道…"
 // in the language the app shows.
 func UpdateConnecting() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateConnecting() })
+	return Catalog.Say("updateConnecting", nil)
 }
 
 // UpdateConnecting says "正在连接更新下载通道…"
@@ -8092,7 +8090,7 @@ func (msgs Messages) UpdateConnecting() string {
 // UpdateDefaultNotes says "本次更新包含稳定性改进与性能优化。"
 // in the language the app shows.
 func UpdateDefaultNotes() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateDefaultNotes() })
+	return Catalog.Say("updateDefaultNotes", nil)
 }
 
 // UpdateDefaultNotes says "本次更新包含稳定性改进与性能优化。"
@@ -8104,7 +8102,7 @@ func (msgs Messages) UpdateDefaultNotes() string {
 // UpdateDownloaded says "已下载 {received}…"
 // in the language the app shows.
 func UpdateDownloaded(received string) string {
-	return i18n.Say(func(l string) string { return In(l).UpdateDownloaded(received) })
+	return Catalog.Say("updateDownloaded", map[string]any{"received": received})
 }
 
 // UpdateDownloaded says "已下载 {received}…"
@@ -8116,7 +8114,7 @@ func (msgs Messages) UpdateDownloaded(received string) string {
 // UpdateDownloadedOfTotal says "已下载 {received} / {total}"
 // in the language the app shows.
 func UpdateDownloadedOfTotal(received string, total string) string {
-	return i18n.Say(func(l string) string { return In(l).UpdateDownloadedOfTotal(received, total) })
+	return Catalog.Say("updateDownloadedOfTotal", map[string]any{"received": received, "total": total})
 }
 
 // UpdateDownloadedOfTotal says "已下载 {received} / {total}"
@@ -8128,7 +8126,7 @@ func (msgs Messages) UpdateDownloadedOfTotal(received string, total string) stri
 // UpdateDownloading says "正在下载 SnipGo {version}…"
 // in the language the app shows.
 func UpdateDownloading(version string) string {
-	return i18n.Say(func(l string) string { return In(l).UpdateDownloading(version) })
+	return Catalog.Say("updateDownloading", map[string]any{"version": version})
 }
 
 // UpdateDownloading says "正在下载 SnipGo {version}…"
@@ -8140,7 +8138,7 @@ func (msgs Messages) UpdateDownloading(version string) string {
 // UpdateDownloadingDetail says "当前 {current} → {target} · Ed25519 签名与增量更新校验"
 // in the language the app shows.
 func UpdateDownloadingDetail(current string, target string) string {
-	return i18n.Say(func(l string) string { return In(l).UpdateDownloadingDetail(current, target) })
+	return Catalog.Say("updateDownloadingDetail", map[string]any{"current": current, "target": target})
 }
 
 // UpdateDownloadingDetail says "当前 {current} → {target} · Ed25519 签名与增量更新校验"
@@ -8152,7 +8150,7 @@ func (msgs Messages) UpdateDownloadingDetail(current string, target string) stri
 // UpdateErrorDetail says "更新失败：{detail}"
 // in the language the app shows.
 func UpdateErrorDetail(detail string) string {
-	return i18n.Say(func(l string) string { return In(l).UpdateErrorDetail(detail) })
+	return Catalog.Say("updateErrorDetail", map[string]any{"detail": detail})
 }
 
 // UpdateErrorDetail says "更新失败：{detail}"
@@ -8164,7 +8162,7 @@ func (msgs Messages) UpdateErrorDetail(detail string) string {
 // UpdateFailedTitle says "更新过程中遇到问题"
 // in the language the app shows.
 func UpdateFailedTitle() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateFailedTitle() })
+	return Catalog.Say("updateFailedTitle", nil)
 }
 
 // UpdateFailedTitle says "更新过程中遇到问题"
@@ -8176,7 +8174,7 @@ func (msgs Messages) UpdateFailedTitle() string {
 // UpdateFailureVersion says "当前版本 {version} · 可重试或直接打开 GitHub 发布页下载"
 // in the language the app shows.
 func UpdateFailureVersion(version string) string {
-	return i18n.Say(func(l string) string { return In(l).UpdateFailureVersion(version) })
+	return Catalog.Say("updateFailureVersion", map[string]any{"version": version})
 }
 
 // UpdateFailureVersion says "当前版本 {version} · 可重试或直接打开 GitHub 发布页下载"
@@ -8188,7 +8186,7 @@ func (msgs Messages) UpdateFailureVersion(version string) string {
 // UpdateFetchingManifest says "正在拉取签名更新清单…"
 // in the language the app shows.
 func UpdateFetchingManifest() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateFetchingManifest() })
+	return Catalog.Say("updateFetchingManifest", nil)
 }
 
 // UpdateFetchingManifest says "正在拉取签名更新清单…"
@@ -8200,7 +8198,7 @@ func (msgs Messages) UpdateFetchingManifest() string {
 // UpdateFetchingManifestDetail says "读取 GitHub Releases 静态签名索引"
 // in the language the app shows.
 func UpdateFetchingManifestDetail() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateFetchingManifestDetail() })
+	return Catalog.Say("updateFetchingManifestDetail", nil)
 }
 
 // UpdateFetchingManifestDetail says "读取 GitHub Releases 静态签名索引"
@@ -8212,7 +8210,7 @@ func (msgs Messages) UpdateFetchingManifestDetail() string {
 // UpdateLastChecked says "上次检查时间：{time, time, medium}"
 // in the language the app shows.
 func UpdateLastChecked(time_ time.Time) string {
-	return i18n.Say(func(l string) string { return In(l).UpdateLastChecked(time_) })
+	return Catalog.Say("updateLastChecked", map[string]any{"time": time_})
 }
 
 // UpdateLastChecked says "上次检查时间：{time, time, medium}"
@@ -8224,7 +8222,7 @@ func (msgs Messages) UpdateLastChecked(time_ time.Time) string {
 // UpdateLatestStable says "当前安装的 SnipGo 已是最新正式版"
 // in the language the app shows.
 func UpdateLatestStable() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateLatestStable() })
+	return Catalog.Say("updateLatestStable", nil)
 }
 
 // UpdateLatestStable says "当前安装的 SnipGo 已是最新正式版"
@@ -8236,7 +8234,7 @@ func (msgs Messages) UpdateLatestStable() string {
 // UpdateManualInstallHint says "…"
 // in the language the app shows.
 func UpdateManualInstallHint() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateManualInstallHint() })
+	return Catalog.Say("updateManualInstallHint", nil)
 }
 
 // UpdateManualInstallHint says "…"
@@ -8248,7 +8246,7 @@ func (msgs Messages) UpdateManualInstallHint() string {
 // UpdateNativeVersion says "当前版本 {version}（macOS 原生纯 Go 构建）"
 // in the language the app shows.
 func UpdateNativeVersion(version string) string {
-	return i18n.Say(func(l string) string { return In(l).UpdateNativeVersion(version) })
+	return Catalog.Say("updateNativeVersion", map[string]any{"version": version})
 }
 
 // UpdateNativeVersion says "当前版本 {version}（macOS 原生纯 Go 构建）"
@@ -8260,7 +8258,7 @@ func (msgs Messages) UpdateNativeVersion(version string) string {
 // UpdateNetworkFailed says "网络请求失败，请检查网络连接或系统代理设置"
 // in the language the app shows.
 func UpdateNetworkFailed() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateNetworkFailed() })
+	return Catalog.Say("updateNetworkFailed", nil)
 }
 
 // UpdateNetworkFailed says "网络请求失败，请检查网络连接或系统代理设置"
@@ -8272,7 +8270,7 @@ func (msgs Messages) UpdateNetworkFailed() string {
 // UpdateNetworkTimeout says "网络连接超时，请检查代理或网络状况后重试。"
 // in the language the app shows.
 func UpdateNetworkTimeout() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateNetworkTimeout() })
+	return Catalog.Say("updateNetworkTimeout", nil)
 }
 
 // UpdateNetworkTimeout says "网络连接超时，请检查代理或网络状况后重试。"
@@ -8284,7 +8282,7 @@ func (msgs Messages) UpdateNetworkTimeout() string {
 // UpdateNewVersion says "有新版本 {version}"
 // in the language the app shows.
 func UpdateNewVersion(version string) string {
-	return i18n.Say(func(l string) string { return In(l).UpdateNewVersion(version) })
+	return Catalog.Say("updateNewVersion", map[string]any{"version": version})
 }
 
 // UpdateNewVersion says "有新版本 {version}"
@@ -8296,7 +8294,7 @@ func (msgs Messages) UpdateNewVersion(version string) string {
 // UpdateNoActionNeeded says "无需更新，所有功能均处于最新状态"
 // in the language the app shows.
 func UpdateNoActionNeeded() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateNoActionNeeded() })
+	return Catalog.Say("updateNoActionNeeded", nil)
 }
 
 // UpdateNoActionNeeded says "无需更新，所有功能均处于最新状态"
@@ -8308,7 +8306,7 @@ func (msgs Messages) UpdateNoActionNeeded() string {
 // UpdateNoManifest says "最新 Release 尚未附带签名更新清单（update-*.json），可点击「手动下载」前往发布页安装。"
 // in the language the app shows.
 func UpdateNoManifest() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateNoManifest() })
+	return Catalog.Say("updateNoManifest", nil)
 }
 
 // UpdateNoManifest says "最新 Release 尚未附带签名更新清单（update-*.json），可点击「手动下载」前往发布页安装。"
@@ -8320,7 +8318,7 @@ func (msgs Messages) UpdateNoManifest() string {
 // UpdateNow says "立即更新"
 // in the language the app shows.
 func UpdateNow() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateNow() })
+	return Catalog.Say("updateNow", nil)
 }
 
 // UpdateNow says "立即更新"
@@ -8332,7 +8330,7 @@ func (msgs Messages) UpdateNow() string {
 // UpdateNowTip says "下载、验签并准备重启升级"
 // in the language the app shows.
 func UpdateNowTip() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateNowTip() })
+	return Catalog.Say("updateNowTip", nil)
 }
 
 // UpdateNowTip says "下载、验签并准备重启升级"
@@ -8344,7 +8342,7 @@ func (msgs Messages) UpdateNowTip() string {
 // UpdateOnExit says "下次启动生效"
 // in the language the app shows.
 func UpdateOnExit() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateOnExit() })
+	return Catalog.Say("updateOnExit", nil)
 }
 
 // UpdateOnExit says "下次启动生效"
@@ -8356,7 +8354,7 @@ func (msgs Messages) UpdateOnExit() string {
 // UpdateOnNextLaunchHint says "若选择「下次启动生效」，新版本会在你下一次退出 SnipGo 后自动无感完成替换。"
 // in the language the app shows.
 func UpdateOnNextLaunchHint() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateOnNextLaunchHint() })
+	return Catalog.Say("updateOnNextLaunchHint", nil)
 }
 
 // UpdateOnNextLaunchHint says "若选择「下次启动生效」，新版本会在你下一次退出 SnipGo 后自动无感完成替换。"
@@ -8368,7 +8366,7 @@ func (msgs Messages) UpdateOnNextLaunchHint() string {
 // UpdatePrereleaseLimited says "预览版检索请求受限（HTTP 403…"
 // in the language the app shows.
 func UpdatePrereleaseLimited() string {
-	return i18n.Say(func(l string) string { return In(l).UpdatePrereleaseLimited() })
+	return Catalog.Say("updatePrereleaseLimited", nil)
 }
 
 // UpdatePrereleaseLimited says "预览版检索请求受限（HTTP 403…"
@@ -8380,7 +8378,7 @@ func (msgs Messages) UpdatePrereleaseLimited() string {
 // UpdateReady says "✓ 更新就绪"
 // in the language the app shows.
 func UpdateReady() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateReady() })
+	return Catalog.Say("updateReady", nil)
 }
 
 // UpdateReady says "✓ 更新就绪"
@@ -8392,7 +8390,7 @@ func (msgs Messages) UpdateReady() string {
 // UpdateReadyHint says "新版 SnipGo 已准备就绪，点击下方「立即重启应用」即可完成替换并重新打开。"
 // in the language the app shows.
 func UpdateReadyHint() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateReadyHint() })
+	return Catalog.Say("updateReadyHint", nil)
 }
 
 // UpdateReadyHint says "新版 SnipGo 已准备就绪，点击下方「立即重启应用」即可完成替换并重新打开。"
@@ -8404,7 +8402,7 @@ func (msgs Messages) UpdateReadyHint() string {
 // UpdateRestartAvailable says "可重启更新 {version}"
 // in the language the app shows.
 func UpdateRestartAvailable(version string) string {
-	return i18n.Say(func(l string) string { return In(l).UpdateRestartAvailable(version) })
+	return Catalog.Say("updateRestartAvailable", map[string]any{"version": version})
 }
 
 // UpdateRestartAvailable says "可重启更新 {version}"
@@ -8416,7 +8414,7 @@ func (msgs Messages) UpdateRestartAvailable(version string) string {
 // UpdateRestartDetail says "重启后立即切换新版，保留全部快捷键与截图历史"
 // in the language the app shows.
 func UpdateRestartDetail() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateRestartDetail() })
+	return Catalog.Say("updateRestartDetail", nil)
 }
 
 // UpdateRestartDetail says "重启后立即切换新版，保留全部快捷键与截图历史"
@@ -8428,7 +8426,7 @@ func (msgs Messages) UpdateRestartDetail() string {
 // UpdateSignatureFailed says "更新包 Ed25519 数字签名校验未通过，已中止更新以确保安全。"
 // in the language the app shows.
 func UpdateSignatureFailed() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateSignatureFailed() })
+	return Catalog.Say("updateSignatureFailed", nil)
 }
 
 // UpdateSignatureFailed says "更新包 Ed25519 数字签名校验未通过，已中止更新以确保安全。"
@@ -8440,7 +8438,7 @@ func (msgs Messages) UpdateSignatureFailed() string {
 // UpdateSignatureRequired says "更新包通过 Ed25519 验签完成后才会生效"
 // in the language the app shows.
 func UpdateSignatureRequired() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateSignatureRequired() })
+	return Catalog.Say("updateSignatureRequired", nil)
 }
 
 // UpdateSignatureRequired says "更新包通过 Ed25519 验签完成后才会生效"
@@ -8452,7 +8450,7 @@ func (msgs Messages) UpdateSignatureRequired() string {
 // UpdateStagedHeadline says "SnipGo {version} 已下载并验签"
 // in the language the app shows.
 func UpdateStagedHeadline(version string) string {
-	return i18n.Say(func(l string) string { return In(l).UpdateStagedHeadline(version) })
+	return Catalog.Say("updateStagedHeadline", map[string]any{"version": version})
 }
 
 // UpdateStagedHeadline says "SnipGo {version} 已下载并验签"
@@ -8464,7 +8462,7 @@ func (msgs Messages) UpdateStagedHeadline(version string) string {
 // UpdateTimeout says "检查或下载更新超时，请检查网络连接或系统代理设置后重试。"
 // in the language the app shows.
 func UpdateTimeout() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateTimeout() })
+	return Catalog.Say("updateTimeout", nil)
 }
 
 // UpdateTimeout says "检查或下载更新超时，请检查网络连接或系统代理设置后重试。"
@@ -8476,7 +8474,7 @@ func (msgs Messages) UpdateTimeout() string {
 // UpdateUnpacking says "正在解包并完成替换准备…"
 // in the language the app shows.
 func UpdateUnpacking() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateUnpacking() })
+	return Catalog.Say("updateUnpacking", nil)
 }
 
 // UpdateUnpacking says "正在解包并完成替换准备…"
@@ -8488,7 +8486,7 @@ func (msgs Messages) UpdateUnpacking() string {
 // UpdateUnsupported says "当前构建未启用应用内签名更新（如开发模式或无写入权限目录），请前往 GitHub Releases …"
 // in the language the app shows.
 func UpdateUnsupported() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateUnsupported() })
+	return Catalog.Say("updateUnsupported", nil)
 }
 
 // UpdateUnsupported says "当前构建未启用应用内签名更新（如开发模式或无写入权限目录），请前往 GitHub Releases …"
@@ -8500,7 +8498,7 @@ func (msgs Messages) UpdateUnsupported() string {
 // UpdateVerified says "Ed25519 签名与安装包校验已通过"
 // in the language the app shows.
 func UpdateVerified() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateVerified() })
+	return Catalog.Say("updateVerified", nil)
 }
 
 // UpdateVerified says "Ed25519 签名与安装包校验已通过"
@@ -8512,7 +8510,7 @@ func (msgs Messages) UpdateVerified() string {
 // UpdateVerifyAndReplaceHint says "更新包通过 Ed25519 签名校验后才会在退出时原子替换 .app，不会中断当前贴图或录屏工作。"
 // in the language the app shows.
 func UpdateVerifyAndReplaceHint() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateVerifyAndReplaceHint() })
+	return Catalog.Say("updateVerifyAndReplaceHint", nil)
 }
 
 // UpdateVerifyAndReplaceHint says "更新包通过 Ed25519 签名校验后才会在退出时原子替换 .app，不会中断当前贴图或录屏工作。"
@@ -8524,7 +8522,7 @@ func (msgs Messages) UpdateVerifyAndReplaceHint() string {
 // UpdateVerifyingPackage says "正在验证 Ed25519 签名并准备替换 .app…"
 // in the language the app shows.
 func UpdateVerifyingPackage() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateVerifyingPackage() })
+	return Catalog.Say("updateVerifyingPackage", nil)
 }
 
 // UpdateVerifyingPackage says "正在验证 Ed25519 签名并准备替换 .app…"
@@ -8536,7 +8534,7 @@ func (msgs Messages) UpdateVerifyingPackage() string {
 // UpdateVersionDiff says "当前 {current} → 最新 {target}"
 // in the language the app shows.
 func UpdateVersionDiff(current string, target string) string {
-	return i18n.Say(func(l string) string { return In(l).UpdateVersionDiff(current, target) })
+	return Catalog.Say("updateVersionDiff", map[string]any{"current": current, "target": target})
 }
 
 // UpdateVersionDiff says "当前 {current} → 最新 {target}"
@@ -8548,7 +8546,7 @@ func (msgs Messages) UpdateVersionDiff(current string, target string) string {
 // UpdateVersionDiffWithSize says "当前 {current} → 最新 {target} · 约 {size}"
 // in the language the app shows.
 func UpdateVersionDiffWithSize(current string, target string, size string) string {
-	return i18n.Say(func(l string) string { return In(l).UpdateVersionDiffWithSize(current, target, size) })
+	return Catalog.Say("updateVersionDiffWithSize", map[string]any{"current": current, "target": target, "size": size})
 }
 
 // UpdateVersionDiffWithSize says "当前 {current} → 最新 {target} · 约 {size}"
@@ -8560,7 +8558,7 @@ func (msgs Messages) UpdateVersionDiffWithSize(current string, target string, si
 // UpdateWindowTitle says "SnipGo 软件更新"
 // in the language the app shows.
 func UpdateWindowTitle() string {
-	return i18n.Say(func(l string) string { return In(l).UpdateWindowTitle() })
+	return Catalog.Say("updateWindowTitle", nil)
 }
 
 // UpdateWindowTitle says "SnipGo 软件更新"
@@ -8572,7 +8570,7 @@ func (msgs Messages) UpdateWindowTitle() string {
 // VerifyUpdate says "正在校验签名并应用更新…"
 // in the language the app shows.
 func VerifyUpdate() string {
-	return i18n.Say(func(l string) string { return In(l).VerifyUpdate() })
+	return Catalog.Say("verifyUpdate", nil)
 }
 
 // VerifyUpdate says "正在校验签名并应用更新…"
@@ -8584,7 +8582,7 @@ func (msgs Messages) VerifyUpdate() string {
 // VerifyUpdateDetail says "核对 Ed25519 数字签名与安装包完整性"
 // in the language the app shows.
 func VerifyUpdateDetail() string {
-	return i18n.Say(func(l string) string { return In(l).VerifyUpdateDetail() })
+	return Catalog.Say("verifyUpdateDetail", nil)
 }
 
 // VerifyUpdateDetail says "核对 Ed25519 数字签名与安装包完整性"
@@ -8596,7 +8594,7 @@ func (msgs Messages) VerifyUpdateDetail() string {
 // VisionCutoutAnalysisFailed says "主体抠图分析失败"
 // in the language the app shows.
 func VisionCutoutAnalysisFailed() string {
-	return i18n.Say(func(l string) string { return In(l).VisionCutoutAnalysisFailed() })
+	return Catalog.Say("visionCutoutAnalysisFailed", nil)
 }
 
 // VisionCutoutAnalysisFailed says "主体抠图分析失败"
@@ -8608,7 +8606,7 @@ func (msgs Messages) VisionCutoutAnalysisFailed() string {
 // VisionCutoutNeedsNewerSystem says "当前系统不支持离线主体抠图（需要 macOS 14+）"
 // in the language the app shows.
 func VisionCutoutNeedsNewerSystem() string {
-	return i18n.Say(func(l string) string { return In(l).VisionCutoutNeedsNewerSystem() })
+	return Catalog.Say("visionCutoutNeedsNewerSystem", nil)
 }
 
 // VisionCutoutNeedsNewerSystem says "当前系统不支持离线主体抠图（需要 macOS 14+）"
@@ -8620,7 +8618,7 @@ func (msgs Messages) VisionCutoutNeedsNewerSystem() string {
 // VisionCutoutRequestFailed says "创建主体分割请求失败"
 // in the language the app shows.
 func VisionCutoutRequestFailed() string {
-	return i18n.Say(func(l string) string { return In(l).VisionCutoutRequestFailed() })
+	return Catalog.Say("visionCutoutRequestFailed", nil)
 }
 
 // VisionCutoutRequestFailed says "创建主体分割请求失败"
@@ -8632,7 +8630,7 @@ func (msgs Messages) VisionCutoutRequestFailed() string {
 // VisionCutoutUnavailable says "当前平台不支持离线主体抠图"
 // in the language the app shows.
 func VisionCutoutUnavailable() string {
-	return i18n.Say(func(l string) string { return In(l).VisionCutoutUnavailable() })
+	return Catalog.Say("visionCutoutUnavailable", nil)
 }
 
 // VisionCutoutUnavailable says "当前平台不支持离线主体抠图"
@@ -8644,7 +8642,7 @@ func (msgs Messages) VisionCutoutUnavailable() string {
 // VisionEmptyImage says "图像为空"
 // in the language the app shows.
 func VisionEmptyImage() string {
-	return i18n.Say(func(l string) string { return In(l).VisionEmptyImage() })
+	return Catalog.Say("visionEmptyImage", nil)
 }
 
 // VisionEmptyImage says "图像为空"
@@ -8656,7 +8654,7 @@ func (msgs Messages) VisionEmptyImage() string {
 // VisionImageFailed says "创建 CGImage 失败"
 // in the language the app shows.
 func VisionImageFailed() string {
-	return i18n.Say(func(l string) string { return In(l).VisionImageFailed() })
+	return Catalog.Say("visionImageFailed", nil)
 }
 
 // VisionImageFailed says "创建 CGImage 失败"
@@ -8668,7 +8666,7 @@ func (msgs Messages) VisionImageFailed() string {
 // VisionLoadFailed says "加载 Vision 框架失败: {detail}"
 // in the language the app shows.
 func VisionLoadFailed(detail string) string {
-	return i18n.Say(func(l string) string { return In(l).VisionLoadFailed(detail) })
+	return Catalog.Say("visionLoadFailed", map[string]any{"detail": detail})
 }
 
 // VisionLoadFailed says "加载 Vision 框架失败: {detail}"
@@ -8680,7 +8678,7 @@ func (msgs Messages) VisionLoadFailed(detail string) string {
 // VisionMaskFailed says "生成前景透明度遮罩失败"
 // in the language the app shows.
 func VisionMaskFailed() string {
-	return i18n.Say(func(l string) string { return In(l).VisionMaskFailed() })
+	return Catalog.Say("visionMaskFailed", nil)
 }
 
 // VisionMaskFailed says "生成前景透明度遮罩失败"
@@ -8692,7 +8690,7 @@ func (msgs Messages) VisionMaskFailed() string {
 // VisionMaskInvalid says "前景遮罩数据无效"
 // in the language the app shows.
 func VisionMaskInvalid() string {
-	return i18n.Say(func(l string) string { return In(l).VisionMaskInvalid() })
+	return Catalog.Say("visionMaskInvalid", nil)
 }
 
 // VisionMaskInvalid says "前景遮罩数据无效"
@@ -8704,7 +8702,7 @@ func (msgs Messages) VisionMaskInvalid() string {
 // VisionMaskLockFailed says "锁定前景遮罩缓冲失败"
 // in the language the app shows.
 func VisionMaskLockFailed() string {
-	return i18n.Say(func(l string) string { return In(l).VisionMaskLockFailed() })
+	return Catalog.Say("visionMaskLockFailed", nil)
 }
 
 // VisionMaskLockFailed says "锁定前景遮罩缓冲失败"
@@ -8716,7 +8714,7 @@ func (msgs Messages) VisionMaskLockFailed() string {
 // VisionOCRUnavailable says "当前平台不支持离线 OCR"
 // in the language the app shows.
 func VisionOCRUnavailable() string {
-	return i18n.Say(func(l string) string { return In(l).VisionOCRUnavailable() })
+	return Catalog.Say("visionOCRUnavailable", nil)
 }
 
 // VisionOCRUnavailable says "当前平台不支持离线 OCR"
@@ -8728,7 +8726,7 @@ func (msgs Messages) VisionOCRUnavailable() string {
 // VisionRecognitionFailed says "Vision 识别执行失败"
 // in the language the app shows.
 func VisionRecognitionFailed() string {
-	return i18n.Say(func(l string) string { return In(l).VisionRecognitionFailed() })
+	return Catalog.Say("visionRecognitionFailed", nil)
 }
 
 // VisionRecognitionFailed says "Vision 识别执行失败"
@@ -8740,7 +8738,7 @@ func (msgs Messages) VisionRecognitionFailed() string {
 // VisionRequestHandlerFailed says "创建 VNImageRequestHandler 失败"
 // in the language the app shows.
 func VisionRequestHandlerFailed() string {
-	return i18n.Say(func(l string) string { return In(l).VisionRequestHandlerFailed() })
+	return Catalog.Say("visionRequestHandlerFailed", nil)
 }
 
 // VisionRequestHandlerFailed says "创建 VNImageRequestHandler 失败"
@@ -8752,7 +8750,7 @@ func (msgs Messages) VisionRequestHandlerFailed() string {
 // VisionRosetta says "检测到当前运行的是 Intel (amd64) 转译版（Rosetta 2），macOS Apple Vision 离线引擎无法在 Rosetta…"
 // in the language the app shows.
 func VisionRosetta(detail string) string {
-	return i18n.Say(func(l string) string { return In(l).VisionRosetta(detail) })
+	return Catalog.Say("visionRosetta", map[string]any{"detail": detail})
 }
 
 // VisionRosetta says "检测到当前运行的是 Intel (amd64) 转译版（Rosetta 2），macOS Apple Vision 离线引擎无法在 Rosetta…"
@@ -8764,7 +8762,7 @@ func (msgs Messages) VisionRosetta(detail string) string {
 // VisionSubjectMissing says "未检测到明显前景主体"
 // in the language the app shows.
 func VisionSubjectMissing() string {
-	return i18n.Say(func(l string) string { return In(l).VisionSubjectMissing() })
+	return Catalog.Say("visionSubjectMissing", nil)
 }
 
 // VisionSubjectMissing says "未检测到明显前景主体"
@@ -8776,7 +8774,7 @@ func (msgs Messages) VisionSubjectMissing() string {
 // VisionTextRequestFailed says "创建 VNRecognizeTextRequest 失败"
 // in the language the app shows.
 func VisionTextRequestFailed() string {
-	return i18n.Say(func(l string) string { return In(l).VisionTextRequestFailed() })
+	return Catalog.Say("visionTextRequestFailed", nil)
 }
 
 // VisionTextRequestFailed says "创建 VNRecognizeTextRequest 失败"
@@ -8788,7 +8786,7 @@ func (msgs Messages) VisionTextRequestFailed() string {
 // WcagContrast says "WCAG 对比度  {ratio, number, ::.00}:1"
 // in the language the app shows.
 func WcagContrast(ratio float64) string {
-	return i18n.Say(func(l string) string { return In(l).WcagContrast(ratio) })
+	return Catalog.Say("wcagContrast", map[string]any{"ratio": ratio})
 }
 
 // WcagContrast says "WCAG 对比度  {ratio, number, ::.00}:1"
@@ -8800,7 +8798,7 @@ func (msgs Messages) WcagContrast(ratio float64) string {
 // WcagContrastTip says "WCAG 2.1 双色对比度"
 // in the language the app shows.
 func WcagContrastTip() string {
-	return i18n.Say(func(l string) string { return In(l).WcagContrastTip() })
+	return Catalog.Say("wcagContrastTip", nil)
 }
 
 // WcagContrastTip says "WCAG 2.1 双色对比度"
@@ -8812,7 +8810,7 @@ func (msgs Messages) WcagContrastTip() string {
 // Wide says "宽幅"
 // in the language the app shows.
 func Wide() string {
-	return i18n.Say(func(l string) string { return In(l).Wide() })
+	return Catalog.Say("wide", nil)
 }
 
 // Wide says "宽幅"
@@ -8824,7 +8822,7 @@ func (msgs Messages) Wide() string {
 // WidthPx says "宽度 px"
 // in the language the app shows.
 func WidthPx() string {
-	return i18n.Say(func(l string) string { return In(l).WidthPx() })
+	return Catalog.Say("widthPx", nil)
 }
 
 // WidthPx says "宽度 px"
@@ -8836,7 +8834,7 @@ func (msgs Messages) WidthPx() string {
 // Wipe says "拉帘"
 // in the language the app shows.
 func Wipe() string {
-	return i18n.Say(func(l string) string { return In(l).Wipe() })
+	return Catalog.Say("wipe", nil)
 }
 
 // Wipe says "拉帘"
@@ -8848,7 +8846,7 @@ func (msgs Messages) Wipe() string {
 // WipeCompare says "拉帘对比"
 // in the language the app shows.
 func WipeCompare() string {
-	return i18n.Say(func(l string) string { return In(l).WipeCompare() })
+	return Catalog.Say("wipeCompare", nil)
 }
 
 // WipeCompare says "拉帘对比"
@@ -8860,7 +8858,7 @@ func (msgs Messages) WipeCompare() string {
 // WipeCompareTip says "拉帘对比 / 像素 Diff (D)"
 // in the language the app shows.
 func WipeCompareTip() string {
-	return i18n.Say(func(l string) string { return In(l).WipeCompareTip() })
+	return Catalog.Say("wipeCompareTip", nil)
 }
 
 // WipeCompareTip says "拉帘对比 / 像素 Diff (D)"
@@ -8872,7 +8870,7 @@ func (msgs Messages) WipeCompareTip() string {
 // ZoomPercent says "{zoom, number, percent}"
 // in the language the app shows.
 func ZoomPercent(zoom float64) string {
-	return i18n.Say(func(l string) string { return In(l).ZoomPercent(zoom) })
+	return Catalog.Say("zoomPercent", map[string]any{"zoom": zoom})
 }
 
 // ZoomPercent says "{zoom, number, percent}"
@@ -8884,7 +8882,7 @@ func (msgs Messages) ZoomPercent(zoom float64) string {
 // MorePinActions says "更多贴图操作"
 // in the language the app shows.
 func MorePinActions() string {
-	return i18n.Say(func(l string) string { return In(l).MorePinActions() })
+	return Catalog.Say("morePinActions", nil)
 }
 
 // MorePinActions says "更多贴图操作"
@@ -8896,7 +8894,7 @@ func (msgs Messages) MorePinActions() string {
 // MoreCaptureTools says "更多截图工具"
 // in the language the app shows.
 func MoreCaptureTools() string {
-	return i18n.Say(func(l string) string { return In(l).MoreCaptureTools() })
+	return Catalog.Say("moreCaptureTools", nil)
 }
 
 // MoreCaptureTools says "更多截图工具"
@@ -8908,7 +8906,7 @@ func (msgs Messages) MoreCaptureTools() string {
 // CaptureAndRecording says "截图与录屏"
 // in the language the app shows.
 func CaptureAndRecording() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureAndRecording() })
+	return Catalog.Say("captureAndRecording", nil)
 }
 
 // CaptureAndRecording says "截图与录屏"
@@ -8920,7 +8918,7 @@ func (msgs Messages) CaptureAndRecording() string {
 // SaveAndHistory says "保存与历史"
 // in the language the app shows.
 func SaveAndHistory() string {
-	return i18n.Say(func(l string) string { return In(l).SaveAndHistory() })
+	return Catalog.Say("saveAndHistory", nil)
 }
 
 // SaveAndHistory says "保存与历史"
@@ -8932,7 +8930,7 @@ func (msgs Messages) SaveAndHistory() string {
 // CaptureDiagnostics says "截图诊断"
 // in the language the app shows.
 func CaptureDiagnostics() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureDiagnostics() })
+	return Catalog.Say("captureDiagnostics", nil)
 }
 
 // CaptureDiagnostics says "截图诊断"
@@ -8944,7 +8942,7 @@ func (msgs Messages) CaptureDiagnostics() string {
 // CaptureDiagnosticsHint says "在本机的 capture-diagnostics.jsonl …"
 // in the language the app shows.
 func CaptureDiagnosticsHint() string {
-	return i18n.Say(func(l string) string { return In(l).CaptureDiagnosticsHint() })
+	return Catalog.Say("captureDiagnosticsHint", nil)
 }
 
 // CaptureDiagnosticsHint says "在本机的 capture-diagnostics.jsonl …"
@@ -8956,7 +8954,7 @@ func (msgs Messages) CaptureDiagnosticsHint() string {
 // OpenCaptureDiagnosticsFolder says "打开诊断日志文件夹"
 // in the language the app shows.
 func OpenCaptureDiagnosticsFolder() string {
-	return i18n.Say(func(l string) string { return In(l).OpenCaptureDiagnosticsFolder() })
+	return Catalog.Say("openCaptureDiagnosticsFolder", nil)
 }
 
 // OpenCaptureDiagnosticsFolder says "打开诊断日志文件夹"

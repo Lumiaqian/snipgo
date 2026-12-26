@@ -293,22 +293,20 @@ func revealUIControl(t *testing.T, tt *ui.Tester, scroll ui.Point, label string)
 	t.Helper()
 	for i := 0; i < 12; i++ {
 		seen, found := tt.AccessNamed(label)
-		for _, node := range tt.Access().Nodes {
-			if node.Label != label || seen.Role != node.Role {
-				continue
-			}
-			if found && !seen.Offscreen && seen.Bounds.W > 1 && seen.Bounds.H > 1 &&
-				seen.Bounds.W+.9 >= float32(node.Bounds.W) && seen.Bounds.H+.9 >= float32(node.Bounds.H) {
-				return seen
-			}
-			direction := float32(160)
-			if float32(node.Bounds.Y) < scroll.Y {
-				direction = -direction
-			}
-			tt.Scroll(scroll, 0, direction)
-			tt.Advance(250 * time.Millisecond)
+		if !found {
 			break
 		}
+		full := seen.UnclippedBounds
+		if !seen.Offscreen && seen.Bounds.W > 1 && seen.Bounds.H > 1 &&
+			seen.Bounds.W+.9 >= full.W && seen.Bounds.H+.9 >= full.H {
+			return seen
+		}
+		direction := float32(160)
+		if full.Y < scroll.Y {
+			direction = -direction
+		}
+		tt.Scroll(scroll, 0, direction)
+		tt.Advance(250 * time.Millisecond)
 	}
 	t.Fatalf("%q cannot be fully revealed by scrolling", label)
 	return ui.AccessInfo{}

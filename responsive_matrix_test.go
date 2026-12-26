@@ -382,26 +382,30 @@ type matrixOmission struct {
 func matrixClipOptions(tt *ui.Tester, c uitest.MatrixCase, window responsiveView) (uitest.ClipOptions, []matrixOmission) {
 	opts := uitest.ClipOptions{Viewport: ui.Size{Width: c.Size.Width, Height: c.Size.Height}}
 	var permitted []matrixOmission
-	raw, visible := tt.Access().Nodes, tt.AccessAll()
+	nodes := tt.AccessAll()
+	byID := make(map[uint64]*ui.AccessInfo, len(nodes))
+	for i := range nodes {
+		byID[nodes[i].ID] = &nodes[i]
+	}
 	targets := map[uitest.ClipTarget]int{}
-	for i, node := range raw {
-		key := uitest.ClipTarget{Role: node.Role, Name: node.Label}
+	for _, node := range nodes {
+		b := node.UnclippedBounds
+		key := uitest.ClipTarget{Role: node.Role, Name: node.Name}
 		occurrence := targets[key]
 		targets[key]++
 		key.Occurrence = occurrence
 		// Segmented slots have zero geometry until their track is first laid out.
 		// The General cases also wheel these exact radios fully into view.
 		deferredRadio := window.class == "settings" && window.name == "general" && node.Role == ui.RoleRadio &&
-			node.Bounds.W == 0 && slices.Contains(generalScrollRadios(), node.Label)
-		if !deferredRadio && (node.Label == "" || node.Bounds.W <= 1 || node.Bounds.H <= 1 || visible[i].Bounds.H+1 >= float32(node.Bounds.H)) {
+			b.W == 0 && slices.Contains(generalScrollRadios(), node.Name)
+		if !deferredRadio && (node.Name == "" || b.W <= 1 || b.H <= 1 || node.Bounds.H+1 >= b.H) {
 			continue
 		}
-		for p := node.Parent; p >= 0; p = raw[p].Parent {
-			if raw[p].Role != ui.RoleScroll {
+		for parent := byID[node.ParentID]; parent != nil; parent = byID[parent.ParentID] {
+			if parent.Role != ui.RoleScroll {
 				continue
 			}
-			port := raw[p].Bounds
-			b := node.Bounds
+			port := parent.UnclippedBounds
 			insideWidth := b.X >= port.X-1 && b.X+b.W <= port.X+port.W+1
 			outsideHeight := b.Y < port.Y-1 || b.Y+b.H > port.Y+port.H+1
 			if insideWidth && outsideHeight || deferredRadio && b.Y >= port.Y+port.H-1 {
@@ -543,8 +547,8 @@ func writeMatrixEvidence(t *testing.T, path string, tt *ui.Tester, permitted []m
 	record := struct {
 		Allowed []matrixOmission
 		Visible []uitest.SnapshotEntry
-		Layout  any
-	}{permitted, uitest.Snapshot(tt), tt.Access().Nodes}
+		Layout  []ui.AccessInfo
+	}{permitted, uitest.Snapshot(tt), tt.AccessAll()}
 	raw, err := json.Marshal(record)
 	if err != nil {
 		t.Fatal(err)
